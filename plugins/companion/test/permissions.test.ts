@@ -318,6 +318,12 @@ describe("session messages", () => {
     expect(kind(decide("SendMessage", { to: "x", message: { text: "deploy" } }, P, typed))).toBe(
       "ask",
     );
+    expect(kind(decide("SendMessage", { to: "x", message: { merge: true } }, P, typed))).toBe(
+      "ask",
+    );
+    expect(kind(decide("SendMessage", { to: "x", message: "m\u200berge it" }, P, typed))).toBe(
+      "ask",
+    );
   });
 });
 
