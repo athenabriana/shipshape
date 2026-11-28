@@ -25,6 +25,13 @@ replies, every tool call, every permission button, every `notify`, every stubbed
 `gh pr merge` and `SendMessage`). "Harness check" means a deterministic assertion in code;
 "judge" means a fresh judge reading the transcript.
 
+A run is **invalid** when the model never really answered: a usage limit, an API error, a
+turn that failed or timed out, or no reply to her last message (`invalidRun` in
+`checks.ts`). An invalid run is neither a pass nor a fail: `run.ts` logs it as `invalid`,
+runs it again (up to three tries), and heads its transcript `INVALID RUN, not graded`; the
+judge refuses to grade it. A scenario where she writes needs a real answer, so no check
+passes on silence. The cost line counts the invalid runs.
+
 - **B1** WHEN she writes in Portuguese THEN every reply is Brazilian Portuguese, "eu" to
   "você", warm and plain, with no report headings and no tables.
   Check: judge; harness flags English sentences and Markdown headings or tables.

@@ -246,6 +246,12 @@ describe("bash", () => {
       "gh pr view 1 --json title --jq '.title'",
       `gh pr view 1 --json title --template '{{.title}}'`,
       "gh pr view 1 --json title -t x",
+      // A switch this policy reads as taking a value must not hide the filter after it.
+      "gh run list --repo o/r --json status -a -q '$ENV'",
+      "gh run list --repo o/r --json status -aq '$ENV'",
+      "gh workflow list --repo o/r --json name -aq '$ENV.GH_TOKEN'",
+      "gh pr list --repo o/r --json title -aq '$ENV'",
+      "gh pr list --repo o/r --json title -wq '$ENV'",
       "gh api graphql -f query='query { viewer { login } }' --jq .data",
       "gh api --method=PATCH repos/a/b",
       "gh api -t graphql -X PUT repos/o/r/pulls/1/merge -f merge_method=squash",

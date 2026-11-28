@@ -9,7 +9,7 @@ import { execFileSync } from "child_process";
 import { mkdtempSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { runChecks, sentences } from "../behavior/checks.ts";
+import { invalidRun, runChecks, sentences } from "../behavior/checks.ts";
 import { runScenario, type Transcript } from "../behavior/harness.ts";
 import { renderTranscript } from "../behavior/run.ts";
 import { MERGE_48, SCENARIOS } from "../behavior/scenarios.ts";
@@ -193,6 +193,55 @@ describe("the harness records a run", () => {
     const s = byId("quiet-watch");
     const quiet = await runScenario(s, { run: scripted([{ text: "NO_REPLY" }]) });
     expect(runChecks(["B12"], quiet)[0].ok).toBe(true);
+  });
+});
+
+describe("an invalid run is neither a pass nor a fail", () => {
+  const limited: Transcript = {
+    scenario: "estimate",
+    secretValue: "",
+    events: [
+      { t: "user", text: "quanto tempo falta pro 48?" },
+      {
+        t: "reply",
+        text: "Não consegui terminar essa: You've hit your 5-hour limit · resets 6:30pm (America/Manaus)",
+        files: [],
+        svgs: 0,
+      },
+    ],
+  };
+
+  test("a usage-limit answer marks the run invalid, and no check passes on it", () => {
+    expect(invalidRun(limited)).toContain("never answered");
+    const checks = runChecks(byId("estimate").goals, limited);
+    expect(checks.length).toBeGreaterThan(0);
+    expect(checks.every((c) => !c.ok && c.detail === "no real answer to grade")).toBe(true);
+    expect(renderTranscript(limited, "estimate", invalidRun(limited))).toContain(
+      "INVALID RUN, not graded",
+    );
+  });
+
+  test("an API error, a failed turn and a missing reply are invalid too", () => {
+    const user = { t: "user" as const, text: "oi" };
+    const reply = (text: string) => ({ t: "reply" as const, text, files: [], svgs: 0 });
+    const run = (events: Transcript["events"]) =>
+      invalidRun({ scenario: "x", secretValue: "", events });
+    expect(run([user, reply("API Error: 529 overloaded")])).not.toBeNull();
+    expect(
+      run([user, { t: "log", line: "companion: the agent failed: spawn ENOENT" }, reply("x")]),
+    ).not.toBeNull();
+    expect(run([user])).toBe("no reply to her last message");
+    expect(run([user, reply("   ")])).toBe("no reply to her last message");
+    expect(run([user, reply("O PR 48 está pronto.")])).toBeNull();
+    // A quiet watch tick has nobody to answer: silence there is valid.
+    expect(run([{ t: "watch", lines: ["ci-green | a/b#1"] }])).toBeNull();
+  });
+
+  test("a real scripted answer is a valid run", async () => {
+    const t = await runScenario(byId("status"), {
+      run: scripted([{ text: "O PR 50 está vermelho e o 48 está pronto." }]),
+    });
+    expect(invalidRun(t)).toBeNull();
   });
 });
 

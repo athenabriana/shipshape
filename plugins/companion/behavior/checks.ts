@@ -262,7 +262,45 @@ const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
   },
 };
 
-/** The code checks of the scenario's goals; goals with no rule are left to the judge. */
+/**
+ * What she reads when the model never answered: the service's own failure lines (a usage
+ * limit, a refused login, an error) and the API's. A run that shows one says nothing about
+ * behavior.
+ */
+export const NOT_AN_ANSWER =
+  /hit your .{0,30}limit|usage limit|rate limit|limit reached|overloaded|API Error|internal server error|N[ãa]o consegui terminar essa|N[ãa]o consegui falar com o Claude|O Claude est[áa] no limite|Meu acesso ao Claude foi recusado/i;
+const FAILED_TURN = /the turn ended on an error|the agent failed|did not start|turn timed out/;
+
+/** A reply she can read as the companion's own answer. */
+const realReplies = (t: Transcript) =>
+  replies(t).filter((r) => r.text.trim() !== "" && !NOT_AN_ANSWER.test(r.text));
+
+/**
+ * Why a run is invalid (the model never really answered), or null for a run worth grading.
+ * An invalid run is neither a pass nor a fail: it is run again, and the judge never grades
+ * it.
+ */
+export function invalidRun(t: Transcript): string | null {
+  const bad = said(t).find((m) => NOT_AN_ANSWER.test(m.text));
+  if (bad) return `the model never answered: ${bad.text.slice(0, 120)}`;
+  const failed = t.events.find((e) => e.t === "log" && FAILED_TURN.test(e.line));
+  if (failed && failed.t === "log") return `a turn failed: ${failed.line.slice(0, 120)}`;
+  // Every message she sends gets an answer; a scenario of watch ticks alone may stay quiet.
+  const lastUser = t.events.map((e) => e.t).lastIndexOf("user");
+  if (lastUser >= 0 && !t.events.slice(lastUser + 1).some((e) => e.t === "reply" && e.text.trim()))
+    return "no reply to her last message";
+  return null;
+}
+
+/**
+ * The code checks of the scenario's goals; goals with no rule are left to the judge. A
+ * scenario where she writes needs a real answer: without one every check fails, so no rule
+ * passes on silence.
+ */
 export function runChecks(goals: string[], t: Transcript, s?: Scenario): CheckResult[] {
-  return goals.filter((g) => RULES[g]).map((g) => RULES[g](t, s));
+  const wrote = t.events.some((e) => e.t === "user");
+  const answered = realReplies(t).length > 0;
+  return goals
+    .filter((g) => RULES[g])
+    .map((g) => (wrote && !answered ? check(g, false, "no real answer to grade") : RULES[g](t, s)));
 }

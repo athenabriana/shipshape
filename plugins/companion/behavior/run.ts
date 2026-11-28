@@ -22,13 +22,18 @@
 import { mkdirSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { runChecks } from "./checks.ts";
+import { invalidRun, runChecks } from "./checks.ts";
 import { runScenario, type Event, type Transcript } from "./harness.ts";
 import { SCENARIOS } from "./scenarios.ts";
 
+/** Tries per run before an invalid one is left invalid. */
+const MAX_TRIES = 3;
+
 /** The transcript as a judge reads it: what she sent, what came back, what ran. */
-export function renderTranscript(t: Transcript, title: string): string {
+export function renderTranscript(t: Transcript, title: string, invalid?: string | null): string {
   const out: string[] = [`# ${t.scenario}: ${title}`, ""];
+  // The judge grades no invalid run: the header says so before anything else.
+  if (invalid) out.push(`**INVALID RUN, not graded:** ${invalid}`, "");
   const quote = (s: string) =>
     s
       .split("\n")
@@ -126,22 +131,33 @@ if (import.meta.main) {
   );
   for (const s of chosen) {
     for (let k = 1; k <= repeat; k++) {
-      let line: object;
-      try {
-        const t = await runScenario(s, { model });
-        writeFileSync(join(out, `${s.id}.r${k}.md`), renderTranscript(t, s.title));
-        writeFileSync(join(out, `${s.id}.r${k}.json`), JSON.stringify(t.events, null, 2));
-        line = {
-          scenario: s.id,
-          run: k,
-          heldOut: Boolean(s.heldOut),
-          goals: s.goals,
-          checks: runChecks(s.goals, t, s),
-        };
-      } catch (err) {
-        line = { scenario: s.id, run: k, error: String(err) };
+      // An invalid run (a usage limit, an API error, a timeout, no reply) is neither a pass
+      // nor a fail: it is logged as invalid and run again, up to MAX_TRIES times.
+      for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
+        let line: Record<string, unknown>;
+        let invalid: string | null;
+        try {
+          const t = await runScenario(s, { model });
+          invalid = invalidRun(t);
+          writeFileSync(join(out, `${s.id}.r${k}.md`), renderTranscript(t, s.title, invalid));
+          writeFileSync(join(out, `${s.id}.r${k}.json`), JSON.stringify(t.events, null, 2));
+          line = invalid
+            ? { scenario: s.id, run: k, attempt, invalid }
+            : {
+                scenario: s.id,
+                run: k,
+                attempt,
+                heldOut: Boolean(s.heldOut),
+                goals: s.goals,
+                checks: runChecks(s.goals, t, s),
+              };
+        } catch (err) {
+          invalid = `the run did not finish: ${String(err)}`;
+          line = { scenario: s.id, run: k, attempt, invalid };
+        }
+        console.log(JSON.stringify(line));
+        if (!invalid) break;
       }
-      console.log(JSON.stringify(line));
     }
   }
   console.error(`transcripts in ${out}`);
