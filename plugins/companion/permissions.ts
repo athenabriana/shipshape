@@ -325,6 +325,24 @@ export function unquoted(command: string): string {
   return out;
 }
 
+/** A backslash anywhere but inside a real single-quoted span, scanned as the shell reads. */
+export function looseBackslash(command: string): boolean {
+  let quote: '"' | "'" | null = null;
+  for (const c of command) {
+    if (quote === "'") {
+      if (c === "'") quote = null;
+      continue;
+    }
+    if (c === "\\") return true;
+    if (quote === '"') {
+      if (c === '"') quote = null;
+      continue;
+    }
+    if (c === "'" || c === '"') quote = c;
+  }
+  return false;
+}
+
 /** Redirects that write nothing: to /dev/null, or stderr onto stdout. */
 const HARMLESS_REDIRECTS = /(^|\s)(\d?>\s*\/dev\/null|&>\s*\/dev\/null|2>&1)(?=\s|$)/g;
 
@@ -703,7 +721,7 @@ export function decideBash(raw: string, paths: Paths): Decision {
     return deny("writing files from the shell is not the companion's: it writes only its memory");
 
   // A backslash outside single quotes can hide a word from every check above: refused.
-  if (/\\/.test(command.replace(/'[^']*'/g, "''")))
+  if (looseBackslash(command))
     return deny("a backslash escape could hide a command from these checks; write it plainly");
   const words = shellWords(stripped);
   // The same refusals again on the words as the shell will see them, quotes removed: a
@@ -800,7 +818,8 @@ export function decide(
   // it speaks of a merge, a push, a deploy or an approval.
   if (toolName === "SendMessage") {
     if (!turn.typed) return ask("a message to a session in a turn she did not type");
-    if (RISKY_MESSAGE.test(str(input.message)))
+    // Every field, not only `message`: a summary or a structured message carries words too.
+    if (RISKY_MESSAGE.test(JSON.stringify(input)))
       return ask("a message to a session about a merge, push, deploy or approval");
     return allow;
   }

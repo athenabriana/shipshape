@@ -450,7 +450,8 @@ export class Companion {
       }
       // She approves only what she can read: an input too long to show in full is refused.
       const detail = preview(toolName, input);
-      if (Array.from(detail).length > PREVIEW_MAX)
+      // Counted in UTF-16 units, as the button's own text is.
+      if (detail.length > PREVIEW_MAX)
         return {
           behavior: "deny",
           message: "too long to show Athena in full on a button: split it into shorter steps",

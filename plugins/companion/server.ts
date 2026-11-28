@@ -135,7 +135,7 @@ try {
     // ss: the service's own `server.ts`, never the inert `start-server.ts` of a session.
     // ss: bot.pid is written only by a poller: this service, or the 0.2.0 channel (whose
     // poller ran as start-server.ts). Either holds the bot and is replaced.
-    if (/server\.ts/.test(cmd)) {
+    if (/(^|[\s/])(start-)?server\.ts(\s|$)/.test(cmd)) {
       process.stderr.write(`companion: replacing stale poller pid=${stale}\n`)
       process.kill(stale, 'SIGTERM')
     }
@@ -518,7 +518,7 @@ function askButton(
     pendingAsks.set(id, {
       chatId,
       text,
-      detail: detail.slice(0, 3000),
+      detail, // agent.ts refuses an ask whose detail would not fit
       tapOnly: Boolean(opts.tapOnly),
       expiresAt: Date.now() + ASK_TIMEOUT_MS,
       resolve: (yes, label) => finish(yes, label ?? (yes ? '✅ Permitido' : '❌ Negado')),
