@@ -133,7 +133,9 @@ try {
     // an unrelated user process.
     const cmd = execFileSync('ps', ['-p', String(stale), '-o', 'args='], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
     // ss: the service's own `server.ts`, never the inert `start-server.ts` of a session.
-    if (/(^|[\s/])server\.ts(\s|$)/.test(cmd) && !cmd.includes('start-server.ts')) {
+    // ss: bot.pid is written only by a poller: this service, or the 0.2.0 channel (whose
+    // poller ran as start-server.ts). Either holds the bot and is replaced.
+    if (/server\.ts/.test(cmd)) {
       process.stderr.write(`companion: replacing stale poller pid=${stale}\n`)
       process.kill(stale, 'SIGTERM')
     }
@@ -153,7 +155,8 @@ process.on('uncaughtException', err => {
 // A typed answer to a permission button: "yes abcde" or "no abcde".
 // 5 lowercase letters a-z minus 'l'. Case-insensitive for phone autocorrect.
 // Strict: no bare yes/no (conversational), no prefix/suffix chatter.
-const PERMISSION_REPLY_RE = /^\s*(y|yes|n|no)\s+([a-km-z]{5})\s*$/i
+// ss: in Portuguese too ("sim abcde", "não abcde"); it counts only for an open ask.
+const PERMISSION_REPLY_RE = /^\s*(y|yes|s|sim|n|no|não|nao)\s+([a-km-z]{5})\s*$/i
 
 const bot = new Bot(TOKEN)
 let botUsername = ''
@@ -524,7 +527,7 @@ function askButton(
       .text('Ver mais', `perm:more:${id}`)
       .text('✅ Permitir', `perm:allow:${id}`)
       .text('❌ Negar', `perm:deny:${id}`)
-    const code = opts.tapOnly ? '' : `\n\n(ou responda "yes ${id}" / "no ${id}")`
+    const code = opts.tapOnly ? '' : `\n\n(ou responda "sim ${id}" / "não ${id}")`
     bot.api.sendMessage(chatId, `${text}${code}`, { reply_markup: keyboard }).then(
       sent => {
         messageId = sent.message_id
@@ -724,7 +727,8 @@ const companion = new Companion({
   model: process.env.COMPANION_MODEL || undefined,
   maxIdleDays: positive(process.env.COMPANION_SESSION_IDLE_DAYS, 7),
   maxTranscriptMb: positive(process.env.COMPANION_SESSION_MAX_MB, 8),
-  watchDailyCap: positive(process.env.COMPANION_WATCH_DAILY_CAP, 24),
+  // 0 is a real cap here: no watch turns at all.
+  watchDailyCap: /^\d+$/.test(process.env.COMPANION_WATCH_DAILY_CAP ?? '') ? Number(process.env.COMPANION_WATCH_DAILY_CAP) : 24,
   claudeHome: process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'),
   gate: (repo, number, signal) => runMergeGate(import.meta.dir, repo, number, signal),
   io: {
@@ -764,6 +768,16 @@ const watch = new WatchRunner({
   },
 })
 if (process.env.COMPANION_WATCH !== 'off') watch.start()
+
+// ss: a misconfigured owner leaves the service polling while it serves nobody; say so.
+{
+  const access = loadAccess()
+  const named = process.env.COMPANION_OWNER_ID
+  if (named && !access.allowFrom.includes(named))
+    process.stderr.write('companion: COMPANION_OWNER_ID is not on the allowlist: nobody will be answered\n')
+  else if (!named && access.allowFrom.length > 1)
+    process.stderr.write('companion: more than one person is allowlisted and COMPANION_OWNER_ID is unset: nobody will be answered\n')
+}
 
 let shuttingDown = false
 function shutdown(): void {
@@ -818,9 +832,14 @@ bot.command('help', async ctx => {
 bot.command('nova', async ctx => {
   const gated = dmCommandGate(ctx)
   if (!gated || gated.senderId !== ownerId(gated.access)) return
+  denyAsks(String(ctx.chat!.id), '✖ Conversa nova.')
   const forgot = companion.reset(String(ctx.chat!.id))
   await ctx.reply(forgot ? 'Conversa nova. Pode falar.' : 'Já é uma conversa nova.')
 })
+
+// ss: counts /stop per chat, so a voice note still being transcribed when she
+// stops is dropped instead of starting a turn after "Parei.".
+const stopEpoch = new Map<string, number>()
 
 // ss: ends the running turn and drops what was waiting for it.
 bot.command('stop', async ctx => {
@@ -828,6 +847,7 @@ bot.command('stop', async ctx => {
   if (!gated || gated.senderId !== ownerId(gated.access)) return
   const chatId = String(ctx.chat!.id)
   denyAsks(chatId, '✖ Parado.')
+  stopEpoch.set(chatId, (stopEpoch.get(chatId) ?? 0) + 1)
   await ctx.reply(companion.abortChat(chatId) ? 'Parei.' : 'Não tinha nada rodando.')
 })
 
@@ -888,6 +908,8 @@ bot.on('callback_query:data', async ctx => {
       .text('✅ Permitir', `perm:allow:${id}`)
       .text('❌ Negar', `perm:deny:${id}`)
     await ctx.editMessageText(`${ask.text}\n\n${ask.detail}`, { reply_markup: keyboard }).catch(() => {})
+    // Settled while that edit was in flight: put the outcome back, with no buttons.
+    if (!pendingAsks.has(id)) await ctx.editMessageText(`${ask.text}\n\n(já resolvido)`).catch(() => {})
     await ctx.answerCallbackQuery().catch(() => {})
     return
   }
@@ -1053,18 +1075,21 @@ async function handleInbound(
   }
   if (String(from.id) !== ownerId(access)) {
     process.stderr.write(`companion: a message from ${chat_id}, who is not the owner, was not answered\n`)
-    await ctx.reply('Este assistente atende só a pessoa dona dele.').catch(() => {})
+    const why = ownerId(access) === undefined
+      ? ' Nenhum dono configurado: deixe uma pessoa só na allowlist ou defina COMPANION_OWNER_ID.'
+      : ''
+    await ctx.reply(`Este assistente atende só a pessoa dona dele.${why}`).catch(() => {})
     return
   }
 
   // A typed "yes abcde" / "no abcde" answers that permission ask, like its button,
   // except a merge, which takes only the tap.
+  // Anything else ("no carro", "no prazo") is an ordinary message.
   const permMatch = PERMISSION_REPLY_RE.exec(text)
-  if (permMatch) {
-    const ask = pendingAsks.get(permMatch[2]!.toLowerCase())
-    const yes = permMatch[1]!.toLowerCase().startsWith('y')
-    if (ask && ask.chatId === chat_id && !ask.tapOnly)
-      ask.resolve(Date.now() > ask.expiresAt ? false : yes)
+  const typedAsk = permMatch ? pendingAsks.get(permMatch[2]!.toLowerCase()) : undefined
+  if (permMatch && typedAsk && typedAsk.chatId === chat_id && !typedAsk.tapOnly) {
+    const yes = /^(y|s)/i.test(permMatch[1]!) && Date.now() <= typedAsk.expiresAt
+    typedAsk.resolve(yes, yes ? undefined : Date.now() > typedAsk.expiresAt ? '⏱ Sem resposta, negado.' : undefined)
     if (msgId != null) {
       void bot.api.setMessageReaction(chat_id, msgId, [
         { type: 'emoji', emoji: (yes ? '👍' : '👎') as ReactionTypeEmoji['emoji'] },
@@ -1131,6 +1156,7 @@ async function handleInbound(
   // The transcriber gets no token (transcribe.ts passes childEnv()).
   if (attachment && (attachment.kind === 'voice' || attachment.kind === 'audio')) {
     const typing = setInterval(() => void bot.api.sendChatAction(chat_id, 'typing').catch(() => {}), 4000)
+    const epoch = stopEpoch.get(chat_id) ?? 0
     voiceQueue = voiceQueue.then(async () => {
       let words: string | undefined
       try {
@@ -1141,6 +1167,10 @@ async function handleInbound(
         clearInterval(typing)
       }
       const caption = ctx.message?.caption
+      if ((stopEpoch.get(chat_id) ?? 0) !== epoch) {
+        process.stderr.write('companion: a voice note sent before /stop was dropped\n')
+        return
+      }
       emit(words ? (caption ? `${caption}\n\n${words}` : words) : text, Boolean(words))
     }).catch(err => {
       // A failed note must not stop the ones queued after it.

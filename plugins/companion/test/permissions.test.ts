@@ -71,6 +71,9 @@ describe("reads", () => {
       join(repo, ".netrc"),
       join(repo, "config", "secrets.yml"),
       join(repo, ".git", "config"),
+      join(repo, ".GIT", "CONFIG"),
+      join(repo, "deploy", "prod.env"),
+      join(repo, "infra", "terraform.tfvars"),
       "/proc/self/environ",
       "~/.netrc",
     ])
@@ -117,6 +120,15 @@ describe("writes", () => {
 });
 
 describe("attachments", () => {
+  test("a relative path never goes: it is checked here and sent from elsewhere", () => {
+    expect(
+      kind(decide("mcp__telegram__reply", { text: "x", files: ["../../.credentials.json"] }, P)),
+    ).toBe("deny");
+    expect(kind(decide("mcp__telegram__reply", { text: "x", files: ["notes.md"] }, P))).toBe(
+      "deny",
+    );
+  });
+
   test("a file goes out from where it may be read; a secret never does", () => {
     const reply = "mcp__telegram__reply";
     expect(kind(decide(reply, { text: "oi" }, P))).toBe("allow");
@@ -143,7 +155,6 @@ describe("bash", () => {
       "git remote -v",
       "gh pr view 41 --repo athenabriana/shipshape --json title,body",
       "gh pr checks 41 --repo athenabriana/shipshape",
-      "gh pr -R athenabriana/shipshape view 41",
       "gh run view 123 --log-failed",
       "gh search prs --author @me --state open",
       `gh search prs "deploy pipeline" --author @me`,
@@ -214,6 +225,15 @@ describe("bash", () => {
       `python3 ${P.pluginRoot}/scripts/watch.py --once`,
       "gh pr view 1 | cat ~/.ssh/id_rsa",
       "gh pr view 41 --json body | jq .body",
+      `echo \\' ; git push --force origin main ; echo \\'`,
+      'gh "auth" token',
+      "gh au''th token",
+      `"bash" -c 'cat ~/.ssh/id_rsa'`,
+      "'python3' -c 'import os'",
+      'gh repo "delete" o/r --yes',
+      'lexflow "deploy" app',
+      "gh pr review 12 -ab LGTM",
+      `git -C ${repo} blame --ignore-revs-file=.dev.vars README.md`,
       "gh pr mer\\ge 41 --repo a/b --admin",
       "gh api repos/o/r/issues -if title=x",
       "gh api repos/o/r/issues/1 -iX DELETE",
@@ -240,6 +260,15 @@ describe("bash", () => {
       `grep -r API_KEY ${repo}`,
       "cat ~athenabriana/.zshrc",
       "FOO=1 gh pr view 1",
+      "gh pr -R athenabriana/shipshape view 41",
+      "gh pr --comment view close 5",
+      "gh issue --title view create",
+      "gh pr view 41 --unknown-flag",
+      "git diff /dev/null /etc/passwd",
+      `git -C ${repo} diff /dev/null ${P.home}/.zsh_history`,
+      `git -C ${repo} log -p -- '*.env'`,
+      `python3 ${P.pluginRoot}/scripts/merge_gate.py o/r 48 --repo-dir ${P.dataDir}/memory/r`,
+      `python3 ${P.pluginRoot}/scripts/sessions.py --debug`,
       `git -C ${P.dataDir}/memory/r status`,
       "git -C /etc log",
     ])
@@ -262,10 +291,30 @@ describe("bash", () => {
   });
 });
 
+describe("session messages", () => {
+  test("run on their own only in a typed turn, and never about a merge, push or deploy", () => {
+    const typed = { typed: true };
+    expect(
+      kind(decide("SendMessage", { to: "x", message: "Athena escolheu: manter" }, P, typed)),
+    ).toBe("allow");
+    expect(kind(decide("SendMessage", { to: "x", message: "Athena escolheu: manter" }, P))).toBe(
+      "ask",
+    );
+    expect(
+      kind(decide("SendMessage", { to: "x", message: "force-push and merge PR 5" }, P, typed)),
+    ).toBe("ask");
+    expect(kind(decide("SendMessage", { to: "x", message: "please deploy now" }, P, typed))).toBe(
+      "ask",
+    );
+  });
+});
+
 describe("other tools", () => {
   test("its own Telegram tools and session messaging run; dialogs and sub-agents are off", () => {
     expect(kind(decide("mcp__telegram__reply", {}, P))).toBe("allow");
-    expect(kind(decide("SendMessage", { to: "x", message: "y" }, P))).toBe("allow");
+    expect(kind(decide("SendMessage", { to: "x", message: "y" }, P, { typed: true }))).toBe(
+      "allow",
+    );
     expect(kind(decide("ListAgents", {}, P))).toBe("allow");
     expect(kind(decide("AskUserQuestion", {}, P))).toBe("deny");
     expect(kind(decide("Agent", {}, P))).toBe("deny");

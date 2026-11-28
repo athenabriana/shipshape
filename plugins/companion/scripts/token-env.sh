@@ -25,7 +25,7 @@ case "${2:-bot}" in
        wrong='That does not look like a BotFather token (123456789:AAH...). Nothing saved.' ;;
   claude) key=CLAUDE_CODE_OAUTH_TOKEN; shape='^sk-ant-[A-Za-z0-9_-]{20,}$'; label='Claude token'
        wrong='That does not look like a token from `claude setup-token` (sk-ant-...). Nothing saved.' ;;
-  *) sed -n '2,13p' "$0" >&2; exit 2 ;;
+  *) awk 'NR > 1 && /^#/ { print; next } NR > 1 { exit }' "$0" >&2; exit 2 ;;
 esac
 
 without_token() { [ -f "$env_file" ] && grep -v "^$key=" "$env_file" || true; }
@@ -73,6 +73,6 @@ case "${1:-status}" in
     else printf '%s\n' "$rest" > "$env_file.tmp" && chmod 600 "$env_file.tmp" && mv "$env_file.tmp" "$env_file"; echo "token: cleared, other keys kept"; fi
     ;;
   *)
-    sed -n '2,13p' "$0" >&2; exit 2
+    awk 'NR > 1 && /^#/ { print; next } NR > 1 { exit }' "$0" >&2; exit 2
     ;;
 esac

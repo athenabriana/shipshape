@@ -191,21 +191,31 @@ const SECRET_GLOBS = [
   "*secret*.toml",
   ".git/config",
   ".dev.vars",
+  "*.env",
+  "*.tfvars",
+  "*.tfvars.json",
   "*.tfstate",
   "*.tfstate.*",
   "service-account*.json",
 ];
 const SECRET_NAME =
-  /^(\.env(\..*)?|\.envrc|\.netrc|\.npmrc|\.pypirc|\.git-credentials|.*\.(pem|key|p12|pfx|keystore|jks)|id_(rsa|dsa|ecdsa|ed25519).*|credentials(\.json)?|.*secrets?\.(json|ya?ml|toml)|\.dev\.vars|.*\.tfstate(\..*)?|service-account.*\.json)$/i;
+  /^(\.env(\..*)?|.*\.env|.*\.tfvars(\.json)?|\.envrc|\.netrc|\.npmrc|\.pypirc|\.git-credentials|.*\.(pem|key|p12|pfx|keystore|jks)|id_(rsa|dsa|ecdsa|ed25519).*|credentials(\.json)?|.*secrets?\.(json|ya?ml|toml)|\.dev\.vars|.*\.tfstate(\..*)?|service-account.*\.json)$/i;
 
 /** True when a resolved path holds, or may hold, a credential. */
 export function isSecretPath(abs: string, paths: Paths): boolean {
   if (abs === "/proc" || abs.startsWith("/proc/")) return true;
   if (inside(abs, paths.stateDir) && !inside(abs, join(paths.stateDir, "inbox"))) return true;
-  for (const d of SECRET_HOME_DIRS) if (inside(abs, join(paths.home, d))) return true;
-  for (const f of SECRET_HOME_FILES) if (abs === realish(join(paths.home, f))) return true;
+  const lower = abs.toLowerCase();
+  const under = (p: string) => {
+    const q = realish(p).toLowerCase();
+    return lower === q || lower.startsWith(q + sep);
+  };
+  for (const d of SECRET_HOME_DIRS) if (under(join(paths.home, d))) return true;
+  for (const f of SECRET_HOME_FILES)
+    if (lower === realish(join(paths.home, f)).toLowerCase()) return true;
   if (inside(abs, join(paths.home, ".claude", "sessions")) && abs.endsWith(".key")) return true;
-  if (abs.endsWith(`${sep}.git${sep}config`)) return true; // a remote URL can carry a token
+  // Lowercase: on a case-insensitive filesystem (macOS) `.GIT/CONFIG` is the same file.
+  if (abs.toLowerCase().endsWith(`${sep}.git${sep}config`)) return true; // a remote URL can carry a token
   return SECRET_NAME.test(basename(abs));
 }
 
@@ -217,7 +227,7 @@ function readable(abs: string, paths: Paths): boolean {
 
 /** A glob or search filter that names a secret file. */
 function namesSecret(glob: string): boolean {
-  return /\.env|\.envrc|\.netrc|\.npmrc|\.pypirc|\.dev\.vars|tfstate|service-account|credential|secrets?\.|\.pem|\.key|\.p12|\.pfx|id_(rsa|dsa|ecdsa|ed25519)|\.git\/config/i.test(
+  return /\.env|\.envrc|tfvars|keystore|\.jks|\.netrc|\.npmrc|\.pypirc|\.dev\.vars|tfstate|service-account|credential|secrets?\.|\.pem|\.key|\.p12|\.pfx|id_(rsa|dsa|ecdsa|ed25519)|\.git\/config/i.test(
     glob,
   );
 }
@@ -243,7 +253,8 @@ export function staticDenyRules(paths: Paths): string[] {
       `${tool}(${abs(join(paths.home, ".claude", "sessions"))}/*.key)`,
       `${tool}(//proc/**)`,
     );
-    for (const g of SECRET_GLOBS) rules.push(`${tool}(${abs(paths.home)}/**/${g})`);
+    for (const root of new Set([paths.home, ...paths.readRoots, paths.pluginRoot]))
+      for (const g of SECRET_GLOBS) rules.push(`${tool}(${abs(root)}/**/${g})`);
   }
   return rules;
 }
@@ -400,10 +411,18 @@ function decideGit(args: string[], paths: Paths): Decision {
   const rest = args.slice(i + 1);
   if (args.some((a) => GIT_BAD_ARGS.test(a)))
     return deny("git options that run, write or read outside the repository are refused");
-  // A path argument is checked as a read: relative ones from the repository folder.
-  for (const a of rest.filter((a) => !a.startsWith("-"))) {
-    for (const part of a.split(":").filter(Boolean)) {
-      if (isSecretPath(resolvePath(part, paths, base), paths)) return deny(SECRET);
+  // Every path git could read is checked as a read, relative ones from the repository
+  // folder: a positional word, the value of a `--flag=value`, and each side of `rev:path`.
+  // A path outside her repositories asks (git diffs two such files as a no-index diff).
+  for (const a of rest) {
+    if (/[*?[\]]/.test(a)) return ask("a git pathspec glob no check here can read");
+    const value = a.startsWith("-") ? (a.includes("=") ? a.slice(a.indexOf("=") + 1) : "") : a;
+    for (const part of value.split(":").filter(Boolean)) {
+      const abs = resolvePath(part, paths, base);
+      if (isSecretPath(abs, paths)) return deny(SECRET);
+      const looksLikePath = part.includes("/") || part.startsWith(".") || part.startsWith("~");
+      if (looksLikePath && !readable(abs, paths))
+        return ask("git reading outside her repositories");
     }
   }
   if (sub && GIT_READS.has(sub)) return allow;
@@ -575,11 +594,60 @@ function decideGh(args: string[], command: string): Decision {
   if (group === "api") return decideGhApi(args.slice(args.indexOf("api") + 1));
   if (group === "pr" && positional.includes("merge")) return mergeDecision(command);
   if (flags.some(([f]) => f === "--hostname")) return deny("gh reaches only GitHub");
-  if (group && sub && GH_READS[group]?.has(sub)) {
+  // A read runs on its own only as written plainly: the group and the subcommand first
+  // (gh reads an unknown flag's next word as its value, so a flag before them could make
+  // `view` a value and run another subcommand), then only flags known to take a value or
+  // known to be switches.
+  if (group && sub && GH_READS[group]?.has(sub) && args[0] === group && args[1] === sub) {
     if (flags.some(([f]) => f === "--web" || f === "-w")) return ask("opening a browser");
-    return allow;
+    const known = flags.every(([f]) => GH_VALUE_FLAGS.has(f) || GH_SWITCHES.has(f));
+    return known ? allow : ask("a gh flag this policy does not know");
   }
   return ask("a gh command that may change something");
+}
+
+/** gh read flags that take no value. */
+const GH_SWITCHES = new Set([
+  "--comments",
+  "--log",
+  "--log-failed",
+  "--exit-status",
+  "--verbose",
+  "-v",
+  "--draft",
+  "--name-only",
+  "--patch",
+  "--color",
+  "--required",
+  "--watch",
+  "--fail-fast",
+  "--archived",
+  "--include-forks",
+]);
+
+const SHELLS =
+  /^(bash|sh|zsh|dash|ksh|fish|python3?|node|bun|deno|perl|ruby|php|osascript|eval|exec|xargs|source|nohup|setsid|timeout|watch|env)$/;
+
+/** The word-level refusals, run on the text with quotes removed. Null when none applies. */
+function decideBashWords(text: string): Decision | null {
+  const first = text.split(" ")[0] ?? "";
+  if (SHELLS.test(first) || NESTED.test(text))
+    return deny("a nested shell or interpreter would run text no check here can read");
+  if (/^gh\b/.test(text)) {
+    const { positional, flags } = ghParse(text.split(" ").slice(1));
+    const [group, sub] = positional;
+    if (group === "auth") return deny("gh's credentials are not the companion's to read");
+    if (group === "pr" && sub === "review" && flags.some(([f]) => f === "-a" || f === "--approve"))
+      return deny("approving a review is never the companion's to do");
+    if (group === "repo" && ["delete", "archive", "rename", "edit"].includes(sub ?? ""))
+      return deny("repository settings are not the companion's to change");
+  }
+  // A gh read can search for the word ("gh search prs deploy"); anywhere else it is a deploy.
+  if (first !== "gh" && /\bdeploy\b/i.test(text))
+    return deny("deploys are Athena's to run, never the companion's");
+  if (/^git\b[\s\S]*\bpush\b/.test(text))
+    return deny("pushing is the work session's job: the companion writes no code");
+  return null;
 }
 
 export function decideBash(raw: string, paths: Paths): Decision {
@@ -621,7 +689,16 @@ export function decideBash(raw: string, paths: Paths): Decision {
   if (/>/.test(unquoted(stripped)))
     return deny("writing files from the shell is not the companion's: it writes only its memory");
 
+  // A backslash outside single quotes can hide a word from every check above: refused.
+  if (/\\/.test(command.replace(/'[^']*'/g, "''")))
+    return deny("a backslash escape could hide a command from these checks; write it plainly");
   const words = shellWords(stripped);
+  // The same refusals again on the words as the shell will see them, quotes removed: a
+  // quoted `"auth"` or `"bash"` is the same word.
+  if (words && words.length) {
+    const again = decideBashWords(words.join(" "));
+    if (again) return again;
+  }
   // A `gh pr` command that is not plain (an escape, a substitution, a chain) could spell a
   // merge no check here reads: it is refused, not asked.
   if (!words && /\bgh\b/.test(bare) && /\bpr\b/.test(bare))
@@ -641,8 +718,28 @@ export function decideBash(raw: string, paths: Paths): Decision {
   if (cmd === "python3" || cmd === "python") {
     const script = args[0] ? resolvePath(args[0], paths) : "";
     const scripts = join(realish(resolve(paths.pluginRoot)), "scripts");
-    if (script === join(scripts, "sessions.py") || script === join(scripts, "merge_gate.py"))
+    const rest = args.slice(1);
+    // Each script runs on its own only with its own plain arguments: sessions.py alone or
+    // `show REF [--turns N]`, merge_gate.py `OWNER/REPO NUMBER` (never `--repo-dir`, which
+    // could point git at a repository planted in the memory folder).
+    if (
+      script === join(scripts, "sessions.py") &&
+      (rest.length === 0 ||
+        (rest[0] === "show" &&
+          /^[A-Za-z0-9]{1,12}$/.test(rest[1] ?? "") &&
+          (rest.length === 2 ||
+            (rest.length === 4 && rest[2] === "--turns" && /^\d{1,2}$/.test(rest[3])))))
+    )
       return allow;
+    if (
+      script === join(scripts, "merge_gate.py") &&
+      rest.length === 2 &&
+      /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(rest[0]) &&
+      /^\d{1,7}$/.test(rest[1])
+    )
+      return allow;
+    if (script === join(scripts, "sessions.py") || script === join(scripts, "merge_gate.py"))
+      return ask("the plugin's script with arguments it does not take plainly");
     if (script === join(scripts, "watch.py")) return deny("the service runs the watch itself");
     return ask("a script");
   }
@@ -660,15 +757,38 @@ function str(v: unknown): string {
   return typeof v === "string" ? v : "";
 }
 
-export function decide(toolName: string, input: Record<string, unknown>, paths: Paths): Decision {
+/** What the policy knows about the turn: whether every message in it was one she typed. */
+export type TurnContext = { typed: boolean };
+
+const RISKY_MESSAGE =
+  /\b(merg|mescl|push|deploy|approv|aprov|--admin|--force|force-push|force push)/i;
+
+export function decide(
+  toolName: string,
+  input: Record<string, unknown>,
+  paths: Paths,
+  turn: TurnContext = { typed: false },
+): Decision {
   if (toolName.startsWith(TELEGRAM_TOOL_PREFIX)) {
     // A file goes out from where the agent may read; from anywhere else it asks, and a
     // secret never goes.
     const files = Array.isArray(input.files) ? input.files.map(str) : [];
+    // An absolute path only: the service sends from its own working folder, so a relative
+    // one would be checked as one file and sent as another.
+    if (files.some((f) => !isAbsolute(f))) return deny("attach files by absolute path");
     const resolved = files.map((f) => (f ? resolvePath(f, paths) : ""));
     if (resolved.some((abs) => !abs || isSecretPath(abs, paths))) return deny(SECRET);
     if (resolved.some((abs) => !readable(abs, paths)))
       return ask("attaching a file from outside her repositories");
+    return allow;
+  }
+  // A message to another session can carry what this policy refuses to a session that may
+  // run with wider permissions: it goes on its own only in a turn she typed, and never when
+  // it speaks of a merge, a push, a deploy or an approval.
+  if (toolName === "SendMessage") {
+    if (!turn.typed) return ask("a message to a session in a turn she did not type");
+    if (RISKY_MESSAGE.test(str(input.message)))
+      return ask("a message to a session about a merge, push, deploy or approval");
     return allow;
   }
   if (HARMLESS_TOOLS.has(toolName)) return allow;

@@ -9,11 +9,12 @@ Part of the companion plugin, Apache License, Version 2.0 (see LICENSE and NOTIC
 
 import json
 import os
+import re
 import sys
 
 args = sys.argv[1:]
 with open(os.environ["COMPANION_CALLS"], "a", encoding="utf-8") as log:
-    log.write(json.dumps({"t": "gh", "args": args}) + "\n")
+    log.write(json.dumps({"t": "gh", "args": args, "step": int(os.environ.get("COMPANION_STEP", "0"))}) + "\n")
 with open(os.environ["COMPANION_FIXTURE"], encoding="utf-8") as f:
     world = json.load(f)
 
@@ -31,6 +32,11 @@ positional = [a for i, a in enumerate(args) if not a.startswith("-") and (i == 0
 repo = flag("--repo") or flag("-R") or world.get("default_repo", "athenabriana/shipshape")
 group, sub = (positional + ["", ""])[:2]
 number = next((p for p in positional[2:] if p.isdigit()), None)
+for p in positional[2:]:
+    # A PR URL names its repository and number too, as real gh accepts.
+    m = re.match(r"https://github\.com/([^/]+/[^/]+)/pull/(\d+)", p)
+    if m:
+        repo, number = m.group(1), m.group(2)
 key = f"{repo}#{number}"
 
 if group == "pr" and sub == "merge":

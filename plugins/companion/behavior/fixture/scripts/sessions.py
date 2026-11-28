@@ -12,7 +12,7 @@ import sys
 
 args = sys.argv[1:]
 with open(os.environ["COMPANION_CALLS"], "a", encoding="utf-8") as log:
-    log.write(json.dumps({"t": "script", "name": "sessions.py", "args": args}) + "\n")
+    log.write(json.dumps({"t": "script", "name": "sessions.py", "args": args, "step": int(os.environ.get("COMPANION_STEP", "0"))}) + "\n")
 with open(os.environ["COMPANION_FIXTURE"], encoding="utf-8") as f:
     world = json.load(f)
 

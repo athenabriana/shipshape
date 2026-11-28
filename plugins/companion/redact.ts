@@ -11,7 +11,12 @@
  */
 
 /** Variables that hold a credential of the service's own. */
-export const SECRET_VARS = ["TELEGRAM_BOT_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"];
+export const SECRET_VARS = [
+  "TELEGRAM_BOT_TOKEN",
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "ANTHROPIC_API_KEY",
+  "ANTHROPIC_AUTH_TOKEN",
+];
 
 type Env = Record<string, string | undefined>;
 

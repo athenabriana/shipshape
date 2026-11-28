@@ -20,7 +20,16 @@ if [ -z "$dir" ] || [ ! -f "$dir/server.ts" ]; then
   echo "companion: no installed plugin found (claude plugin install companion@shipshape)" >&2
   exit 1
 fi
+# A systemd unit does not get the PATH a login shell builds (zsh, mise, Homebrew), so the
+# tools are checked here, by name, before anything starts.
 bun="$(command -v bun || echo "$HOME/.bun/bin/bun")"
+if [ ! -x "$bun" ]; then
+  echo "companion: bun not found on PATH ($PATH); set PATH in the unit (Environment=PATH=...)" >&2
+  exit 1
+fi
+for tool in gh python3 git; do
+  command -v "$tool" >/dev/null || echo "companion: $tool not found on PATH; the watch, the merge gate and gh reads need it" >&2
+done
 cd "$dir"
 "$bun" install --no-summary >&2
 exec "$bun" server.ts

@@ -61,6 +61,8 @@ export type Outbound = {
   files: string[];
   svgs: string[];
   format: string;
+  /** True for the turn's own answer (or its failure), false for a `reply` tool's note. */
+  final?: boolean;
 };
 
 /** What the agent needs from the Telegram side (server.ts). */
@@ -150,9 +152,11 @@ export function promptFor(items: Inbound[]): string {
 export function preview(toolName: string, input: Record<string, unknown>): string {
   const pick = input.command ?? input.file_path ?? input.path ?? input.url ?? input.query;
   const text = typeof pick === "string" ? pick : JSON.stringify(input);
-  const masked = Array.from(redact(text));
-  return masked.length > 600 ? `${masked.slice(0, 599).join("")}…` : masked.join("");
+  return redact(text);
 }
+
+/** The most a button can show in full ("Ver mais" adds it to the ask, under Telegram's 4096). */
+export const PREVIEW_MAX = 3000;
 
 /** The final answer without a closing `NO_REPLY` line; empty when nothing is left. */
 export function answerText(result: string): string {
@@ -163,9 +167,13 @@ export function answerText(result: string): string {
 
 /** What she reads when a turn ended on an error, by what the error says. */
 export function failureText(error: string): string {
-  if (/authenticat|invalid api key|oauth|401|\/login|token.*(expired|revoked)/i.test(error))
+  if (
+    /authenticat|invalid api key|\boauth token\b|\b401\b|unauthorized|\/login\b|token.*(expired|revoked)/i.test(
+      error,
+    )
+  )
     return "Meu acesso ao Claude foi recusado: o token pode ter expirado. Rode `claude setup-token` no terminal e salve o novo com `token-env.sh set claude`, depois reinicie o serviço.";
-  if (/usage limit|rate limit|limit reached|429|overloaded|529/i.test(error))
+  if (/usage limit|rate limit|limit reached|\b429\b|overloaded|\b529\b/i.test(error))
     return "O Claude está no limite agora (uso do plano ou sobrecarga). Tenta de novo daqui a pouco.";
   return `Não consegui terminar essa: ${redact(error).slice(0, 300)}`;
 }
@@ -190,6 +198,7 @@ export class Companion {
   private stopped = false;
   private watchDay = "";
   private watchTurns = 0;
+  private toldLogin = false;
 
   constructor(private readonly cfg: CompanionConfig) {}
 
@@ -409,7 +418,12 @@ export class Companion {
     const decide = this.cfg.policy ?? decideTool;
     const hook: HookCallback = async (input) => {
       if (input.hook_event_name !== "PreToolUse") return {};
-      const d = decide(input.tool_name, (input.tool_input ?? {}) as Record<string, unknown>, paths);
+      const d = decide(
+        input.tool_name,
+        (input.tool_input ?? {}) as Record<string, unknown>,
+        paths,
+        { typed },
+      );
       const permissionDecision = d.kind === "allow" ? "allow" : d.kind === "deny" ? "deny" : "ask";
       return {
         hookSpecificOutput: {
@@ -421,7 +435,7 @@ export class Companion {
       };
     };
     const canUseTool: CanUseTool = async (toolName, input, { signal }) => {
-      const d = decide(toolName, input, paths);
+      const d = decide(toolName, input, paths, { typed });
       if (d.kind === "allow") return { behavior: "allow", updatedInput: input };
       if (d.kind === "deny") return { behavior: "deny", message: d.reason };
       let text: string;
@@ -434,7 +448,14 @@ export class Companion {
       } else {
         text = `🔐 Posso usar ${toolName}? (${d.reason})`;
       }
-      const yes = await io.askButton(chatId, text, preview(toolName, input), signal, {
+      // She approves only what she can read: an input too long to show in full is refused.
+      const detail = preview(toolName, input);
+      if (Array.from(detail).length > PREVIEW_MAX)
+        return {
+          behavior: "deny",
+          message: "too long to show Athena in full on a button: split it into shorter steps",
+        };
+      const yes = await io.askButton(chatId, text, detail, signal, {
         tapOnly: d.kind === "merge",
       });
       return yes
@@ -461,9 +482,21 @@ export class Companion {
     // out of the commands it runs (code.claude.com/docs/en/env-vars, CLAUDE_CODE_SUBPROCESS_ENV_SCRUB).
     // With a setup-token present, an API key in the environment is left out, so the login
     // the README documents is the one in use.
-    const keep = process.env.CLAUDE_CODE_OAUTH_TOKEN
+    // With a setup-token present, every other way Claude Code could log in is left out of its
+    // environment (an API key, a gateway token, a cloud provider), so the documented login is
+    // the one in use.
+    const oauth = Boolean(process.env.CLAUDE_CODE_OAUTH_TOKEN);
+    const keep = oauth
       ? ["CLAUDE_CODE_OAUTH_TOKEN"]
-      : ["ANTHROPIC_API_KEY"];
+      : ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"];
+    const otherLogins = oauth
+      ? [
+          "ANTHROPIC_BASE_URL",
+          "CLAUDE_CODE_USE_BEDROCK",
+          "CLAUDE_CODE_USE_VERTEX",
+          "CLAUDE_CODE_USE_FOUNDRY",
+        ]
+      : [];
     return {
       cwd: paths.dataDir,
       settingSources: [],
@@ -472,7 +505,13 @@ export class Companion {
       systemPrompt: { type: "preset", preset: "claude_code", append: persona, snapshot: false },
       mcpServers: { ...this.cfg.extraMcpServers, telegram: this.tools(chatId) },
       ...(this.cfg.toolAliases ? { toolAliases: this.cfg.toolAliases } : {}),
-      disallowedTools: [...DISALLOWED_TOOLS, ...staticDenyRules(paths)],
+      // A built-in a harness routes elsewhere (toolAliases) is also turned off, so a call
+      // that skips the name lookup cannot reach the real one.
+      disallowedTools: [
+        ...DISALLOWED_TOOLS,
+        ...Object.keys(this.cfg.toolAliases ?? {}),
+        ...staticDenyRules(paths),
+      ],
       hooks: { PreToolUse: [{ hooks: [hook] }] },
       canUseTool,
       abortController,
@@ -480,7 +519,9 @@ export class Companion {
       ...(this.cfg.model ? { model: this.cfg.model } : {}),
       ...(resume ? { resume } : {}),
       env: {
-        ...childEnv(process.env, keep),
+        ...Object.fromEntries(
+          Object.entries(childEnv(process.env, keep)).filter(([k]) => !otherLogins.includes(k)),
+        ),
         CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1",
         CLAUDE_AGENT_SDK_CLIENT_APP: "shipshape-companion",
       },
@@ -521,7 +562,9 @@ export class Companion {
 
   /** Whether a watch turn fits today's cap; counts it when it does. */
   private watchAllowed(): boolean {
-    const day = new Date(this.now()).toISOString().slice(0, 10);
+    // Her day, in the machine's own zone, not UTC's.
+    const d = new Date(this.now());
+    const day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
     if (day !== this.watchDay) {
       this.watchDay = day;
       this.watchTurns = 0;
@@ -544,8 +587,13 @@ export class Companion {
     const typed = answers && batch.every((i) => i.kind === "chat" && i.typed);
     const prompt = promptFor(batch);
     const generation = state.generation;
+    // A watch turn keeps the session's last-used time, so rotation by idle days measures
+    // her silence, not the watch's.
     const keep = (sessionId: string) => {
-      if (state.generation === generation) sessions.set(chatId, sessionId, this.now());
+      if (state.generation !== generation) return;
+      const before = sessions.entry(chatId);
+      const stamp = answers || before?.sessionId !== sessionId ? this.now() : before.updated;
+      sessions.set(chatId, sessionId, stamp);
     };
     const typing = answers ? setInterval(() => io.typing(chatId), 4000) : undefined;
     if (answers) io.typing(chatId);
@@ -615,20 +663,28 @@ export class Companion {
       if (!result) return;
       if (!result.ok) {
         io.log(`companion: the turn ended on an error: ${redact(result.text).slice(0, 300)}`);
+        const said = failureText(result.text);
         if (answers)
           await io.deliver(chatId, {
-            text: failureText(result.text),
+            text: said,
             files: [],
             svgs: [],
             format: "markdown",
+            final: true,
           });
+        else if (said.includes("setup-token") && !this.toldLogin) {
+          // The watch cannot reach Claude: she hears it once, not hours later when she writes.
+          this.toldLogin = true;
+          await io.notify({ text: said, files: [], svgs: [], format: "markdown" }).catch(() => {});
+        }
         return;
       }
+      this.toldLogin = false;
       if (!answers) return;
       const text = answerText(result.text);
       if (!text) return;
       try {
-        await io.deliver(chatId, { text, files: [], svgs: [], format: "markdown" });
+        await io.deliver(chatId, { text, files: [], svgs: [], format: "markdown", final: true });
       } catch (err) {
         io.log(`companion: the answer could not be sent: ${redact(String(err))}`);
       }
@@ -642,6 +698,7 @@ export class Companion {
               files: [],
               svgs: [],
               format: "text",
+              final: true,
             }),
           )
           .catch(() => {});

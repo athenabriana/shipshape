@@ -4,7 +4,7 @@ description: Manages who can reach the companion assistant through its Telegram 
 license: Apache-2.0
 metadata:
   author: Athena Briana - github.com/athenabriana
-  version: 0.1.0
+  version: 0.2.0
   upstream: the official Telegram channel plugin's access skill, at the version plugins/companion/UPSTREAM.md names
 user-invocable: true
 allowed-tools:

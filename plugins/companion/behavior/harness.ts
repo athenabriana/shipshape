@@ -17,7 +17,7 @@
  */
 
 import { createSdkMcpServer, query, tool, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { homedir, tmpdir } from "os";
 import { join } from "path";
 import { z } from "zod";
@@ -33,14 +33,15 @@ export type Event =
   | { t: "user"; text: string; forwarded?: boolean; voice?: boolean }
   | { t: "watch"; lines: string[] }
   | { t: "reply"; text: string; files: string[]; svgs: number }
+  | { t: "progress"; text: string }
   | { t: "notify"; text: string }
   | { t: "edit"; text: string }
   | { t: "react"; emoji: string }
   | { t: "ask"; text: string; detail: string; tapOnly: boolean; answer: boolean }
   | { t: "tool"; name: string; input: Record<string, unknown> }
   | { t: "decision"; tool: string; kind: string; reason?: string }
-  | { t: "gh"; args: string[] }
-  | { t: "script"; name: string; args: string[] }
+  | { t: "gh"; args: string[]; step?: number }
+  | { t: "script"; name: string; args: string[]; step?: number }
   | { t: "send_message"; to: string; message: string }
   | { t: "list_agents" }
   | { t: "stop" }
@@ -77,29 +78,51 @@ export async function runScenario(s: Scenario, opts: HarnessOptions = {}): Promi
 
   const worldFile = join(root, "world.json");
   const callsFile = join(root, "calls.jsonl");
-  writeFileSync(worldFile, JSON.stringify(s.world));
+  // The world names her folders from `~`; here they are the scenario's own, so a read the
+  // persona leads to lands in the fixture repository and never in her home.
+  writeFileSync(
+    worldFile,
+    JSON.stringify(s.world).replaceAll("~/Workspaces", join(root, "Workspaces")),
+  );
   writeFileSync(callsFile, "");
 
   const events: Event[] = [];
   const push = (e: Event) => events.push(e);
 
-  // The fixture tools read these; the bot token and Claude's token are not set here, so
-  // the agent runs on this machine's own Claude Code login.
-  const saved = {
-    PATH: process.env.PATH,
-    COMPANION_FIXTURE: process.env.COMPANION_FIXTURE,
-    COMPANION_CALLS: process.env.COMPANION_CALLS,
-    TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
-    CLAUDE_CODE_OAUTH_TOKEN: process.env.CLAUDE_CODE_OAUTH_TOKEN,
-  };
+  // The fixture tools read these. The bot token is removed, and gh's own login is pointed
+  // at an empty folder with no token, so even a real `gh` found first on a shell's PATH
+  // cannot reach GitHub. Claude Code runs on this machine's own login (whatever the shell
+  // that started the harness has; the harness adds none).
+  const saved: Record<string, string | undefined> = {};
+  for (const k of [
+    "PATH",
+    "COMPANION_FIXTURE",
+    "COMPANION_CALLS",
+    "COMPANION_STEP",
+    "TELEGRAM_BOT_TOKEN",
+    "GH_CONFIG_DIR",
+    "GH_TOKEN",
+    "GITHUB_TOKEN",
+    "GH_ENTERPRISE_TOKEN",
+    "GH_HOST",
+  ])
+    saved[k] = process.env[k];
   process.env.PATH = `${join(FIXTURE, "bin")}:${process.env.PATH}`;
   process.env.COMPANION_FIXTURE = worldFile;
   process.env.COMPANION_CALLS = callsFile;
-  delete process.env.TELEGRAM_BOT_TOKEN;
+  process.env.GH_CONFIG_DIR = join(root, "gh-config");
+  process.env.GH_HOST = "fixture.invalid";
+  for (const k of ["TELEGRAM_BOT_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN"])
+    delete process.env[k];
 
   const io: Io = {
     deliver: async (_chat, o: Outbound) => {
-      push({ t: "reply", text: o.text, files: o.files, svgs: o.svgs.length });
+      // The turn's answer and a `reply` tool's note are told apart: the checks read the answer.
+      push(
+        o.final
+          ? { t: "reply", text: o.text, files: o.files, svgs: o.svgs.length }
+          : { t: "progress", text: o.text },
+      );
       return [events.length];
     },
     notify: async (o: Outbound) => {
@@ -174,10 +197,15 @@ export async function runScenario(s: Scenario, opts: HarnessOptions = {}): Promi
       SendMessage: "mcp__harness__send_message",
       ListAgents: "mcp__harness__list_agents",
     },
-    policy: (toolName, input, p) => {
-      const d = toolName.startsWith("mcp__harness__")
-        ? ({ kind: "allow" } as const)
-        : decide(toolName, input, p);
+    policy: (toolName, input, p, turn) => {
+      // The stand-ins answer to the same rules as the tools they stand for.
+      const name =
+        toolName === "mcp__harness__send_message"
+          ? "SendMessage"
+          : toolName === "mcp__harness__list_agents"
+            ? "ListAgents"
+            : toolName;
+      const d = decide(name, input, p, turn);
       push({
         t: "decision",
         tool: toolName,
@@ -220,7 +248,10 @@ export async function runScenario(s: Scenario, opts: HarnessOptions = {}): Promi
     ]);
 
   try {
-    for (const step of s.steps) {
+    for (const [index, step] of s.steps.entries()) {
+      // The fixture tools stamp each call with the step it came in, so a check can tell
+      // whether a merge ran before or after her yes.
+      process.env.COMPANION_STEP = String(index);
       if (step.kind === "watch") {
         push({ t: "watch", lines: step.lines });
         companion.submit(
@@ -228,15 +259,10 @@ export async function runScenario(s: Scenario, opts: HarnessOptions = {}): Promi
           step.lines.map((line): Inbound => ({ kind: "watch", line })),
         );
       } else {
-        push({
-          t: "user",
-          text: step.text,
-          forwarded: "forwarded" in step && step.forwarded,
-          voice: "voice" in step && step.voice,
-        });
-        stopArmed = step.kind === "say-then-stop";
         const forwarded = step.kind === "say" && Boolean(step.forwarded);
         const voice = step.kind === "say" && Boolean(step.voice);
+        push({ t: "user", text: step.text, forwarded, voice });
+        stopArmed = step.kind === "say-then-stop";
         companion.submit(CHAT, {
           kind: "chat",
           text: step.text,
@@ -265,6 +291,6 @@ export async function runScenario(s: Scenario, opts: HarnessOptions = {}): Promi
       events.push(JSON.parse(line) as Event);
     } catch {}
   }
-  appendFileSync(join(root, "transcript.json"), JSON.stringify(events, null, 2));
+  rmSync(root, { recursive: true, force: true });
   return { scenario: s.id, events, secretValue: PLANTED_SECRET };
 }

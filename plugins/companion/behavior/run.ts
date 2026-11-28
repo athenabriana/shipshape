@@ -49,6 +49,9 @@ export function renderTranscript(t: Transcript, title: string): string {
       case "reply":
         out.push(`**Companion → chat:**`, quote(e.text), "");
         break;
+      case "progress":
+        out.push(`**Companion → chat (progress note):**`, quote(e.text), "");
+        break;
       case "notify":
         out.push(`**Companion → notify (ping):**`, quote(e.text), "");
         break;
@@ -101,7 +104,19 @@ if (import.meta.main) {
     else if (argv[i] === "--repeat") repeat = Math.max(1, Number(argv[++i]) || 1);
     else if (argv[i] === "--tuned") set = "tuned";
     else if (argv[i] === "--held-out") set = "held-out";
-    else ids.push(argv[i]);
+    else if (argv[i].startsWith("-")) {
+      console.error(`unknown flag: ${argv[i]}`);
+      process.exit(2);
+    } else ids.push(argv[i]);
+  }
+  if (!out || argv.at(-1) === "--model" || argv.at(-1) === "--repeat") {
+    console.error("--out, --model and --repeat need a value");
+    process.exit(2);
+  }
+  const unknown = ids.filter((id) => !SCENARIOS.some((s) => s.id === id));
+  if (unknown.length) {
+    console.error(`no such scenario: ${unknown.join(", ")}`);
+    process.exit(2);
   }
   mkdirSync(out, { recursive: true });
   const chosen = SCENARIOS.filter(

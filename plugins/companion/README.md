@@ -146,7 +146,10 @@ Description=Companion, a Telegram assistant
 After=network-online.target
 
 [Service]
-ExecStart=/bin/bash -lc 'exec bash "$(ls -d ~/.claude/plugins/cache/shipshape/companion/*/ | sort -V | tail -1)scripts/run-service.sh"'
+# A unit does not get your login shell's PATH: name the folders that hold bun, gh, python3
+# and git (`command -v bun gh` in your terminal shows them).
+Environment=PATH=%h/.bun/bin:%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/bin/bash -c 'exec bash "$(ls -d ~/.claude/plugins/cache/shipshape/companion/*/ | sort -V | tail -1)scripts/run-service.sh"'
 Restart=always
 RestartSec=30
 
@@ -269,10 +272,21 @@ A permission button shows the command or path the agent wants, and **Ver mais** 
 more of it. Telegram stores that chat on its servers, and bot chats are not end-to-end
 encrypted.
 
+## The behavior loop
+
+`behavior/` replays scripted conversations in Portuguese against the real agent, through a
+fake Telegram adapter, on this machine's own Claude Code login. `gh`, `sessions.py`, the
+merge gate and `SendMessage` are fixtures that record every call; nothing reaches GitHub or
+merges. `behavior/goals.md` holds the approved behavior goals (B1 to B14) and how to rerun
+the loop: `/ss:iterate` with the conversation judge, its replayer `bun behavior/run.ts`.
+`test/behavior.test.ts` runs the same harness on a scripted stand-in, so CI keeps the parts
+that need no model honest.
+
 ## The old channel setup
 
-Up to 0.2.0 the companion was a Claude Code channel: a terminal session in tmux, launched
-with `--dangerously-load-development-channels plugin:companion@shipshape`, with its persona
-and permissions in that folder's files. That path is gone. The plugin's MCP server is now
-inert in every session, even one launched with the channel flag, so an old launcher cannot
-take the bot from the service: stop it (`companion.sh stop`) before you start the service.
+Up to 0.2.0 the companion was a Claude Code channel: a terminal session, launched with
+`--dangerously-load-development-channels plugin:companion@shipshape`, with its persona and
+permissions in that folder's files. That path is gone. The plugin's MCP server is now inert
+in every session, even one launched with the channel flag. Stop any session still running
+the 0.2.0 channel before you start the service: both poll the same bot, and the newest start
+replaces the other.

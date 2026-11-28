@@ -24,5 +24,6 @@ Login: the documented login is a token from `claude setup-token`, each person
 with their own Claude account; an ANTHROPIC_API_KEY works as an alternative.
 Anthropic's Agent SDK overview says: "Unless previously approved, Anthropic
 does not allow third party developers to offer claude.ai login or rate limits
-for their products, including agents built on the Claude Agent SDK." Whoever
-installs this plugin decides how that applies to them (README.md, "Login").
+for their products, including agents built on the Claude Agent SDK. Use the API
+key authentication methods described in the Quickstart instead." Whoever installs
+this plugin decides how that applies to them (README.md, "Set it up", step 4).

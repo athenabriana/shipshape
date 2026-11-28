@@ -19,6 +19,7 @@ import { join } from "path";
 import { childEnv } from "./redact.ts";
 
 const QUIET_KINDS = new Set(["watch-started", "github-back", "watch-error"]);
+const FAILED_PASSES_BEFORE_TELLING = 5;
 
 /** The event kind of one watch line (`<kind> | <subject> | <detail>`). */
 export function kindOf(line: string): string {
@@ -47,6 +48,7 @@ export class WatchRunner {
   private timer?: ReturnType<typeof setTimeout>;
   private restarts = 0;
   private toldBroken = false;
+  private failedPasses = 0;
 
   constructor(private readonly opts: WatchOptions) {}
 
@@ -102,6 +104,16 @@ export class WatchRunner {
     if (kindOf(text) === "watch-error" && /already running/.test(text)) {
       this.broken(text.split(" | ").slice(2).join(" | ") || "another watch holds the lock");
       return;
+    }
+    // One failed pass is noise; the same failure pass after pass means nothing is watched.
+    if (kindOf(text) === "watch-error" && /a pass failed/.test(text)) {
+      this.failedPasses++;
+      if (this.failedPasses >= FAILED_PASSES_BEFORE_TELLING)
+        this.broken(
+          `every pass has failed ${this.failedPasses} times in a row (${text.split(" | ").slice(2).join(" | ")})`,
+        );
+    } else if (kindOf(text) !== "watch-error") {
+      this.failedPasses = 0;
     }
     if (!wakes(text)) {
       this.opts.log(`watch: ${text}`);
