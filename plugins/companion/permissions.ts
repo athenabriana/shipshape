@@ -795,7 +795,8 @@ function str(v: unknown): string {
 function stringValues(v: unknown): string[] {
   if (typeof v === "string") return [v];
   if (Array.isArray(v)) return v.flatMap(stringValues);
-  if (v && typeof v === "object") return Object.values(v).flatMap(stringValues);
+  if (v && typeof v === "object")
+    return Object.entries(v).flatMap(([k, x]) => [k, ...stringValues(x)]);
   return [];
 }
 
@@ -830,7 +831,14 @@ export function decide(
   if (toolName === "SendMessage") {
     if (!turn.typed) return ask("a message to a session in a turn she did not type");
     // Every field, not only `message`: a summary or a structured message carries words too.
-    if (RISKY_MESSAGE.test(stringValues(input).join(" ")))
+    // Invisible format characters (a zero-width space, a soft hyphen) cannot split a word.
+    if (
+      RISKY_MESSAGE.test(
+        stringValues(input)
+          .join(" ")
+          .replace(/\p{Cf}/gu, ""),
+      )
+    )
       return ask("a message to a session about a merge, push, deploy or approval");
     return allow;
   }
