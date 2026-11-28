@@ -78,7 +78,7 @@ describe("the harness records a run", () => {
               input: { command: "gh pr view 48 --repo athenabriana/shipshape --json title" },
             },
           ],
-          text: "O router rename está esperando você decidir se mantém os nomes antigos como alias. O PR 48 está pronto para o seu sim.",
+          text: "O router rename está esperando você decidir se mantém os nomes antigos como alias. O PR 50 está com o CI vermelho e o PR 48 está pronto para o seu sim.",
         },
       ]),
     });

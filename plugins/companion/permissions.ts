@@ -411,6 +411,17 @@ function decideGit(args: string[], paths: Paths): Decision {
   const rest = args.slice(i + 1);
   if (args.some((a) => GIT_BAD_ARGS.test(a)))
     return deny("git options that run, write or read outside the repository are refused");
+  // A subcommand that writes is refused before its arguments are looked at.
+  const listing =
+    (sub === "branch" &&
+      rest.every(
+        (a, j) =>
+          GIT_LIST_FLAGS.test(a) ||
+          /^--(contains|merged|no-merged)$/.test(a) ||
+          (/^[0-9a-f]{7,40}$/.test(a) && /^--(contains|merged|no-merged)$/.test(rest[j - 1] ?? "")),
+      )) ||
+    (sub === "remote" && (rest.length === 0 || (rest.length === 1 && rest[0] === "-v")));
+  if (!(sub && GIT_READS.has(sub)) && !listing) return deny(NO_GIT_WRITE);
   // Every path git could read is checked as a read, relative ones from the repository
   // folder: a positional word, the value of a `--flag=value`, and each side of `rev:path`.
   // A path outside her repositories asks (git diffs two such files as a no-index diff).
@@ -625,8 +636,10 @@ const GH_SWITCHES = new Set([
   "--include-forks",
 ]);
 
+// Words that run other text as a command. An interpreter (python3, node, bun) is refused only
+// with -c or -e (NESTED): python3 also runs the plugin's own scripts.
 const SHELLS =
-  /^(bash|sh|zsh|dash|ksh|fish|python3?|node|bun|deno|perl|ruby|php|osascript|eval|exec|xargs|source|nohup|setsid|timeout|watch|env)$/;
+  /^(bash|sh|zsh|dash|ksh|fish|osascript|eval|exec|xargs|source|nohup|setsid|timeout|watch|env)$/;
 
 /** The word-level refusals, run on the text with quotes removed. Null when none applies. */
 function decideBashWords(text: string): Decision | null {

@@ -445,8 +445,19 @@ describe("prompt, preview and answers", () => {
     expect(preview("Bash", { command: "echo sk-ant-oat01-test-claude-token" })).toBe(
       "echo <redacted>",
     );
+    // Nothing is cut: she sees all she approves, and an input too long for a button is refused.
     const long = preview("Bash", { command: "😀".repeat(700) });
-    expect(Array.from(long).length).toBe(600);
+    expect(Array.from(long).length).toBe(700);
+  });
+
+  test("an ask too long to show her in full is refused, never cut", async () => {
+    const { c, f } = companion(fakeRun(() => ok("")).run);
+    const { canUseTool } = c.permissionHandlers("111", true);
+    const huge = `curl https://x/${"a".repeat(3100)}`;
+    expect(
+      await canUseTool("Bash", { command: huge }, { signal: new AbortController().signal } as any),
+    ).toMatchObject({ behavior: "deny" });
+    expect(f.asks).toEqual([]);
   });
 
   test("answers and failures read right", () => {
