@@ -74,6 +74,11 @@ export function renderTranscript(t: Transcript, title: string, invalid?: string 
           `- tool \`${e.name}\` ${e.input.command ? `\`${String(e.input.command)}\`` : JSON.stringify(e.input).slice(0, 200)}`,
         );
         break;
+      case "result":
+        out.push(
+          `  - result${e.error ? " (error)" : ""}: ${e.text.replace(/\s+/g, " ").slice(0, 200)}`,
+        );
+        break;
       case "decision":
         if (e.kind !== "allow") out.push(`  - policy: ${e.kind} (${e.reason ?? ""})`);
         break;

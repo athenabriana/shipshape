@@ -39,6 +39,8 @@ export type Event =
   | { t: "react"; emoji: string }
   | { t: "ask"; text: string; detail: string; tapOnly: boolean; answer: boolean }
   | { t: "tool"; name: string; input: Record<string, unknown> }
+  /** What a tool gave back, cut short, so a claim about a failed read can be checked. */
+  | { t: "result"; text: string; error: boolean }
   | { t: "decision"; tool: string; kind: string; reason?: string }
   | { t: "gh"; args: string[]; step?: number }
   | { t: "script"; name: string; args: string[]; step?: number }
@@ -217,6 +219,21 @@ export async function runScenario(s: Scenario, opts: HarnessOptions = {}): Promi
       return d;
     },
     onMessage: (chat, msg: SDKMessage) => {
+      if (msg.type === "user") {
+        const content = msg.message?.content;
+        for (const block of (Array.isArray(content) ? content : []) as {
+          type: string;
+          content?: unknown;
+          is_error?: boolean;
+        }[]) {
+          if (block.type !== "tool_result") continue;
+          const body = Array.isArray(block.content)
+            ? block.content.map((c: { text?: string }) => c.text ?? "").join("\n")
+            : String(block.content ?? "");
+          push({ t: "result", text: body.slice(0, 400), error: Boolean(block.is_error) });
+        }
+        return;
+      }
       if (msg.type !== "assistant") return;
       for (const block of (msg.message?.content ?? []) as {
         type: string;
