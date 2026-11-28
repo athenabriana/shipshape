@@ -106,8 +106,9 @@ Read `references/run.md` before the first step: it holds each rule below in full
   Only `/ss:clarify` creates a Claude Docs doc.
 - **Questions** go through the question tool or a decision sheet with a recommended default
   on each, by `<plugin-root>/references/decision-sheet.md`.
-- **No time or effort estimates.** Size is scope (files, steps, PRs), never time, and no
-  deadline is asked for (`<plugin-root>/references/voice.md`).
+- **No time or effort estimates**, relative ones included ("small", "quick", "doubles the
+  work"). Size is scope (files, steps, PRs), and no deadline is asked for
+  (`<plugin-root>/references/voice.md`).
 - **Merge on Athena's word in this chat**, and only once the review loop's verdict covers
   the head (`<plugin-root>/references/review-gate.md`). Green CI alone is not enough.
 - **Be honest, not agreeable**: a decisive recommendation, the tension named. Prose follows
