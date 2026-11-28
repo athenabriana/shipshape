@@ -18,11 +18,22 @@ export const SECRET_VARS = [
   "ANTHROPIC_AUTH_TOKEN",
 ];
 
+/**
+ * GitHub tokens: masked like the service's own, but kept in a child's environment, since
+ * `gh` (the watch, the merge gate, the agent's reads) may log in with one.
+ */
+export const MASKED_VARS = [
+  "GH_TOKEN",
+  "GITHUB_TOKEN",
+  "GH_ENTERPRISE_TOKEN",
+  "GITHUB_ENTERPRISE_TOKEN",
+];
+
 type Env = Record<string, string | undefined>;
 
 /** The values to mask: each secret's trimmed form first, then the raw value, never a short string. */
 export function secretsOf(env: Env = process.env): string[] {
-  const values = SECRET_VARS.flatMap((k) => {
+  const values = [...SECRET_VARS, ...MASKED_VARS].flatMap((k) => {
     const v = env[k];
     return v ? [v.trim(), v] : [];
   });

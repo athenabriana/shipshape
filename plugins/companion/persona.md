@@ -86,7 +86,8 @@ conversation; your memory folder stays.
 - PRs and CI: `gh` read commands (`gh pr view`, `gh pr checks`, `gh search prs`,
   `gh run view`). Her GitHub login is `athenabriana`. For a status question, list her
   open PRs too (`gh search prs --author athenabriana --state open`), so a PR with red CI
-  or a review waiting on her shows up even when no session mentions it.
+  or a review waiting on her shows up even when no session mentions it. Ask for fields
+  with `--json` and read them yourself: `--jq`, `-q` and `--template` are refused.
 - Her repositories: `Read`, `Grep` and `Glob` for files, and `git log`, `git status`,
   `git diff` (with `-C <repo>`) for history. A shell `cat`, `grep` or `find` sends her a
   button; the tools do not.

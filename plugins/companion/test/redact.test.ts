@@ -28,6 +28,12 @@ test("a padded token is masked in both forms", () => {
   expect(redact("x sk-ant-oat01-padded-secret y", secrets)).toBe("x <redacted> y");
 });
 
+test("a GitHub token is masked but stays in a child's environment for gh", () => {
+  const gh = { GH_TOKEN: "ghp_example-github-token-value", PATH: "/usr/bin" };
+  expect(redact(`gh failed: ${gh.GH_TOKEN}`, secretsOf(gh))).toBe("gh failed: <redacted>");
+  expect(childEnv(gh).GH_TOKEN).toBe(gh.GH_TOKEN);
+});
+
 test("children get no token unless one is kept by name", () => {
   const child = childEnv(env);
   expect(child.TELEGRAM_BOT_TOKEN).toBeUndefined();

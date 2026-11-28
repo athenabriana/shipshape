@@ -499,6 +499,9 @@ function askButton(
   signal: AbortSignal,
   opts: { tapOnly?: boolean } = {},
 ): Promise<boolean> {
+  // Every message to Telegram is masked at its send: the ask, the final answer, notify, edit.
+  text = redact(text)
+  detail = redact(detail)
   return new Promise(resolve => {
     if (signal.aborted) return resolve(false)
     const id = newAskId()
@@ -606,6 +609,7 @@ async function loadMedia() {
 }
 
 async function deliver(chat_id: string, o: Outbound): Promise<number[]> {
+  o = { ...o, text: redact(o.text) }
   for (const f of o.files) {
     assertSendable(f)
     const st = statSync(f)
@@ -754,7 +758,7 @@ const companion = new Companion({
     },
     edit: async (chatId, messageId, text, format) => {
       assertAllowedChat(chatId)
-      await sendFormatted(text, format, (body, parse_mode) =>
+      await sendFormatted(redact(text), format, (body, parse_mode) =>
         bot.api.editMessageText(chatId, messageId, body, ...(parse_mode ? [{ parse_mode }] : [])))
     },
     download: downloadToInbox,
@@ -948,11 +952,12 @@ bot.on('message:photo', async ctx => {
       if (!file.file_path) return undefined
       const url = `https://api.telegram.org/file/bot${TOKEN}/${file.file_path}`
       const res = await fetch(url)
+      if (!res.ok) return undefined
       const buf = Buffer.from(await res.arrayBuffer())
       const ext = file.file_path.split('.').pop() ?? 'jpg'
       const path = join(INBOX_DIR, `${Date.now()}-${best.file_unique_id}.${ext}`)
-      mkdirSync(INBOX_DIR, { recursive: true })
-      writeFileSync(path, buf)
+      mkdirSync(INBOX_DIR, { recursive: true, mode: 0o700 })
+      writeFileSync(path, buf, { mode: 0o600 })
       return path
     } catch (err) {
       process.stderr.write(`companion: photo download failed: ${err}\n`)

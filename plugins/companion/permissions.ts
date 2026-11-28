@@ -68,6 +68,11 @@ const ask = (reason: string): Decision => ({ kind: "ask", reason });
 
 const SECRET = "credentials and secrets are never read or sent";
 const GH_MUTATION = "gh api mutations are not the companion's to run";
+// gh's jq and Go-template filters can read the process environment (`--jq '$ENV'`), so no
+// gh read carries one: `--json` gives the fields, and the agent reads them itself.
+const GH_FILTER_FLAGS = new Set(["-q", "--jq", "-t", "--template"]);
+const GH_FILTER =
+  "gh's --jq and --template filters can read the environment: use --json and read the fields yourself";
 const NO_GIT_WRITE =
   "git commands that change a repository are not the companion's: it writes no code";
 const MERGE_FORM =
@@ -602,6 +607,7 @@ function decideGhApi(args: string[]): Decision {
   const { positional, flags } = ghParse(args);
   const endpoint = positional[0] ?? "";
   for (const [flag, value] of flags) {
+    if (GH_FILTER_FLAGS.has(flag)) return deny(GH_FILTER);
     if (flag === "--hostname") return deny("gh api reaches only GitHub");
     if (flag === "--input") return deny(GH_MUTATION);
     if ((flag === "-X" || flag === "--method") && (value ?? "").toUpperCase() !== "GET")
@@ -628,6 +634,7 @@ function decideGh(args: string[], command: string): Decision {
   if (group === "api") return decideGhApi(args.slice(args.indexOf("api") + 1));
   if (group === "pr" && positional.includes("merge")) return mergeDecision(command);
   if (flags.some(([f]) => f === "--hostname")) return deny("gh reaches only GitHub");
+  if (flags.some(([f]) => GH_FILTER_FLAGS.has(f))) return deny(GH_FILTER);
   // A read runs on its own only as written plainly: the group and the subcommand first
   // (gh reads an unknown flag's next word as its value, so a flag before them could make
   // `view` a value and run another subcommand), then only flags known to take a value or
