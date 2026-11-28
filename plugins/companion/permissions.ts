@@ -830,7 +830,9 @@ function decideBashText(command: string, paths: Paths): Decision | null {
     return deny("a nested shell or interpreter would run text no check here can read");
   if (/\bgh\b[\s\S]*\bauth\b/.test(bare))
     return deny("gh's credentials are not the companion's to read");
-  if (/\bgh\b[\s\S]*\bpr\b[\s\S]*\bmerge\b/.test(command)) {
+  // Read on the unquoted text: a quoted "merge conflict" is a search phrase, and a quoted
+  // `"merge"` word is caught on the dequoted reading and by the words themselves.
+  if (/\bgh\b[\s\S]*\bpr\b[\s\S]*\bmerge\b/.test(bare)) {
     if (/--admin\b|--auto\b/.test(command))
       return deny("a merge never goes around the rules: no --admin, no --auto");
     // Nothing chained, piped, quoted or added: the whole command is the gate's merge_command.
