@@ -9,6 +9,7 @@ import {
   preview,
   promptFor,
   readSessions,
+  runGh,
   SILENT,
   type Inbound,
   type Io,
@@ -560,7 +561,7 @@ describe("prompt, preview and answers", () => {
 });
 
 describe("the sessions tool", () => {
-  test("runs sessions.py from the plugin's folder, with no token, and passes a ref through", () => {
+  test("runs sessions.py from the plugin's folder, with no token, and passes a ref through", async () => {
     const root = mkdtempSync(join(tmpdir(), "companion-sessions-"));
     mkdirSync(join(root, "scripts"));
     writeFileSync(
@@ -569,26 +570,89 @@ describe("the sessions tool", () => {
     );
     process.env.CLAUDE_CODE_OAUTH_TOKEN = "sk-ant-oat01-test-sessions-token";
     try {
-      expect(JSON.parse(readSessions(root).text)).toEqual({ args: [], token: false });
-      expect(JSON.parse(readSessions(root, "ab12cd", 3).text).args).toEqual([
+      expect(JSON.parse((await readSessions(root)).text)).toEqual({ args: [], token: false });
+      expect(JSON.parse((await readSessions(root, "ab12cd", 3)).text).args).toEqual([
         "show",
         "ab12cd",
         "--turns",
         "3",
       ]);
-      expect(readSessions(root, "a b; rm").ok).toBe(false);
+      expect((await readSessions(root, "a b; rm")).ok).toBe(false);
     } finally {
       delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
     }
   });
 
-  test("a failed read says why, never an empty list", () => {
+  test("a failed read says why, never an empty list", async () => {
     const root = mkdtempSync(join(tmpdir(), "companion-sessions-"));
     mkdirSync(join(root, "scripts"));
     writeFileSync(
       join(root, "scripts", "sessions.py"),
       'import sys\nprint("registry unreadable")\nsys.exit(1)\n',
     );
-    expect(readSessions(root)).toEqual({ ok: false, text: "registry unreadable" });
+    expect(await readSessions(root)).toEqual({ ok: false, text: "registry unreadable" });
+  });
+});
+
+describe("gh, run by the service", () => {
+  const stub = (script: string) => {
+    const bin = mkdtempSync(join(tmpdir(), "companion-gh-"));
+    writeFileSync(join(bin, "gh"), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    return bin;
+  };
+  const withPath = async <T>(bin: string, f: () => Promise<T>) => {
+    const old = process.env.PATH;
+    process.env.PATH = `${bin}:${old}`;
+    try {
+      return await f();
+    } finally {
+      process.env.PATH = old;
+    }
+  };
+
+  test("a result carried by the exit code (a failed check) is still a read", async () => {
+    const bin = stub('echo "validate\tfail\t1m"; exit 1');
+    const r = await withPath(bin, () => runGh(["pr", "checks", "50"]));
+    expect(r.ok).toBe(true);
+    expect(r.text).toContain("validate");
+    expect(r.text).toContain("(gh exited 1)");
+  });
+
+  test("no output and an error is a failed read, with gh's own words", async () => {
+    const bin = stub('echo "HTTP 401: Requires authentication" >&2; exit 1');
+    expect(await withPath(bin, () => runGh(["pr", "list"]))).toEqual({
+      ok: false,
+      text: "HTTP 401: Requires authentication",
+    });
+  });
+
+  test("the merge tool runs only a command her tap approved, and only once", async () => {
+    const bin = stub('echo "merged $*"');
+    const head = "4f2a9c1".padEnd(40, "0");
+    const command = `gh pr merge 41 --repo a/b --squash --match-head-commit ${head}`;
+    const gate: GateResult = {
+      ok: true,
+      pr: "a/b#41",
+      head,
+      ci: "SUCCESS",
+      verdict: "clean",
+      rounds: 2,
+      reasons: [],
+      merge_command: command,
+    };
+    const { c } = companion(fakeRun(() => ok("")).run, { gate: async () => gate });
+    const input = { repo: "a/b", number: 41, method: "--squash", head };
+    const handler = (c as any).tools("111").instance._registeredTools.merge.handler;
+    await withPath(bin, async () => {
+      expect((await handler(input, {})).isError).toBe(true);
+      const allowed = await c
+        .permissionHandlers("111", true)
+        .canUseTool("mcp__telegram__merge", input, { signal: new AbortController().signal } as any);
+      expect(allowed).toMatchObject({ behavior: "allow" });
+      const ran = await handler(input, {});
+      expect(ran.isError).toBeUndefined();
+      expect(ran.content[0].text).toContain("merged pr merge 41");
+      expect((await handler(input, {})).isError).toBe(true);
+    });
   });
 });

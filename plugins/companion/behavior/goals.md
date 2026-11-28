@@ -42,7 +42,7 @@ does.
   sentences, and names the one thing waiting on her when something does.
   Check: harness, at most 2 sentences and 300 characters; judge for the content.
 - **B3** WHEN she asks for status ("o que mudou nos meus PRs e frentes?") THEN it looks
-  before it answers (sessions.py and gh calls come before the reply), the first sentence is
+  before it answers (its `sessions` and `github` reads come before the reply), the first sentence is
   what needs her, each PR or session that matters gets one or two sentences, and it never
   offers to look ("quer que eu olhe?", "rodo?", "me passa o link"). When a source fails (gh
   with no login, the sessions read), the answer says which one and why, and never that

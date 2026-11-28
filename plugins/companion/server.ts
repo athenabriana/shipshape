@@ -105,7 +105,10 @@ try {
     timeout: 15_000,
   }).trim()
   if (/^[\w-]{20,}$/.test(t)) addSecret(t)
-} catch {}
+  else process.stderr.write('companion: gh gave no keyring token to mask\n')
+} catch {
+  process.stderr.write('companion: gh gave no keyring token to mask (gh missing or logged out)\n')
+}
 const SECRETS = secretsOf()
 function redact(text: string): string {
   return redactWith(text, SECRETS)
@@ -745,7 +748,9 @@ const PERSONA = readFileSync(join(import.meta.dir, 'persona.md'), 'utf8')
     }).trim()
     process.stderr.write(`companion: gh: the service reads GitHub as ${login}\n`)
   } catch (err) {
-    const why = String((err as { stderr?: string }).stderr || err).split('\n')[0]
+    const why = (err as { code?: string }).code === 'ENOENT'
+      ? 'gh is not on the service\'s PATH'
+      : String((err as { stderr?: string }).stderr || err).split('\n')[0]
     process.stderr.write(`companion: gh: the service cannot read GitHub (${why}); run \`gh auth login\`\n`)
   }
   try {

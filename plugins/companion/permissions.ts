@@ -1041,11 +1041,16 @@ export function decide(
   turn: TurnContext = { typed: false },
 ): Decision {
   if (toolName.startsWith(TELEGRAM_TOOL_PREFIX)) {
-    // A watch turn reaches her only through notify: its text can come from a PR or a session.
+    // Her other Telegram tools: a watch turn reaches her only through notify, since its text
+    // can come from a PR or a session.
     // Reading the sessions, a gh read and the review gate run in any turn; each is the
     // service's own, so the agent's shell never holds a GitHub login.
     if (toolName === `${TELEGRAM_TOOL_PREFIX}sessions`) return allow;
-    if (toolName === `${TELEGRAM_TOOL_PREFIX}github`) return decideGithubArgs(input.args, paths);
+    if (toolName === `${TELEGRAM_TOOL_PREFIX}github`) {
+      const d = decideGithubArgs(input.args, paths);
+      // A watch turn's text can come from a PR or a session: there gh runs only a plain read.
+      return turn.watch && d.kind !== "allow" ? deny("a watch turn runs only plain gh reads") : d;
+    }
     if (toolName === `${TELEGRAM_TOOL_PREFIX}review_gate`)
       return typeof input.repo === "string" &&
         REPO.test(input.repo) &&

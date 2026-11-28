@@ -40,7 +40,7 @@ import {
   type Options,
   type SDKMessage,
 } from "@anthropic-ai/claude-agent-sdk";
-import { spawnSync } from "child_process";
+import { spawn } from "child_process";
 import { statSync } from "fs";
 import { homedir } from "os";
 import { join } from "path";
@@ -192,26 +192,69 @@ export function failureText(error: string): string {
   return `Não consegui terminar essa: ${redact(error).slice(0, 300)}`;
 }
 
+/** A child's output, read without blocking the service, cut at `cap` characters. */
+function runCapped(
+  cmd: string,
+  args: string[],
+  env: Record<string, string | undefined>,
+  timeoutMs: number,
+  cap: number,
+): Promise<{ code: number | null; stdout: string; stderr: string; problem?: string }> {
+  return new Promise((resolve) => {
+    let stdout = "";
+    let stderr = "";
+    let problem: string | undefined;
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawn(cmd, args, {
+        env: env as NodeJS.ProcessEnv,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch (err) {
+      resolve({ code: null, stdout, stderr, problem: String(err) });
+      return;
+    }
+    const timer = setTimeout(() => {
+      problem = `it did not finish in ${timeoutMs / 1000} s`;
+      child.kill("SIGKILL");
+    }, timeoutMs);
+    child.stdout?.setEncoding("utf8").on("data", (c: string) => {
+      if (stdout.length < cap) stdout += c;
+      if (stdout.length >= cap && !problem) {
+        stdout = `${stdout.slice(0, cap)}\n[cut at ${cap} characters]`;
+        problem = "cut";
+        child.kill("SIGKILL");
+      }
+    });
+    child.stderr?.setEncoding("utf8").on("data", (c: string) => {
+      if (stderr.length < 4000) stderr += c;
+    });
+    child.on("error", (err) => {
+      problem = err.message;
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr, problem: problem === "cut" ? undefined : problem });
+    });
+  });
+}
+
 /**
  * `gh`, run by the service for the agent's `github` and `merge` tools, with her gh login
- * (the keyring answers here) and no token of the service's own. The output is masked.
+ * (the keyring answers here) and no token of the service's own. The output is masked. gh
+ * reports a result through its exit code too (`gh pr checks` exits 1 on a failed check and
+ * 8 on a pending one, with the table on stdout), so output is a read whatever the code.
  */
-export function runGh(args: string[]): { ok: boolean; text: string } {
-  const r = spawnSync("gh", args, {
-    env: childEnv(process.env, MASKED_VARS) as NodeJS.ProcessEnv,
-    encoding: "utf8",
-    timeout: 60_000,
-    maxBuffer: 4_000_000,
-  });
-  const out = (r.stdout ?? "").slice(0, 60_000);
-  if (r.error || r.status !== 0)
-    return {
-      ok: false,
-      text: redact(
-        (r.stderr || out || String(r.error ?? `exit ${r.status}`)).trim().slice(0, 1000),
-      ),
-    };
-  return { ok: true, text: redact(out) };
+export async function runGh(args: string[]): Promise<{ ok: boolean; text: string }> {
+  const r = await runCapped("gh", args, childEnv(process.env, MASKED_VARS), 60_000, 60_000);
+  if (!r.problem && r.stdout.trim())
+    return { ok: true, text: redact(r.code ? `${r.stdout}\n(gh exited ${r.code})` : r.stdout) };
+  const why = r.problem
+    ? r.problem.includes("ENOENT")
+      ? "gh is not installed on the service's PATH"
+      : r.problem
+    : r.stderr.trim() || `gh exited ${r.code} with no output`;
+  return { ok: r.code === 0 && !r.problem, text: redact(why.slice(0, 1000)) || "(no output)" };
 }
 
 /**
@@ -219,11 +262,11 @@ export function runGh(args: string[]): { ok: boolean; text: string } {
  * agent's shell: Claude Code runs the agent's commands in a process namespace of their own,
  * where no session's process is visible, so the script there finds every session gone.
  */
-export function readSessions(
+export async function readSessions(
   pluginRoot: string,
   ref?: string,
   turns?: number,
-): { ok: boolean; text: string } {
+): Promise<{ ok: boolean; text: string }> {
   // The ref the list prints: letters and digits, so it can never read as an option.
   if (ref !== undefined && !/^[A-Za-z0-9]{1,12}$/.test(ref))
     return {
@@ -231,17 +274,18 @@ export function readSessions(
       text: "a ref is a session's ref (letters and digits), as the list gives it",
     };
   const args = ref ? ["show", ref, "--turns", String(turns ?? 8)] : [];
-  const r = spawnSync("python3", [join(pluginRoot, "scripts", "sessions.py"), ...args], {
-    env: childEnv() as NodeJS.ProcessEnv,
-    encoding: "utf8",
-    timeout: 30_000,
-    maxBuffer: 2_000_000,
-  });
-  if (r.error || r.status !== 0)
+  const r = await runCapped(
+    "python3",
+    [join(pluginRoot, "scripts", "sessions.py"), ...args],
+    childEnv(),
+    30_000,
+    100_000,
+  );
+  if (r.problem || r.code !== 0)
     return {
       ok: false,
       text: redact(
-        (r.stdout || r.stderr || String(r.error ?? `exit ${r.status}`)).trim().slice(0, 500),
+        (r.problem ?? (r.stdout.trim() || r.stderr.trim() || `exit ${r.code}`)).slice(0, 500),
       ),
     };
   return { ok: true, text: redact(r.stdout) };
@@ -419,7 +463,7 @@ export class Companion {
           'Run one read-only gh command for her GitHub, given as gh\'s words after `gh` (args: ["pr", "view", "48", "--repo", "athenabriana/shipshape", "--json", "title,state"]). The service runs it with her gh login; your shell has none. Reads run at once; anything else asks her or is refused. Ask for fields with --json and read them yourself (--jq and --template are refused).',
           { args: z.array(z.string()) },
           async (a) => {
-            const r = runGh(a.args);
+            const r = await runGh(a.args);
             return r.ok ? ok(r.text) : fail("github", new Error(r.text));
           },
         ),
@@ -446,7 +490,7 @@ export class Companion {
             // A second line of defense: only a command her tap approved, and only once.
             if (!command || !this.approvedMerges.delete(command))
               return fail("merge", new Error("this merge was not approved by Athena's tap"));
-            const r = runGh(command.split(" ").slice(1));
+            const r = await runGh(command.split(" ").slice(1));
             return r.ok ? ok(r.text || "merged") : fail("merge", new Error(r.text));
           },
         ),
@@ -458,7 +502,7 @@ export class Companion {
             turns: z.number().int().min(1).max(20).optional(),
           },
           async (a) => {
-            const r = readSessions(this.cfg.paths.pluginRoot, a.ref, a.turns);
+            const r = await readSessions(this.cfg.paths.pluginRoot, a.ref, a.turns);
             return r.ok ? ok(r.text) : fail("sessions", new Error(r.text));
           },
         ),
@@ -626,7 +670,6 @@ export class Companion {
     // environment (an API key, a gateway token, a cloud provider), so the documented login is
     // the one in use.
     const oauth = Boolean(process.env.CLAUDE_CODE_OAUTH_TOKEN);
-    // GitHub tokens go too: the agent's gh reads may log in with one.
     // No GitHub token: gh runs in the service (the github, review_gate and merge tools), so
     // the agent's own commands have no GitHub login to leak.
     const keep = oauth
