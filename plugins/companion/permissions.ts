@@ -247,7 +247,7 @@ export function isSecretPath(abs: string, paths: Paths): boolean {
   // A remote URL can carry a token: the repository's config, a submodule's, a worktree's.
   if (/[\\/]\.git[\\/](.+[\\/])?config(\.worktree)?$/.test(lower)) return true;
   // A `secrets/` folder holds credentials whatever its files are called.
-  if (/[\\/]secrets[\\/]/.test(lower)) return true;
+  if (/[\\/]secrets([\\/]|$)/.test(lower)) return true;
   return SECRET_NAME.test(basename(abs));
 }
 
@@ -546,7 +546,15 @@ function decideGit(args: string[], paths: Paths): Decision {
   // A path outside her repositories asks (git diffs two such files as a no-index diff).
   for (const a of rest) {
     if (/[*?[\]]/.test(a)) return ask("a git pathspec glob no check here can read");
-    const value = a.startsWith("-") ? (a.includes("=") ? a.slice(a.indexOf("=") + 1) : "") : a;
+    // A value comes after `=` in a long flag, or straight after the letter in a short one
+    // (`-L1,3:cert.pem`, `-S.tfvars`): each is checked as a path.
+    const value = a.startsWith("--")
+      ? a.includes("=")
+        ? a.slice(a.indexOf("=") + 1)
+        : ""
+      : a.startsWith("-")
+        ? a.slice(2)
+        : a;
     for (const part of value.split(":").filter(Boolean)) {
       const abs = resolvePath(part, paths, base);
       if (isSecretPath(abs, paths)) return deny(SECRET);
@@ -746,7 +754,6 @@ const GH_SWITCHES = new Set([
   "--color",
   "--required",
   "--merged",
-  "--watch",
   "--fail-fast",
   "--archived",
   "--include-forks",
@@ -813,9 +820,15 @@ function decideBashWords(text: string): Decision | null {
   return null;
 }
 
+/** Longer than any plain read: the text checks below never run on more. */
+const BASH_MAX = 2000;
+
 export function decideBash(raw: string, paths: Paths): Decision {
   const command = raw.trim();
   if (!command) return deny("an empty command");
+  // The text checks are regular expressions over the whole line; a line this long is
+  // refused before any of them runs, so none can hold the service's one thread.
+  if (command.length > BASH_MAX) return deny("a command longer than any plain read");
   // Every refusal below is checked twice: on the command as written, and with every quote
   // character removed, since `"mer"ge`, `companion-tel""egram` and `"auth"` are, to the
   // shell, the plain words. A refusal on either reading stands.
@@ -843,7 +856,10 @@ function decideBashText(command: string, paths: Paths): Decision | null {
   // merge and nested-shell ones.
   const bare = unquoted(command);
   if (mentionsSecret(command, paths)) return deny(SECRET);
-  if (NESTED.test(bare))
+  // One plain gh or git command never runs its words: `git log watch.py` names a file. A
+  // chain or a pipe has no first word here, so it is still read whole.
+  const first = shellWords(command)?.[0];
+  if (first !== "gh" && first !== "git" && NESTED.test(bare))
     return deny("a nested shell or interpreter would run text no check here can read");
   if (/\bgh\b[\s\S]*\bauth\b/.test(bare))
     return deny("gh's credentials are not the companion's to read");
@@ -867,7 +883,6 @@ function decideBashText(command: string, paths: Paths): Decision | null {
     return deny("repository settings are not the companion's to change");
   // A deploy is a command: in a gh or git command the word is a path, a label or a
   // workflow name, and what gh may run is judged by its subcommand.
-  const first = shellWords(command)?.[0];
   if (/\bdeploy\b/i.test(bare) && first !== "gh" && first !== "git")
     return deny("deploys are Athena's to run, never the companion's");
   if (/\bgit\b[\s\S]*\bpush\b/.test(bare)) {
@@ -1020,6 +1035,15 @@ export function decide(
       )
     )
       return ask("a message to a session about a merge, push, deploy or approval");
+    // Nor a secret, the environment, or closing or landing a PR.
+    const text = stringValues(input).join(" ");
+    if (
+      mentionsSecret(text, paths) ||
+      /\b(ssh|printenv|environ|env|env vars?|credentials?|close|closes|closing|fecha|land|lands|landing)\b/i.test(
+        text,
+      )
+    )
+      return ask("a message to a session about a secret, the environment, or closing a PR");
     return allow;
   }
   if (HARMLESS_TOOLS.has(toolName)) return allow;
@@ -1027,8 +1051,12 @@ export function decide(
 
   if (toolName === "Read" || toolName === "Grep" || toolName === "Glob" || toolName === "LS") {
     const raw = str(input.file_path) || str(input.path) || paths.dataDir;
+    if (raw.includes("\0")) return deny("a path with a NUL byte");
     const abs = resolvePath(raw, paths);
     if (isSecretPath(abs, paths)) return deny(SECRET);
+    // A search inside a repository's `.git` folder reaches its config, which can carry a
+    // token in a remote URL.
+    if (toolName !== "Read" && /[\\/]\.git([\\/]|$)/.test(abs)) return deny(SECRET);
     const pattern = str(input.pattern);
     if (toolName === "Glob") {
       if (namesSecret(pattern)) return deny(SECRET);
@@ -1051,6 +1079,7 @@ export function decide(
   if (WRITE_TOOLS.has(toolName)) {
     const target = str(input.file_path);
     if (!target) return deny("a write with no path");
+    if (target.includes("\0")) return deny("a path with a NUL byte");
     const abs = resolvePath(target, paths);
     // A link left where the path resolved (one whose target does not exist) would write
     // wherever it points.

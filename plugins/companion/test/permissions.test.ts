@@ -116,6 +116,11 @@ describe("reads", () => {
     expect(kind(decide("Grep", { pattern: "x", path: repo, glob: "*.p8" }, P))).toBe("deny");
   });
 
+  test("a search inside a repository's .git folder is denied", () => {
+    expect(kind(decide("Grep", { pattern: "url", path: join(repo, ".git") }, P))).toBe("deny");
+    expect(kind(decide("Glob", { pattern: "*", path: join(repo, ".git") }, P))).toBe("deny");
+  });
+
   test("anything else outside her repositories asks", () => {
     expect(kind(decide("Read", { file_path: "/etc/hosts" }, P))).toBe("ask");
     expect(kind(decide("Read", { file_path: join(P.home, "Documents", "x.txt") }, P))).toBe("ask");
@@ -145,6 +150,13 @@ describe("writes", () => {
     expect(kind(decide("Write", { file_path: "memory/../../../../.bashrc" }, P))).toBe("deny");
     expect(kind(decide("Edit", { file_path: join(P.dataDir, "watch.json") }, P))).toBe("deny");
     expect(kind(decide("Write", {}, P))).toBe("deny");
+  });
+
+  test("a path with a NUL byte is denied, never thrown on", () => {
+    expect(kind(decide("Write", { file_path: "memory/x.md\u0000.sh" }, P, { typed: true }))).toBe(
+      "deny",
+    );
+    expect(kind(decide("Read", { file_path: "memory/x.md\u0000" }, P))).toBe("deny");
   });
 
   test("a link in memory is never written through, even one whose target is missing", () => {
@@ -209,6 +221,12 @@ describe("bash", () => {
       `git -C ${repo} tag`,
       `git -C ${repo} stash list`,
       `git -C ${repo} worktree list`,
+      // A plain gh or git command never runs its words.
+      "gh search issues timeout",
+      `git -C ${repo} log -- watch/x`,
+      `git -C ${repo} log watch.py`,
+      `git -C ${repo} log -L1,3:src/a.ts`,
+      `git -C ${repo} log -n5`,
       "gh api repos/athenabriana/shipshape/pulls/41",
       "gh api -X GET repos/a/b/pulls",
       `gh api graphql -f query='query { viewer { login } }'`,
@@ -267,6 +285,13 @@ describe("bash", () => {
       "git commit -m x",
       "git reset --hard",
       "git branch deadbeef",
+      // A short flag's attached value is a path too.
+      `git -C ${repo} log -L1,3:cert.pem`,
+      `git -C ${repo} log -L1,3:app.tfvars`,
+      `git -C ${repo} blame -S.tfvars a.txt`,
+      `git -C ${repo} log -p -- secrets`,
+      // A line longer than any plain read is refused before any text check runs.
+      "gh pr ".repeat(2000),
       `git -C ${repo} tag v1`,
       `git -C ${repo} tag -l -d v1`,
       `git -C ${repo} stash pop`,
@@ -367,6 +392,7 @@ describe("bash", () => {
       "gh pr checks 5 --required --web",
       // A git command neither listed as a read nor known to write asks.
       `git -C ${repo} grep password`,
+      "gh pr checks 1 --watch",
     ])
       expect([c, bash(c)]).toEqual([c, "ask"]);
   });
