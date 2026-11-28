@@ -1,6 +1,6 @@
 ---
 name: go
-description: Ship Shape's router, the first door for engineering work in a repo. Reach for it before editing code on any non trivial request (a feature, a bug, a refactor, a PR to land). It matches one playbook (investigate, bug-fix, review, ui-critique, iterate, ship, babysit, review-setup, learn), sizes the route with scripts/route.py and runs its steps from the todo list. Three rules hold whether or not it runs. Never estimate time or effort, even when asked, and say the scope instead (files, steps, PRs). Ask through AskUserQuestion or a decision sheet with a recommended default on each question, never a list of open questions in prose. Merge only on Athena's word, after the review loop. Use when the user types /ss:go, says "use ss", "do this properly", "add a feature", "fix this bug", "fix it and ship it", "how long will this take", "estimate this", or starts any non trivial engineering task. Not for a one-line change (just do it) or a question about Claude Code.
+description: Ship Shape's router, the first door for engineering work in a repo. Reach for it before editing code on any non trivial request (a feature, a bug, a refactor, a PR to land). It matches one playbook (investigate, bug-fix, review, ui-critique, iterate, ship, babysit, review-setup, learn), sizes the route with scripts/route.py and runs its steps from the todo list. It stays on for later turns. Three rules hold whether or not it runs. Never estimate time or effort, even when asked, and say the scope instead (files, steps, PRs). Ask through AskUserQuestion or a decision sheet with a recommended default on each question, never a list of open questions in prose. Merge only on Athena's word, after the review loop. Use when the user types /ss:go, says "use ss", "do this properly", "add a feature", "fix this bug", "fix it and ship it", "how long will this take", "estimate this", or starts any non trivial engineering task. Not for a one-line change (just do it) or a question about Claude Code.
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
@@ -104,8 +104,8 @@ Read `references/run.md` before the first step: it holds each rule below in full
   starts sessions.
 - **Show it before asking for a review**, by `<plugin-root>/references/show-for-review.md`.
   Only `/ss:clarify` creates a Claude Docs doc.
-- **Questions** go through the question tool or a decision sheet, by
-  `<plugin-root>/references/decision-sheet.md`.
+- **Questions** go through the question tool or a decision sheet with a recommended default
+  on each, by `<plugin-root>/references/decision-sheet.md`.
 - **No time or effort estimates.** Size is scope (files, steps, PRs), never time, and no
   deadline is asked for (`<plugin-root>/references/voice.md`).
 - **Merge on Athena's word in this chat**, and only once the review loop's verdict covers

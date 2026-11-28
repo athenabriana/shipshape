@@ -68,8 +68,9 @@ does not have. Nothing else stops a run. It is one of these:
   and the session cannot pick a safe default for.
 - **A missing permission or access**: a denied tool call, a credential or secret the
   session needs and must not invent, a repo or service it cannot reach.
-- **An action the hard rules reserve for the person's word**: a merge, a force-push, a
-  deploy, a message posted where the person's rules require their ask.
+- **An action reserved for the person's word**: a merge, a force-push or a deploy, by
+  "Merge on Athena's word" in `<plugin-root>/references/review-gate.md`, or a message
+  posted where the person's rules require their ask.
 - **A finding that the goal itself is wrong**: the work, done as asked, would break
   something the person cares about, and the session can show it.
 

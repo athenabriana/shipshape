@@ -33,11 +33,10 @@ plugins/companion/                     # Telegram channel, vendored from the off
 
 - Skills live in `plugins/ss/skills/<name>/SKILL.md`, invoked as `/ss:<name>`. Keep the dir name identical to the frontmatter `name`.
 - A SKILL.md body (what follows its frontmatter) stays within 150 lines and 12,000 characters: the frontmatter, the opening, the steps as a short outline, and a pointer at each step to the `references/<topic>.md` it needs. Every file a body names exists. `.github/scripts/validate-skill-size.ts` checks both; its header says why the numbers.
-- A skill's own `scripts/` and `references/*.md` are relative to the skill dir. Shared ones live at the plugin root and are written `<plugin-root>/...`; each SKILL.md resolves that placeholder in its opening, where Claude Code substitutes `${CLAUDE_PLUGIN_ROOT}` (it does so in SKILL.md only, never in `references/`), and the pages the skill reads use that line.
+- A skill's own `scripts/` and `references/*.md` are relative to the skill dir. Shared ones live at the plugin root and are written `<plugin-root>/...`; each SKILL.md resolves that placeholder in its opening, where Claude Code substitutes `${CLAUDE_PLUGIN_ROOT}` (it does so in a SKILL.md body only, never in `references/` or `agents/`), and the pages the skill reads use that line.
 - Project facts live under `## Project facts` in the repo's `CLAUDE.md` (or `AGENTS.md`); `plugins/ss/references/project-facts.md` is the contract, and only `/ss:learn` writes them.
 - A situational skill carries `kind: situational` under `metadata` and one row in `plugins/ss/references/triggers.md`, the trigger table an agent reads first: every orchestrate brief, the bug-fix playbook and `/ss:ship` send it there. `.github/scripts/validate-triggers.ts` checks that every situational skill has a row and every row a skill. All three set `user-invocable: false`.
 - A playbook is `plugins/ss/skills/go/playbooks/<name>.md` with `## Steps`, `## Route` and `## Endpoint`, whose steps run the skill that holds the method, and one row in the table under `## 1. Match a playbook` in `skills/go/SKILL.md`. `.github/scripts/validate-playbooks.ts` checks both ways.
-- `${CLAUDE_PLUGIN_ROOT}` is substituted in `hooks.json` and in a SKILL.md body, nowhere else: a page under `references/` or `agents/` writes `<plugin-root>`.
 
 ## Skills
 
