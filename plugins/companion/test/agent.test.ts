@@ -199,10 +199,12 @@ describe("chat to session", () => {
     c.submit("111", [watchLine("ci-red | a/b#1 | x"), watchLine("merge-ready | a/b#2 | y")]);
     c.submit("111", msg("oi"));
     await settle();
+    // Her message goes first; the watch events wait for their own turn after it.
     expect(calls.length).toBe(2);
-    expect(calls[0].prompt).toContain("ci-red");
-    expect(calls[0].prompt).toContain("merge-ready");
-    expect(calls[0].prompt).not.toContain("oi");
+    expect(calls[0].prompt).toContain("oi");
+    expect(calls[1].prompt).toContain("ci-red");
+    expect(calls[1].prompt).toContain("merge-ready");
+    expect(calls[1].prompt).not.toContain("oi");
     expect(f.sent.map((s) => s.o.text)).toEqual(["algo"]);
   });
 

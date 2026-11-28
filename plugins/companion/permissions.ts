@@ -737,7 +737,15 @@ export function decideBash(raw: string, paths: Paths): Decision {
   const dequoted = command.replace(/["']/g, "");
   if (dequoted !== command) {
     const again = decideBashText(dequoted, paths);
-    if (again && again.kind === "deny") return again;
+    // A quoted search term of one plain gh or git read (`gh search prs "deploy pipeline"`,
+    // `git log --grep "push"`) is a word to look for, not a deploy or a push.
+    const words = shellWords(command);
+    const searchTerm =
+      again?.kind === "deny" &&
+      /^(deploys|pushing)/.test(again.reason) &&
+      words !== null &&
+      (words[0] === "gh" || words[0] === "git");
+    if (again && again.kind === "deny" && !searchTerm) return again;
   }
   return decideBashText(command, paths) ?? decideBashShape(command, paths);
 }
