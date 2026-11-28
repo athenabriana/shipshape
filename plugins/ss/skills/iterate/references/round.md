@@ -45,7 +45,7 @@ The folder of `goal-loop.md` section 9, with what a measured loop keeps:
 5. **Show the trend**, by `goal-loop.md` section 8, with the measured values beside the
    bars and the cost line: "round 3, scoped: G1 138 of 142 calls match, G2 p95 212 ms (bar
    200 ms), 2 findings open; ran 12 of 142 calls (G1's 4 differing, 8 through `auth.py`),
-   carried G3 from round 2 at `a1b2c3d`; trend 9, 5, 2".
+   carried 130 from round 2 at `a1b2c3d`; trend 9, 5, 2".
 
 A scoped round that comes back pleased with every goal achieved is followed by one full
 pass: every check run whole, every goal, as in round 1. Only a pleased full pass ends the

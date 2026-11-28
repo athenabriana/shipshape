@@ -65,7 +65,9 @@ command), the owner reruns it in a scoped round only for the goals not yet achie
 those the delta could touch, and carries the rest with the round and head sha they were
 measured on (`<plugin-root>/references/goal-loop.md` section 7). The caller hands you the
 round's cost line; report at level `sugestao` a scoped round that reran an achieved goal's
-check with no ground, and a full pass that did not follow a pleased scoped round.
+check with no ground, and a full pass, other than round 1, that did not follow a pleased
+scoped round. The caller never carries this finding into the next round's open findings,
+so it never holds back `pleased`.
 
 ## Pleased
 

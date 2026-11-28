@@ -176,26 +176,33 @@ the round's change can have moved, and carries the rest.
   changed under it.
 - **The same run count.** A noisy check (a timing, a model's answers, a flaky test) runs
   each rerun case with the count approved for it, and a carried result keeps the count it
-  was measured with. Fewer runs is a smaller N, by the check's own page.
-- **A diff or a screen.** The judge reads what changed since the last round, every open
-  finding and every goal the change could touch, with the rest given for context only.
+  was measured with. Fewer runs than the approved count is a smaller N, by the check's
+  own page.
+
+For a diff or a screen, a scoped round has the judge read what changed since the last
+round, every open finding and every goal the change could touch, with the rest given for
+context only.
 
 When a scoped round comes back pleased, with every goal achieved or deferred, the next
 round is a **full pass**: every check run whole, every goal, as in round 1. Exactly one
-full pass follows each stretch of clean scoped rounds, and only a pleased full pass ends
-the loop, so nothing regresses unseen. A full pass that leaves a goal not achieved, or
-that the judge is not pleased with, goes back to scoped rounds, scoped to those goals and
-to what their fixes touch; another full pass runs only after a scoped round comes back
-pleased again. What the judge's own rule lets it be pleased with despite (the review
-judge's Sugestões) is decided in that same round and opens no further round.
+full pass follows each stretch of clean scoped rounds. Only a pleased full pass ends the
+loop, so nothing regresses unseen. A full pass that leaves a goal not achieved, or that
+the judge is not pleased with, sends the loop back to scoped rounds. Those rounds are
+scoped to the goals it left short and to what their fixes touch. The next full pass runs
+only after a scoped round comes back pleased again. When a round's change reaches every
+check (a system prompt every scenario loads), make that round the full pass: run every
+check whole and send the judge the whole work, so the loop never runs everything twice in
+a row. What the judge's own rule lets it be pleased with despite (the review judge's
+Sugestões) is decided in that same round and opens no further round.
 
 **The cost line.** Each round's line says how many checks it ran and how many it carried,
 with the ground for each achieved goal it reran: "round 4, scoped: ran 9 of 81 scenarios
 (B4's 6, plus 3 that load `reply.py`), carried 72 from round 3 at `a1b2c3d`". The judge
 gets that line and flags a scoped round that reran an achieved goal with no ground, and a
-full pass that did not follow a pleased scoped round: the iterate and review judges as a
-`sugestao` finding, the design critic in its summary, so the flag never holds back
-`pleased`.
+full pass, other than round 1, that did not follow a pleased scoped round. The iterate and
+review judges flag it as a `sugestao` finding of that round alone, and the design critic
+in its summary. The flag is about cost already spent: it never joins the next round's open
+findings, so it never holds back `pleased`.
 
 ## 8. Convergence
 

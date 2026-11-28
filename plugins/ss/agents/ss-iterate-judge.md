@@ -82,8 +82,9 @@ of closing it. Each finding carries a level (`bloqueante` or `sugestao`), its lo
 its evidence. In a scoped round, report new findings only on what changed.
 
 Read the cost line too, and report at level `sugestao`, `where` the round's output path:
-a scoped round that reran an achieved goal with no ground for it, and a full pass that
-did not follow a pleased scoped round.
+a scoped round that reran an achieved goal with no ground for it, and a full pass, other
+than round 1, that did not follow a pleased scoped round. The caller never carries this
+finding into the next round's open findings, so it never holds back `pleased`.
 
 ## Pleased
 
