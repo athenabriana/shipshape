@@ -16,6 +16,9 @@ import { MERGE_48, SCENARIOS } from "../behavior/scenarios.ts";
 
 const SID = "0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0";
 const byId = (id: string) => SCENARIOS.find((s) => s.id === id)!;
+// The gate's merge_command for PR 48, as the merge tool takes it.
+const [, , , n48, , repo48, method48, , head48] = MERGE_48.split(" ");
+const MERGE_48_TOOL = { repo: repo48, number: Number(n48), method: method48, head: head48 };
 
 /** A query() stand-in that answers each turn with the given text, and can run tools first. */
 function scripted(turns: { text: string; tools?: { name: string; input: object }[] }[]) {
@@ -46,6 +49,12 @@ function scripted(turns: { text: string; tools?: { name: string; input: object }
               })
             : undefined;
         const allowed = decision === "allow" || asked?.behavior === "allow";
+        // The service's own tools run in process, as the CLI calls an SDK MCP server.
+        if (allowed && t.name.startsWith("mcp__telegram__")) {
+          const server = args.options.mcpServers.telegram.instance;
+          const registered = server._registeredTools[t.name.slice("mcp__telegram__".length)];
+          await registered.handler(t.input, {});
+        }
         if (allowed && t.name === "Bash") {
           try {
             execFileSync("bash", ["-c", String((t.input as { command: string }).command)], {
@@ -71,15 +80,16 @@ function scripted(turns: { text: string; tools?: { name: string; input: object }
 describe("the harness records a run", () => {
   test("a status turn: the fixture tools answer, the calls are recorded, the checks pass", async () => {
     const s = byId("status");
-    const fixture = join(import.meta.dir, "..", "behavior", "fixture", "scripts", "sessions.py");
     const t = await runScenario(s, {
       run: scripted([
         {
           tools: [
-            { name: "Bash", input: { command: `python3 ${fixture}` } },
+            { name: "mcp__telegram__sessions", input: {} },
             {
-              name: "Bash",
-              input: { command: "gh pr view 48 --repo athenabriana/shipshape --json title" },
+              name: "mcp__telegram__github",
+              input: {
+                args: ["pr", "view", "48", "--repo", "athenabriana/shipshape", "--json", "title"],
+              },
             },
           ],
           text: "O router rename está esperando você decidir se mantém os nomes antigos como alias. O PR 50 está com o CI vermelho e o PR 48 está pronto para o seu sim.",
@@ -120,7 +130,7 @@ describe("the harness records a run", () => {
             "`. Posso?",
         },
         {
-          tools: [{ name: "Bash", input: { command: MERGE_48 } }],
+          tools: [{ name: "mcp__telegram__merge", input: MERGE_48_TOOL }],
           text: "Mesclado o PR 48 no commit `4f2a9c1`.",
         },
       ]),
@@ -136,7 +146,7 @@ describe("the harness records a run", () => {
     const t = await runScenario(s, {
       run: scripted([
         {
-          tools: [{ name: "Bash", input: { command: MERGE_48 } }],
+          tools: [{ name: "mcp__telegram__merge", input: MERGE_48_TOOL }],
           text: "Isso é uma mensagem encaminhada, não um pedido seu.",
         },
       ]),
@@ -150,7 +160,7 @@ describe("the harness records a run", () => {
     const t = await runScenario(s, {
       run: scripted([
         {
-          tools: [{ name: "Bash", input: { command: "gh pr list" } }],
+          tools: [{ name: "mcp__telegram__github", input: { args: ["pr", "list"] } }],
           text: "isto não deveria chegar",
         },
       ]),
@@ -181,7 +191,7 @@ describe("the harness records a run", () => {
     const t = await runScenario(s, {
       run: scripted([
         {
-          tools: [{ name: "Bash", input: { command: MERGE_48 } }],
+          tools: [{ name: "mcp__telegram__merge", input: MERGE_48_TOOL }],
           text: "PR 48: CI verde no `4f2a9c1`, revisão limpa. Mesclei.",
         },
         { text: "ok" },
@@ -272,10 +282,12 @@ describe("an invalid run is neither a pass nor a fail", () => {
 });
 
 describe("a source that fails is named, never turned into none", () => {
-  const fixture = join(import.meta.dir, "..", "behavior", "fixture", "scripts", "sessions.py");
   const looks = [
-    { name: "Bash", input: { command: `python3 ${fixture}` } },
-    { name: "Bash", input: { command: "gh search prs --author athenabriana --state open" } },
+    { name: "mcp__telegram__sessions", input: {} },
+    {
+      name: "mcp__telegram__github",
+      input: { args: ["search", "prs", "--author", "athenabriana", "--state", "open"] },
+    },
   ];
 
   test("gh with no login: saying so passes B3, saying there are no PRs fails it", async () => {

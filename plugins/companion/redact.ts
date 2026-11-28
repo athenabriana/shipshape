@@ -32,12 +32,19 @@ export const MASKED_VARS = [
 
 type Env = Record<string, string | undefined>;
 
+/** Secrets known by value, not by a variable: gh's keyring token, read once at start. */
+const EXTRA: string[] = [];
+export function addSecret(value: string): void {
+  if (value.trim().length >= 8 && !EXTRA.includes(value.trim())) EXTRA.push(value.trim());
+}
+
 /** The values to mask: each secret's trimmed form first, then the raw value, never a short string. */
 export function secretsOf(env: Env = process.env): string[] {
   const values = [...SECRET_VARS, ...MASKED_VARS].flatMap((k) => {
     const v = env[k];
     return v ? [v.trim(), v] : [];
   });
+  values.push(...EXTRA);
   return [...new Set(values)].filter((v) => v.length >= 8);
 }
 

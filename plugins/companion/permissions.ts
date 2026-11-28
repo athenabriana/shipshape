@@ -690,6 +690,9 @@ function decideGhApi(args: string[]): Decision {
   for (const [flag, value] of flags) {
     if (GH_FILTER_FLAGS.has(flag)) return deny(GH_FILTER);
     if (flag === "--hostname") return deny("gh api reaches only GitHub");
+    // Request headers and debug output can carry the login.
+    if (flag === "--verbose" || flag === "-i" || flag === "--include")
+      return deny("gh api with its headers or debug output");
     if (flag === "--input") return deny(GH_MUTATION);
     if ((flag === "-X" || flag === "--method") && (value ?? "").toUpperCase() !== "GET")
       return deny(GH_MUTATION);
@@ -823,7 +826,13 @@ function decideBashWords(text: string): Decision | null {
 /** Longer than any plain read: the text checks below never run on more. */
 const BASH_MAX = 2000;
 
-export function decideBash(raw: string, paths: Paths): Decision {
+/** Where a command comes from: the agent's shell, or the service's own `github` tool. */
+type BashOrigin = { githubTool?: boolean };
+
+const GH_IN_SHELL =
+  "gh runs through the github tool: the service runs it, and the agent's shell has no GitHub login";
+
+export function decideBash(raw: string, paths: Paths, origin: BashOrigin = {}): Decision {
   const command = raw.trim();
   if (!command) return deny("an empty command");
   // The text checks are regular expressions over the whole line; a line this long is
@@ -843,10 +852,10 @@ export function decideBash(raw: string, paths: Paths): Decision {
       again?.kind === "deny" &&
       again.reason !== SECRET &&
       decideBashText(command, paths) === null &&
-      decideBashShape(command, paths).kind === "allow";
+      decideBashShape(command, paths, origin).kind === "allow";
     if (again && again.kind === "deny" && !plainRead) return again;
   }
-  return decideBashText(command, paths) ?? decideBashShape(command, paths);
+  return decideBashText(command, paths) ?? decideBashShape(command, paths, origin);
 }
 
 /** The refusals that read the command as text, whatever its shape. Null when none applies. */
@@ -894,7 +903,7 @@ function decideBashText(command: string, paths: Paths): Decision | null {
 }
 
 /** What the command's shape decides once no text refusal applied. */
-function decideBashShape(command: string, paths: Paths): Decision {
+function decideBashShape(command: string, paths: Paths, origin: BashOrigin = {}): Decision {
   const bare = unquoted(command);
   const stripped = command.replace(HARMLESS_REDIRECTS, " ").trim();
   if (/>/.test(unquoted(stripped)))
@@ -933,7 +942,7 @@ function decideBashShape(command: string, paths: Paths): Decision {
     return deny("the companion writes only its memory folder, with Write and Edit");
 
   if (cmd === "git") return decideGit(args, paths);
-  if (cmd === "gh") return decideGh(args, stripped);
+  if (cmd === "gh") return origin.githubTool ? decideGh(args, stripped) : deny(GH_IN_SHELL);
 
   if (cmd === "python3" || cmd === "python") {
     const script = args[0] ? resolvePath(args[0], paths) : "";
@@ -942,24 +951,13 @@ function decideBashShape(command: string, paths: Paths): Decision {
     // Each script runs on its own only with its own plain arguments: sessions.py alone or
     // `show REF [--turns N]`, merge_gate.py `OWNER/REPO NUMBER` (never `--repo-dir`, which
     // could point git at a repository planted in the memory folder).
-    if (
-      script === join(scripts, "sessions.py") &&
-      (rest.length === 0 ||
-        (rest[0] === "show" &&
-          /^[A-Za-z0-9]{1,12}$/.test(rest[1] ?? "") &&
-          (rest.length === 2 ||
-            (rest.length === 4 && rest[2] === "--turns" && /^\d{1,2}$/.test(rest[3])))))
-    )
-      return allow;
-    if (
-      script === join(scripts, "merge_gate.py") &&
-      rest.length === 2 &&
-      /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(rest[0]) &&
-      /^\d{1,7}$/.test(rest[1])
-    )
-      return allow;
-    if (script === join(scripts, "sessions.py") || script === join(scripts, "merge_gate.py"))
-      return ask("the plugin's script with arguments it does not take plainly");
+    // The service runs these for the agent: in the agent's shell the sessions' processes are
+    // out of sight and gh has no login.
+    if (script === join(scripts, "sessions.py"))
+      return deny("read the sessions with the sessions tool: the shell cannot see them");
+    if (script === join(scripts, "merge_gate.py"))
+      return deny("run the review gate with the review_gate tool: the shell has no GitHub login");
+    void rest;
     if (script === join(scripts, "watch.py")) return deny("the service runs the watch itself");
     return ask("a script");
   }
@@ -986,6 +984,47 @@ function stringValues(v: unknown): string[] {
   return [];
 }
 
+/**
+ * The `github` tool's words after `gh`, judged as the shell policy judges a plain `gh`
+ * command, so every refusal the deep review closed for `gh` holds here too: only what that
+ * policy allows runs on its own, an ask sends her a button, a deny stays a deny. The words
+ * must survive a plain split unchanged, so the words checked are the words run.
+ */
+export function decideGithubArgs(args: unknown, paths: Paths): Decision {
+  if (!Array.isArray(args) || args.length === 0 || args.length > 40)
+    return deny("the github tool takes gh's words after `gh`, as a list");
+  const words = args.map((a) => (typeof a === "string" ? a : ""));
+  if (words.some((w) => !w || w.length > 500 || /['\0\r\n\\]/.test(w)))
+    return deny("a github word with a quote, a backslash or a line break");
+  const command = ["gh", ...words]
+    .map((w) => (/^[\w@%+=:,./~-]+$/.test(w) ? w : `'${w}'`))
+    .join(" ");
+  const split = shellWords(command);
+  if (
+    !split ||
+    split.length !== words.length + 1 ||
+    split.some((w, i) => w !== ["gh", ...words][i])
+  )
+    return deny("the github tool's words do not split back to themselves");
+  if (words[0] === "pr" && words.includes("merge"))
+    return deny("a merge goes through the merge tool");
+  return decideBash(command, paths, { githubTool: true });
+}
+
+const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+/** The `merge` tool's input as the one command the gate prints, judged as a merge. */
+export function mergeToolCommand(input: Record<string, unknown>): string | undefined {
+  const { repo, number, method, head } = input;
+  if (typeof repo !== "string" || !REPO.test(repo)) return undefined;
+  if (typeof number !== "number" || !Number.isInteger(number) || number < 1 || number > 9_999_999)
+    return undefined;
+  if (typeof method !== "string" || !["--squash", "--merge", "--rebase"].includes(method))
+    return undefined;
+  if (typeof head !== "string" || !/^[0-9a-f]{40}$/.test(head)) return undefined;
+  return `gh pr merge ${number} --repo ${repo} ${method} --match-head-commit ${head}`;
+}
+
 /** What the policy knows about the turn: whether every message in it was one she typed. */
 export type TurnContext = { typed: boolean; watch?: boolean };
 
@@ -1001,8 +1040,22 @@ export function decide(
 ): Decision {
   if (toolName.startsWith(TELEGRAM_TOOL_PREFIX)) {
     // A watch turn reaches her only through notify: its text can come from a PR or a session.
-    // Reading the sessions is a read, in any turn.
+    // Reading the sessions, a gh read and the review gate run in any turn; each is the
+    // service's own, so the agent's shell never holds a GitHub login.
     if (toolName === `${TELEGRAM_TOOL_PREFIX}sessions`) return allow;
+    if (toolName === `${TELEGRAM_TOOL_PREFIX}github`) return decideGithubArgs(input.args, paths);
+    if (toolName === `${TELEGRAM_TOOL_PREFIX}review_gate`)
+      return typeof input.repo === "string" &&
+        REPO.test(input.repo) &&
+        Number.isInteger(input.number) &&
+        (input.number as number) > 0
+        ? allow
+        : deny("the review gate takes OWNER/REPO and a PR number");
+    if (toolName === `${TELEGRAM_TOOL_PREFIX}merge`) {
+      if (turn.watch) return deny("a watch turn never merges");
+      const command = mergeToolCommand(input);
+      return command ? mergeDecision(command) : deny(MERGE_FORM);
+    }
     if (turn.watch && toolName !== `${TELEGRAM_TOOL_PREFIX}notify`)
       return deny("a watch turn pings her with notify, and nothing else");
     // A file goes out from where the agent may read; from anywhere else it asks, and a

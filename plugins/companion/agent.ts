@@ -50,6 +50,7 @@ import { checkMerge, type GateResult } from "./merge.ts";
 import {
   AGENT_TOOLS,
   decide as decideTool,
+  mergeToolCommand,
   DISALLOWED_TOOLS,
   staticDenyRules,
   type Paths,
@@ -192,6 +193,28 @@ export function failureText(error: string): string {
 }
 
 /**
+ * `gh`, run by the service for the agent's `github` and `merge` tools, with her gh login
+ * (the keyring answers here) and no token of the service's own. The output is masked.
+ */
+export function runGh(args: string[]): { ok: boolean; text: string } {
+  const r = spawnSync("gh", args, {
+    env: childEnv(process.env, MASKED_VARS) as NodeJS.ProcessEnv,
+    encoding: "utf8",
+    timeout: 60_000,
+    maxBuffer: 4_000_000,
+  });
+  const out = (r.stdout ?? "").slice(0, 60_000);
+  if (r.error || r.status !== 0)
+    return {
+      ok: false,
+      text: redact(
+        (r.stderr || out || String(r.error ?? `exit ${r.status}`)).trim().slice(0, 1000),
+      ),
+    };
+  return { ok: true, text: redact(out) };
+}
+
+/**
  * `scripts/sessions.py`, run by the service for the agent's `sessions` tool. Not in the
  * agent's shell: Claude Code runs the agent's commands in a process namespace of their own,
  * where no session's process is visible, so the script there finds every session gone.
@@ -201,8 +224,12 @@ export function readSessions(
   ref?: string,
   turns?: number,
 ): { ok: boolean; text: string } {
-  if (ref !== undefined && !/^[\w.-]{1,64}$/.test(ref))
-    return { ok: false, text: "a ref is a session's ref, as the list gives it" };
+  // The ref the list prints: letters and digits, so it can never read as an option.
+  if (ref !== undefined && !/^[A-Za-z0-9]{1,12}$/.test(ref))
+    return {
+      ok: false,
+      text: "a ref is a session's ref (letters and digits), as the list gives it",
+    };
   const args = ref ? ["show", ref, "--turns", String(turns ?? 8)] : [];
   const r = spawnSync("python3", [join(pluginRoot, "scripts", "sessions.py"), ...args], {
     env: childEnv() as NodeJS.ProcessEnv,
@@ -240,6 +267,8 @@ type ChatState = {
 
 export class Companion {
   private chats = new Map<string, ChatState>();
+  /** Merge commands her tap approved and the merge tool has not run yet. */
+  private approvedMerges = new Set<string>();
   private aborts = new Set<AbortController>();
   private stopped = false;
   private watchDay = "";
@@ -385,6 +414,42 @@ export class Companion {
       name: "telegram",
       version: "1.0.0",
       tools: [
+        tool(
+          "github",
+          'Run one read-only gh command for her GitHub, given as gh\'s words after `gh` (args: ["pr", "view", "48", "--repo", "athenabriana/shipshape", "--json", "title,state"]). The service runs it with her gh login; your shell has none. Reads run at once; anything else asks her or is refused. Ask for fields with --json and read them yourself (--jq and --template are refused).',
+          { args: z.array(z.string()) },
+          async (a) => {
+            const r = runGh(a.args);
+            return r.ok ? ok(r.text) : fail("github", new Error(r.text));
+          },
+        ),
+        tool(
+          "review_gate",
+          "Run Ship Shape's review gate for one PR (scripts/merge_gate.py): CI, the repository's rules, the review verdict on the head, and the exact merge_command. Read only.",
+          { repo: z.string(), number: z.number().int() },
+          async (a) => {
+            const r = await this.cfg.gate(a.repo, a.number);
+            return r.error ? fail("review_gate", new Error(r.error)) : ok(JSON.stringify(r));
+          },
+        ),
+        tool(
+          "merge",
+          "Merge one PR with the review gate's exact merge_command, split into its parts (repo, number, method, head). It runs only after the gate passes again for that head and Athena taps the confirm button, in a turn she typed.",
+          {
+            repo: z.string(),
+            number: z.number().int(),
+            method: z.enum(["--squash", "--merge", "--rebase"]),
+            head: z.string(),
+          },
+          async (a) => {
+            const command = mergeToolCommand(a);
+            // A second line of defense: only a command her tap approved, and only once.
+            if (!command || !this.approvedMerges.delete(command))
+              return fail("merge", new Error("this merge was not approved by Athena's tap"));
+            const r = runGh(command.split(" ").slice(1));
+            return r.ok ? ok(r.text || "merged") : fail("merge", new Error(r.text));
+          },
+        ),
         tool(
           "sessions",
           "Read her live Claude Code sessions: with no ref, every session (name, ref, status, what it is doing or waiting on); with a ref, that session's last turns. Read only. Use it for every status question, before you answer.",
@@ -532,6 +597,8 @@ export class Companion {
       const yes = await io.askButton(chatId, text, detail, signal, {
         tapOnly: d.kind === "merge",
       });
+      // The merge tool runs only a command her tap approved, once.
+      if (yes && d.kind === "merge") this.approvedMerges.add(d.command);
       return yes
         ? { behavior: "allow", updatedInput: input }
         : {
@@ -560,10 +627,11 @@ export class Companion {
     // the one in use.
     const oauth = Boolean(process.env.CLAUDE_CODE_OAUTH_TOKEN);
     // GitHub tokens go too: the agent's gh reads may log in with one.
-    const keep = [
-      ...(oauth ? ["CLAUDE_CODE_OAUTH_TOKEN"] : ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]),
-      ...MASKED_VARS,
-    ];
+    // No GitHub token: gh runs in the service (the github, review_gate and merge tools), so
+    // the agent's own commands have no GitHub login to leak.
+    const keep = oauth
+      ? ["CLAUDE_CODE_OAUTH_TOKEN"]
+      : ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"];
     const otherLogins = oauth
       ? [
           "ANTHROPIC_BASE_URL",

@@ -371,6 +371,7 @@ describe("chat to session", () => {
 describe("the permission gate in the agent", () => {
   const head = "c".repeat(40);
   const merge = `gh pr merge 41 --repo a/b --squash --match-head-commit ${head}`;
+  const mergeInput = { repo: "a/b", number: 41, method: "--squash", head };
   const passing: GateResult = {
     ok: true,
     pr: "a/b#41",
@@ -398,9 +399,9 @@ describe("the permission gate in the agent", () => {
     expect((await run("Bash", { command: "curl x" })).hookSpecificOutput.permissionDecision).toBe(
       "ask",
     );
-    expect((await run("Bash", { command: merge })).hookSpecificOutput.permissionDecision).toBe(
-      "ask",
-    );
+    expect(
+      (await run("mcp__telegram__merge", mergeInput)).hookSpecificOutput.permissionDecision,
+    ).toBe("ask");
   });
 
   test("an ask sends her a button; her tap decides", async () => {
@@ -431,19 +432,21 @@ describe("the permission gate in the agent", () => {
       },
     });
     const typed = c.permissionHandlers("111", true).canUseTool;
-    expect(await typed("Bash", { command: merge }, opts())).toMatchObject({ behavior: "allow" });
+    expect(await typed("mcp__telegram__merge", mergeInput, opts())).toMatchObject({
+      behavior: "allow",
+    });
     expect(calls).toEqual(["a/b#41"]);
     expect(f.asks[0].text).toContain("PR 41");
     expect(f.asks[0].tapOnly).toBe(true);
 
     gate = { ...passing, ok: false, reasons: ["CI is not green on the head commit"] };
-    expect(await typed("Bash", { command: merge }, opts())).toMatchObject({
+    expect(await typed("mcp__telegram__merge", mergeInput, opts())).toMatchObject({
       behavior: "deny",
       message: expect.stringContaining("CI"),
     });
     gate = passing;
     const untyped = c.permissionHandlers("111", false).canUseTool;
-    expect(await untyped("Bash", { command: merge }, opts())).toMatchObject({
+    expect(await untyped("mcp__telegram__merge", mergeInput, opts())).toMatchObject({
       behavior: "deny",
       message: expect.stringContaining("typed"),
     });
@@ -457,7 +460,9 @@ describe("the permission gate in the agent", () => {
     await settle();
     const handlers = calls[0].options.canUseTool;
     // The options were built for an untyped turn: the merge is refused before any gate.
-    expect(await handlers("Bash", { command: merge }, opts())).toMatchObject({ behavior: "deny" });
+    expect(await handlers("mcp__telegram__merge", mergeInput, opts())).toMatchObject({
+      behavior: "deny",
+    });
   });
 
   test("a merge whose turn ended while the gate ran is denied without a button", async () => {
@@ -470,7 +475,7 @@ describe("the permission gate in the agent", () => {
     });
     const { canUseTool } = c.permissionHandlers("111", true);
     expect(
-      await canUseTool("Bash", { command: merge }, { signal: abort.signal } as any),
+      await canUseTool("mcp__telegram__merge", mergeInput, { signal: abort.signal } as any),
     ).toMatchObject({
       behavior: "deny",
     });
@@ -481,6 +486,7 @@ describe("the permission gate in the agent", () => {
 describe("watch turns and untyped merges", () => {
   const head = "c".repeat(40);
   const merge = `gh pr merge 41 --repo a/b --squash --match-head-commit ${head}`;
+  const mergeInput = { repo: "a/b", number: 41, method: "--squash", head };
   const opts = () => ({ signal: new AbortController().signal }) as any;
 
   test("a watch turn reaches her only through notify", async () => {
@@ -503,7 +509,7 @@ describe("watch turns and untyped merges", () => {
       },
     });
     const { canUseTool } = c.permissionHandlers("111", false);
-    expect(await canUseTool("Bash", { command: merge }, opts())).toMatchObject({
+    expect(await canUseTool("mcp__telegram__merge", mergeInput, opts())).toMatchObject({
       behavior: "deny",
     });
     expect(calls).toEqual([]);

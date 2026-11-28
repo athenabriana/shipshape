@@ -36,7 +36,14 @@ function setup(): Paths {
 
 const P = setup();
 const kind = (d: Decision) => d.kind;
-const bash = (c: string) => kind(decideBash(c, P));
+// A plain `gh` command is judged as the github tool runs it (the service's own gh); the
+// agent's shell refuses gh outright, which "gh in the shell" below pins.
+const bash = (c: string) => {
+  const words = c.startsWith("gh ") ? shellWords(c) : null;
+  return words
+    ? kind(decide("mcp__telegram__github", { args: words.slice(1) }, P))
+    : kind(decideBash(c, P));
+};
 const repo = join(P.home, "Workspaces", "repo");
 
 describe("reads", () => {
@@ -230,9 +237,6 @@ describe("bash", () => {
       "gh api repos/athenabriana/shipshape/pulls/41",
       "gh api -X GET repos/a/b/pulls",
       `gh api graphql -f query='query { viewer { login } }'`,
-      `python3 ${P.pluginRoot}/scripts/sessions.py`,
-      `python3 ${P.pluginRoot}/scripts/sessions.py show ab12cd --turns 8`,
-      `python3 ${P.pluginRoot}/scripts/merge_gate.py athenabriana/shipshape 41`,
       "git log 2>/dev/null",
       "pwd",
     ])
@@ -374,7 +378,6 @@ describe("bash", () => {
       `rg --pre=bash . ${P.dataDir}/memory/x.sh`,
       `grep -r API_KEY ${repo}`,
       "cat ~athenabriana/.zshrc",
-      "FOO=1 gh pr view 1",
       "gh pr -R athenabriana/shipshape view 41",
       "gh pr --comment view close 5",
       "gh issue --title view create",
@@ -382,8 +385,6 @@ describe("bash", () => {
       "git diff /dev/null /etc/passwd",
       `git -C ${repo} diff /dev/null ${P.home}/.zsh_history`,
       `git -C ${repo} log -p -- '*.env'`,
-      `python3 ${P.pluginRoot}/scripts/merge_gate.py o/r 48 --repo-dir ${P.dataDir}/memory/r`,
-      `python3 ${P.pluginRoot}/scripts/sessions.py --debug`,
       `git -C ${P.dataDir}/memory/r status`,
       "git -C /etc log",
       "gh repo view evil.example/o/r",
@@ -397,10 +398,11 @@ describe("bash", () => {
       expect([c, bash(c)]).toEqual([c, "ask"]);
   });
 
-  test("the merge passes only in the gate's exact form", () => {
+  test("the merge passes only through the merge tool, in the gate's exact form", () => {
     const sha = "a".repeat(40);
     const cmd = `gh pr merge 41 --repo athenabriana/shipshape --squash --match-head-commit ${sha}`;
-    expect(decideBash(cmd, P)).toEqual({
+    const input = { repo: "athenabriana/shipshape", number: 41, method: "--squash", head: sha };
+    expect(decide("mcp__telegram__merge", input, P, { typed: true })).toEqual({
       kind: "merge",
       repo: "athenabriana/shipshape",
       number: 41,
@@ -408,8 +410,47 @@ describe("bash", () => {
       head: sha,
       command: cmd,
     });
-    expect(bash(`${cmd} --delete-branch`)).toBe("deny");
+    for (const bad of [
+      { ...input, method: "--admin" },
+      { ...input, head: "abc" },
+      { ...input, repo: "evil/../x" },
+      { ...input, number: "41" },
+    ])
+      expect(kind(decide("mcp__telegram__merge", bad, P, { typed: true }))).toBe("deny");
+    expect(kind(decide("mcp__telegram__merge", input, P, { typed: false, watch: true }))).toBe(
+      "deny",
+    );
+    // The github tool and the shell never merge.
+    expect(bash(cmd)).toBe("deny");
+    expect(kind(decideBash(cmd, P))).toBe("deny");
     expect(bash(`${cmd}; echo`)).toBe("deny");
+  });
+
+  test("gh in the shell, and the scripts the service runs, are refused there", () => {
+    for (const c of [
+      "gh pr view 41 --repo athenabriana/shipshape",
+      "gh search prs --author @me",
+      "FOO=1 gh pr view 1",
+      `python3 ${P.pluginRoot}/scripts/sessions.py`,
+      `python3 ${P.pluginRoot}/scripts/sessions.py show ab12cd --turns 8`,
+      `python3 ${P.pluginRoot}/scripts/merge_gate.py athenabriana/shipshape 41`,
+    ])
+      expect([c, kind(decideBash(c, P))]).toEqual([c, "deny"]);
+  });
+
+  test("the github tool takes plain words only, and the review gate a repo and a number", () => {
+    const gh = (args: unknown) => kind(decide("mcp__telegram__github", { args }, P));
+    expect(gh(["pr", "view", "41"])).toBe("allow");
+    expect(gh(["api", "user", "--verbose"])).toBe("deny");
+    expect(gh(["api", "-i", "user"])).toBe("deny");
+    expect(gh(["pr", "view", "it's"])).toBe("deny");
+    expect(gh(["pr", "view", "a\nb"])).toBe("deny");
+    expect(gh([])).toBe("deny");
+    expect(gh("pr view 41")).toBe("deny");
+    const gate = (input: object) =>
+      kind(decide("mcp__telegram__review_gate", input, P, { typed: false, watch: true }));
+    expect(gate({ repo: "athenabriana/shipshape", number: 41 })).toBe("allow");
+    expect(gate({ repo: "x", number: 41 })).toBe("deny");
   });
 });
 
