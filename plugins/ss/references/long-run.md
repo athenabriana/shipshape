@@ -68,8 +68,9 @@ does not have. Nothing else stops a run. It is one of these:
   and the session cannot pick a safe default for.
 - **A missing permission or access**: a denied tool call, a credential or secret the
   session needs and must not invent, a repo or service it cannot reach.
-- **An action the hard rules reserve for the person's word**: a merge, a force-push, a
-  deploy, a message posted where the person's rules require their ask.
+- **An action reserved for the person's word**: a merge, a force-push or a deploy, by
+  "Merge on Athena's word" in `<plugin-root>/references/review-gate.md`, or a message
+  posted where the person's rules require their ask.
 - **A finding that the goal itself is wrong**: the work, done as asked, would break
   something the person cares about, and the session can show it.
 
@@ -83,8 +84,9 @@ with what the session already tried and its recommended pick, then end the turn.
 ## Bound the run: usage budget and the person's cap
 
 A long run stops on whichever comes first: the endpoint, a real blocker, the person's cap,
-or the usage window running low. There is no time floor and no time estimate: the
-"No time or effort estimates" rule of `<plugin-root>/hooks/operating-context.md` stands.
+or the usage window running low. There is no time floor and no time estimate: ss never says
+how long work will take and never asks for a deadline, by "No time or effort estimates" in
+`<plugin-root>/references/voice.md`.
 
 ### The person's cap
 

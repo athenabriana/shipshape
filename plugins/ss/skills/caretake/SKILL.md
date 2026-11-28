@@ -1,13 +1,16 @@
 ---
 name: caretake
-description: Looks after the PRs that are not yours. Over the whole repo it scans open PRs, Dependabot security alerts and outdated dependencies, reports what is safe to merge in a digest (Slack or a sticky comment) with a suggested mode per stuck PR. On one PR somebody else opened it acts in that mode. Adopt finishes it, CI green and threads handled, while the author keeps the credit; modernize rebases an old PR on its base, or closes it on your yes when the problem is already solved. It merges only when you say so in its chat. Use when the user says "look after the repo", "what can I merge", "triage my PRs", "triage the open PRs", "check Dependabot", "set up a maintenance digest", "take over PR 42", "assume o PR 42", "adopt this PR", "finish this contributor's PR", "modernize PR 8", "moderniza esse PR", "rebase this old PR", or "close this PR if it's fixed". Don't use it on your own branch or PR (use /ss:ship), to watch one PR over time (use /ss:babysit), or to review a diff (use /ss:review).
+description: Looks after the PRs that are not yours. Over the whole repo it scans open PRs, Dependabot security alerts and outdated dependencies, reports what is safe to merge in a digest (Slack or a sticky comment) with a suggested mode per stuck PR. On one PR somebody else opened it acts in that mode. Adopt finishes it, CI green and threads handled, while the author keeps the credit; modernize rebases an old PR on its base, or closes it on your yes when the problem is already solved. It merges on your word in its chat, after the review loop. Use when the user says "look after the repo", "what can I merge", "triage my PRs", "merge this contributor's PR", "check Dependabot", "set up a maintenance digest", "take over PR 42", "assume o PR 42", "adopt this PR", "finish this contributor's PR", "modernize PR 8", "moderniza esse PR", "rebase this old PR", or "close this PR if it's fixed". Don't use it on your own branch or PR (use /ss:ship), to watch one PR over time (use /ss:babysit), or to review a diff (use /ss:review).
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
-  version: 5.0.0
+  version: 5.0.1
 ---
 
 # Caretake
+
+`<plugin-root>` is `${CLAUDE_PLUGIN_ROOT}`: use that directory wherever this skill or a page it
+reads writes `<plugin-root>`.
 
 - **The goal:** every PR in the repo that is not yours either safe to merge or moving.
 - **When it happens:** "what can I merge", a recurring maintenance digest, or one PR
@@ -19,7 +22,9 @@ metadata:
 
 Two ways in. **Triage** scans the whole repo and delivers the digest (the workflow below).
 **Act on one PR** takes one PR somebody else opened through adopt or modernize (the last
-section). It merges a PR only when the user says so in this chat, under the repo's rules.
+section). It merges a PR only when the user says so in this chat, under the repo's rules,
+and only once the review loop's verdict covers its head, by
+`<plugin-root>/references/review-gate.md`.
 
 ## Prerequisites
 
