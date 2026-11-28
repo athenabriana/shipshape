@@ -770,7 +770,10 @@ function decideBashWords(text: string): Decision | null {
   // `/bin/bash` is bash: the name, not the path, says what runs.
   const first = basename(words[0] ?? "");
   const named = [first, ...words.slice(1)].join(" ");
-  if (SHELLS.test(first) || NESTED.test(named))
+  // gh and git never run their words as a command: a word there (`--search "fix timeout"`)
+  // is an argument. What gh or git themselves may run is judged by their own rules below.
+  const runsWords = first !== "gh" && first !== "git";
+  if (SHELLS.test(first) || (runsWords && NESTED.test(named)))
     return deny("a nested shell or interpreter would run text no check here can read");
   if (INTERPRETERS.test(first) && words.slice(1).some((a) => EVAL_FLAG.test(a)))
     return deny("a nested shell or interpreter would run text no check here can read");
