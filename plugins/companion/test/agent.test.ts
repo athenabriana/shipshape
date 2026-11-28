@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync } from "fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import {
@@ -8,6 +8,7 @@ import {
   failureText,
   preview,
   promptFor,
+  readSessions,
   SILENT,
   type Inbound,
   type Io,
@@ -549,5 +550,39 @@ describe("prompt, preview and answers", () => {
     expect(answerText(SILENT)).toBe("");
     expect(failureText("usage limit reached|1700000000")).toContain("limite");
     expect(failureText("boom")).toContain("boom");
+  });
+});
+
+describe("the sessions tool", () => {
+  test("runs sessions.py from the plugin's folder, with no token, and passes a ref through", () => {
+    const root = mkdtempSync(join(tmpdir(), "companion-sessions-"));
+    mkdirSync(join(root, "scripts"));
+    writeFileSync(
+      join(root, "scripts", "sessions.py"),
+      'import json,os,sys\nprint(json.dumps({"args": sys.argv[1:], "token": "CLAUDE_CODE_OAUTH_TOKEN" in os.environ}))\n',
+    );
+    process.env.CLAUDE_CODE_OAUTH_TOKEN = "sk-ant-oat01-test-sessions-token";
+    try {
+      expect(JSON.parse(readSessions(root).text)).toEqual({ args: [], token: false });
+      expect(JSON.parse(readSessions(root, "ab12cd", 3).text).args).toEqual([
+        "show",
+        "ab12cd",
+        "--turns",
+        "3",
+      ]);
+      expect(readSessions(root, "a b; rm").ok).toBe(false);
+    } finally {
+      delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
+    }
+  });
+
+  test("a failed read says why, never an empty list", () => {
+    const root = mkdtempSync(join(tmpdir(), "companion-sessions-"));
+    mkdirSync(join(root, "scripts"));
+    writeFileSync(
+      join(root, "scripts", "sessions.py"),
+      'import sys\nprint("registry unreadable")\nsys.exit(1)\n',
+    );
+    expect(readSessions(root)).toEqual({ ok: false, text: "registry unreadable" });
   });
 });

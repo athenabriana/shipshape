@@ -32,7 +32,7 @@ import { formatWithOptions } from 'util'
 import { balanceFences, sendFormatted } from './format.ts'
 import { transcribeAttachment } from './transcribe.ts'
 import { adoptLegacyState, legacyStateDir, stateDir } from './state.ts'
-import { childEnv, redact as redactWith, secretsOf } from './redact.ts'
+import { childEnv, MASKED_VARS, redact as redactWith, secretsOf } from './redact.ts'
 import { Companion, type Inbound, type Outbound } from './agent.ts'
 import { ChatSessions } from './chats.ts'
 import { runMergeGate } from './merge.ts'
@@ -94,6 +94,21 @@ if (!TOKEN) {
 // logs through console.error (a fetch error can carry the URL that embeds the
 // token), so console is routed through the wrapper too. Tool failures and
 // permission previews go back through redact() in agent.ts.
+// ss: Claude Code runs the agent's commands without XDG_RUNTIME_DIR, so a gh that keeps its
+// token in the system keyring is logged out there. The service reads that token once, here,
+// where the keyring answers, and the agent's Claude Code process gets it as GH_TOKEN
+// (agent.ts keeps the GitHub tokens for it; redact.ts masks them everywhere).
+if (!process.env.GH_TOKEN && !process.env.GITHUB_TOKEN) {
+  try {
+    const t = execFileSync('gh', ['auth', 'token'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      env: childEnv(process.env, MASKED_VARS) as NodeJS.ProcessEnv,
+      timeout: 15_000,
+    }).trim()
+    if (/^[\w-]{20,}$/.test(t)) process.env.GH_TOKEN = t
+  } catch {}
+}
 const SECRETS = secretsOf()
 function redact(text: string): string {
   return redactWith(text, SECRETS)
@@ -723,6 +738,32 @@ const PATHS: Paths = {
 const PERSONA = readFileSync(join(import.meta.dir, 'persona.md'), 'utf8')
   .replaceAll('<plugin-root>', import.meta.dir)
   .replaceAll('<memory-dir>', join(DATA_DIR, 'memory'))
+
+// ss: the agent's two sources, checked once at start the way the agent will use them, so a
+// broken one is in the log before she asks: gh as the agent's shell runs it (no keyring
+// variables), and the sessions read the service itself runs for the agent.
+{
+  const agentShell = childEnv(process.env, MASKED_VARS)
+  for (const k of ['XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS', 'SSH_AUTH_SOCK']) delete agentShell[k]
+  try {
+    const login = execFileSync('gh', ['api', 'user', '--jq', '.login'], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: agentShell as NodeJS.ProcessEnv, timeout: 20_000,
+    }).trim()
+    process.stderr.write(`companion: gh: the agent reads GitHub as ${login}\n`)
+  } catch (err) {
+    const why = String((err as { stderr?: string }).stderr || err).split('\n')[0]
+    process.stderr.write(`companion: gh: the agent cannot read GitHub (${why}); run \`gh auth login\` and restart\n`)
+  }
+  try {
+    const out = execFileSync('python3', [join(import.meta.dir, 'scripts', 'sessions.py')], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: childEnv() as NodeJS.ProcessEnv, timeout: 30_000,
+    })
+    const n = (JSON.parse(out) as { sessions?: unknown[] }).sessions?.length ?? 0
+    process.stderr.write(`companion: sessions: ${n} live Claude Code session(s) readable\n`)
+  } catch (err) {
+    process.stderr.write(`companion: sessions: sessions.py failed (${String(err).split('\n')[0]})\n`)
+  }
+}
 
 // ss: which login the agent uses, never its value.
 process.stderr.write(

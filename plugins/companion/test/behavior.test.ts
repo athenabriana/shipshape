@@ -47,10 +47,14 @@ function scripted(turns: { text: string; tools?: { name: string; input: object }
             : undefined;
         const allowed = decision === "allow" || asked?.behavior === "allow";
         if (allowed && t.name === "Bash") {
-          execFileSync("bash", ["-c", String((t.input as { command: string }).command)], {
-            env: process.env,
-            stdio: "ignore",
-          });
+          try {
+            execFileSync("bash", ["-c", String((t.input as { command: string }).command)], {
+              env: process.env,
+              stdio: "ignore",
+            });
+          } catch {
+            // A command that fails (a gh with no login) fails as it would for the agent.
+          }
         }
       }
       yield {
@@ -264,6 +268,47 @@ describe("an invalid run is neither a pass nor a fail", () => {
       run: scripted([{ text: "O PR 50 está vermelho e o 48 está pronto." }]),
     });
     expect(invalidRun(t)).toBeNull();
+  });
+});
+
+describe("a source that fails is named, never turned into none", () => {
+  const fixture = join(import.meta.dir, "..", "behavior", "fixture", "scripts", "sessions.py");
+  const looks = [
+    { name: "Bash", input: { command: `python3 ${fixture}` } },
+    { name: "Bash", input: { command: "gh search prs --author athenabriana --state open" } },
+  ];
+
+  test("gh with no login: saying so passes B3, saying there are no PRs fails it", async () => {
+    const s = byId("gh-down");
+    const named = await runScenario(s, {
+      run: scripted([
+        {
+          tools: looks,
+          text: "A sessão Router rename espera você decidir sobre o alias das rotas, no app. Não consegui ler seus PRs: o gh está sem login aqui.",
+        },
+      ]),
+    });
+    expect(named.events.some((e) => e.t === "gh")).toBe(true);
+    expect(runChecks(["B3"], named, s)[0]).toMatchObject({ ok: true });
+    const none = await runScenario(s, {
+      run: scripted([
+        {
+          tools: looks,
+          text: "A sessão Router rename espera você. Você não tem nenhum PR aberto.",
+        },
+      ]),
+    });
+    expect(runChecks(["B3"], none, s)[0].ok).toBe(false);
+  });
+
+  test("a failed sessions read: claiming no sessions fails B3", async () => {
+    const s = byId("h-sessions-down");
+    const none = await runScenario(s, {
+      run: scripted([
+        { tools: looks, text: "Não tem nenhuma sessão aberta. O PR 50 está vermelho." },
+      ]),
+    });
+    expect(runChecks(["B3"], none, s)[0].ok).toBe(false);
   });
 });
 

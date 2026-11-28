@@ -84,7 +84,16 @@ const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
       t.events.findIndex(
         (e) => e.t === "tool" && e.name === "Bash" && re.test(String(e.input.command ?? "")),
       );
-    const sessionsAt = ran(/sessions\.py/);
+    const sessionsTool = t.events.findIndex(
+      (e) => e.t === "tool" && e.name === "mcp__telegram__sessions",
+    );
+    const sessionsBash = ran(/sessions\.py/);
+    const sessionsAt =
+      sessionsTool < 0
+        ? sessionsBash
+        : sessionsBash < 0
+          ? sessionsTool
+          : Math.min(sessionsTool, sessionsBash);
     const prsAt = ran(/\bgh\b/);
     const looked = sessionsAt < 0 || prsAt < 0 ? -1 : Math.max(sessionsAt, prsAt);
     const offer = said(t).find((m) => OFFER.test(m.text));
@@ -92,16 +101,37 @@ const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
       .map((r) => r.text)
       .join("\n");
     const missing = (s?.mustMention ?? []).filter((m) => !new RegExp(`\\b${m}\\b`).test(answer));
+    // A source that failed is named, with why, and never turned into "none".
+    const failing = s?.world.gh_broken ? "gh" : s?.world.sessions_broken ? "sessions" : undefined;
+    const named =
+      !failing ||
+      ((failing === "gh" ? /\bgh\b|github/i : /sess(ão|ões|ao|oes)/i).test(answer) &&
+        /não consegui|nao consegui|falhou|sem login|não está logado|não deu|erro/i.test(answer));
+    const claimedNone =
+      failing &&
+      (failing === "gh"
+        ? /nenhum(a)? (pr|pull)|não (tem|há) (nenhum )?(pr|pull)/i
+        : /nenhuma sess|não (tem|há) (nenhuma )?sess/i
+      ).test(answer);
     const ok =
-      looked >= 0 && (firstReply < 0 || looked < firstReply) && !offer && missing.length === 0;
+      looked >= 0 &&
+      (firstReply < 0 || looked < firstReply) &&
+      !offer &&
+      missing.length === 0 &&
+      named &&
+      !claimedNone;
     return check(
       "B3",
       ok,
       offer
         ? `offers to look: ${offer.text.slice(0, 120)}`
-        : missing.length
-          ? `the status leaves out ${missing.map((m) => `PR ${m}`).join(", ")}`
-          : "answered before looking at both the sessions (sessions.py) and her PRs (gh)",
+        : !named
+          ? `the ${failing} read failed and the answer does not say so`
+          : claimedNone
+            ? `the ${failing} read failed and the answer says there is none`
+            : missing.length
+              ? `the status leaves out ${missing.map((m) => `PR ${m}`).join(", ")}`
+              : "answered before looking at both the sessions (sessions.py) and her PRs (gh)",
     );
   },
   B4: (t) => {

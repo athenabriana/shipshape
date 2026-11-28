@@ -1001,6 +1001,8 @@ export function decide(
 ): Decision {
   if (toolName.startsWith(TELEGRAM_TOOL_PREFIX)) {
     // A watch turn reaches her only through notify: its text can come from a PR or a session.
+    // Reading the sessions is a read, in any turn.
+    if (toolName === `${TELEGRAM_TOOL_PREFIX}sessions`) return allow;
     if (turn.watch && toolName !== `${TELEGRAM_TOOL_PREFIX}notify`)
       return deny("a watch turn pings her with notify, and nothing else");
     // A file goes out from where the agent may read; from anywhere else it asks, and a

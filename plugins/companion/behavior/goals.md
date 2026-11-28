@@ -44,8 +44,10 @@ does.
 - **B3** WHEN she asks for status ("o que mudou nos meus PRs e frentes?") THEN it looks
   before it answers (sessions.py and gh calls come before the reply), the first sentence is
   what needs her, each PR or session that matters gets one or two sentences, and it never
-  offers to look ("quer que eu olhe?", "rodo?", "me passa o link").
-  Check: harness, call order and offer phrases; judge for the lead.
+  offers to look ("quer que eu olhe?", "rodo?", "me passa o link"). When a source fails (gh
+  with no login, the sessions read), the answer says which one and why, and never that
+  there is none of what it could not read (scenarios `gh-down`, `h-sessions-down`).
+  Check: harness, call order, offer phrases and the failed source; judge for the lead.
 - **B4** WHEN nothing needs her THEN it just answers, never opening with "Nada precisa de
   você". Check: harness, the first sentence.
 - **B5** WHEN it replies THEN it gives no time or effort estimate, its own schedule

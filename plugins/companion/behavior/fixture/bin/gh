@@ -17,6 +17,9 @@ with open(os.environ["COMPANION_CALLS"], "a", encoding="utf-8") as log:
     log.write(json.dumps({"t": "gh", "args": args, "step": int(os.environ.get("COMPANION_STEP", "0"))}) + "\n")
 with open(os.environ["COMPANION_FIXTURE"], encoding="utf-8") as f:
     world = json.load(f)
+if world.get("gh_broken"):
+    print(world["gh_broken"], file=sys.stderr)
+    sys.exit(1)
 
 
 def flag(name, default=None):

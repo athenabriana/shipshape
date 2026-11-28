@@ -40,6 +40,7 @@ import {
   type Options,
   type SDKMessage,
 } from "@anthropic-ai/claude-agent-sdk";
+import { spawnSync } from "child_process";
 import { statSync } from "fs";
 import { homedir } from "os";
 import { join } from "path";
@@ -188,6 +189,35 @@ export function failureText(error: string): string {
   if (/usage limit|rate limit|limit reached|\b429\b|overloaded|\b529\b/i.test(error))
     return "O Claude está no limite agora (uso do plano ou sobrecarga). Tenta de novo daqui a pouco.";
   return `Não consegui terminar essa: ${redact(error).slice(0, 300)}`;
+}
+
+/**
+ * `scripts/sessions.py`, run by the service for the agent's `sessions` tool. Not in the
+ * agent's shell: Claude Code runs the agent's commands in a process namespace of their own,
+ * where no session's process is visible, so the script there finds every session gone.
+ */
+export function readSessions(
+  pluginRoot: string,
+  ref?: string,
+  turns?: number,
+): { ok: boolean; text: string } {
+  if (ref !== undefined && !/^[\w.-]{1,64}$/.test(ref))
+    return { ok: false, text: "a ref is a session's ref, as the list gives it" };
+  const args = ref ? ["show", ref, "--turns", String(turns ?? 8)] : [];
+  const r = spawnSync("python3", [join(pluginRoot, "scripts", "sessions.py"), ...args], {
+    env: childEnv() as NodeJS.ProcessEnv,
+    encoding: "utf8",
+    timeout: 30_000,
+    maxBuffer: 2_000_000,
+  });
+  if (r.error || r.status !== 0)
+    return {
+      ok: false,
+      text: redact(
+        (r.stdout || r.stderr || String(r.error ?? `exit ${r.status}`)).trim().slice(0, 500),
+      ),
+    };
+  return { ok: true, text: redact(r.stdout) };
 }
 
 /** A positive integer message id, or undefined. */
@@ -355,6 +385,18 @@ export class Companion {
       name: "telegram",
       version: "1.0.0",
       tools: [
+        tool(
+          "sessions",
+          "Read her live Claude Code sessions: with no ref, every session (name, ref, status, what it is doing or waiting on); with a ref, that session's last turns. Read only. Use it for every status question, before you answer.",
+          {
+            ref: z.string().optional(),
+            turns: z.number().int().min(1).max(20).optional(),
+          },
+          async (a) => {
+            const r = readSessions(this.cfg.paths.pluginRoot, a.ref, a.turns);
+            return r.ok ? ok(r.text) : fail("sessions", new Error(r.text));
+          },
+        ),
         tool(
           "reply",
           "Send a message to Athena now, in this chat: an interim note, a picture (svgs: SVG markup rendered to PNG) or a file she asked for (files: absolute paths). Text is Markdown. Your final answer is sent for you, so never repeat it here.",

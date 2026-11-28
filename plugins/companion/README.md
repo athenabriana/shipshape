@@ -129,7 +129,11 @@ until you start the service.
    ```
 
    It installs the dependencies and runs in the foreground; the log says
-   `companion: polling as @YOURBOT`. `Ctrl-C` stops it. (`bun run companion` in the plugin's
+   `companion: polling as @YOURBOT`, and two start-up checks say whether the agent can read
+   GitHub (`companion: gh: the agent reads GitHub as YOU`) and your sessions
+   (`companion: sessions: N live Claude Code session(s) readable`). A `gh` that keeps its
+   token in the system keyring is read once at start and handed to the agent as `GH_TOKEN`,
+   since Claude Code runs the agent's commands without the keyring's variables. `Ctrl-C` stops it. (`bun run companion` in the plugin's
    folder does the same, once `bun install` ran there.)
 
 6. **Pair**, the first time. Message the bot; it replies with a six-character code. In any

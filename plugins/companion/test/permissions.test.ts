@@ -461,6 +461,13 @@ describe("session messages", () => {
 });
 
 describe("other tools", () => {
+  test("reading the sessions runs in any turn, a watch turn included", () => {
+    expect(kind(decide("mcp__telegram__sessions", {}, P))).toBe("allow");
+    expect(
+      kind(decide("mcp__telegram__sessions", { ref: "ab12cd" }, P, { typed: false, watch: true })),
+    ).toBe("allow");
+  });
+
   test("its own Telegram tools and session messaging run; dialogs and sub-agents are off", () => {
     expect(kind(decide("mcp__telegram__reply", {}, P))).toBe("allow");
     expect(kind(decide("SendMessage", { to: "x", message: "y" }, P, { typed: true }))).toBe(
