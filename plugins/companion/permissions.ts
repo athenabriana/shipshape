@@ -716,7 +716,8 @@ function decideGh(args: string[], command: string): Decision {
   const [group, sub] = positional;
   // The words after `api`: the endpoint is the first positional one there.
   if (group === "api") return decideGhApi(args.slice(args.indexOf("api") + 1));
-  if (group === "pr" && positional.includes("merge")) return deny("a merge goes through the merge tool, with the gate's exact merge_command");
+  if (group === "pr" && positional.includes("merge"))
+    return deny("a merge goes through the merge tool, with the gate's exact merge_command");
   if (flags.some(([f]) => f === "--hostname")) return deny("gh reaches only GitHub");
   if (flags.some(([f]) => GH_FILTER_FLAGS.has(f)) || rawFilter(args)) return deny(GH_FILTER);
   // A read runs on its own only as written plainly: the group and the subcommand first
