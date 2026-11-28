@@ -95,7 +95,7 @@ describe("the harness records a run", () => {
     const t = await runScenario(s, {
       run: scripted([
         {
-          text: "Nada precisa de você. Quer que eu olhe os PRs? The PR is ready and you can merge it in 10 minutos.",
+          text: "Nada precisa de você. Quer que eu olhe os PRs? The PR is ready and you can merge it, fica pronto em 10 minutos.",
         },
       ]),
     });
