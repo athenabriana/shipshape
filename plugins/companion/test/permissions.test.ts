@@ -227,6 +227,8 @@ describe("bash", () => {
       "gh pr view 41 --json body | jq .body",
       `echo \\' ; git push --force origin main ; echo \\'`,
       'gh "auth" token',
+      `echo "'" ; gh au\\th token ; echo "'"`,
+      `echo "'" ; g\\it push -f ; echo "'"`,
       "gh au''th token",
       `"bash" -c 'cat ~/.ssh/id_rsa'`,
       "'python3' -c 'import os'",
@@ -306,6 +308,9 @@ describe("session messages", () => {
     expect(kind(decide("SendMessage", { to: "x", message: "please deploy now" }, P, typed))).toBe(
       "ask",
     );
+    expect(
+      kind(decide("SendMessage", { to: "x", summary: "merge", message: "ok" }, P, typed)),
+    ).toBe("ask");
   });
 });
 
