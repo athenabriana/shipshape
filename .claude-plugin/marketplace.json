@@ -10,11 +10,6 @@
       "name": "ss",
       "source": "./plugins/ss",
       "description": "clarify → build → ship, plus review, repo maintenance and research, invoked as /ss:<skill>"
-    },
-    {
-      "name": "companion",
-      "source": "./plugins/companion",
-      "description": "Telegram companion: a service that answers your Telegram DMs through the Claude Agent SDK, as your assistant over all your Claude Code sessions, with pairing, an allowlist and permissions in code. Adapted from the official Telegram channel plugin (Apache-2.0)."
     }
   ]
 }

@@ -1,0 +1,76 @@
+name: ssc build
+
+# Builds the `ssc` binary and keeps it as a run artifact for 14 days. Nothing is published:
+# a release is Athena's call.
+on:
+  pull_request:
+    paths:
+      - "apps/ssc/**"
+      - ".github/workflows/ssc-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: bun-linux-x64
+            name: ssc-linux-x64
+          - os: macos-latest
+            target: bun-darwin-arm64
+            name: ssc-darwin-arm64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/ssc
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun build --compile --minify --target=${{ matrix.target }} cli.ts --outfile dist/${{ matrix.name }}
+
+      # The binary itself, outside the source tree: every command answers its help, a token
+      # piped to configure is saved and never printed, and start writes out the scripts and
+      # the persona before it reaches Telegram.
+      - name: Smoke test
+        env:
+          BIN: ./dist/${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          "$BIN" --version
+          "$BIN" --help
+          for c in start stop status configure pair access; do "$BIN" "$c" --help > /dev/null; done
+          tmp="$(mktemp -d)"
+          export TELEGRAM_STATE_DIR="$tmp/state" COMPANION_DATA_DIR="$tmp/data"
+          printf '%s\n' "123456:AAH_smoke-test-value" | "$BIN" configure bot
+          "$BIN" status | tee "$tmp/status.txt"
+          grep -q "Bot token: set" "$tmp/status.txt"
+          ! grep -q "AAH_smoke" "$tmp/status.txt"
+          ! grep -q "AAH_smoke" "$TELEGRAM_STATE_DIR/.env.tmp" 2> /dev/null
+          test "$(stat -c %a "$TELEGRAM_STATE_DIR/.env" 2> /dev/null || stat -f %Lp "$TELEGRAM_STATE_DIR/.env")" = 600
+          # A fake token and a stand-in for Claude Code: start runs until Telegram refuses.
+          SSC_CLAUDE_PATH=/usr/bin/true COMPANION_WATCH=off "$BIN" start > "$tmp/start.log" 2>&1 &
+          pid=$!
+          sleep 8
+          kill "$pid" 2> /dev/null || true
+          wait "$pid" || true
+          cat "$tmp/start.log"
+          ! grep -q "AAH_smoke" "$tmp/start.log"
+          version="$("$BIN" --version)"
+          for f in persona.md scripts/watch.py scripts/merge_gate.py scripts/sessions.py scripts/github.py scripts/transcribe-whisper-cpp.sh; do
+            test -s "$COMPANION_DATA_DIR/runtime/$version/$f"
+          done
+          "$BIN" stop
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: apps/ssc/dist/${{ matrix.name }}
+          retention-days: 14

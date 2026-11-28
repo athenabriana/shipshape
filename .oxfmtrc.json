@@ -1,8 +1,8 @@
 {
   "ignorePatterns": [
-    "plugins/companion/server.ts",
-    "plugins/companion/bun.lock",
-    "plugins/companion/ACCESS.md",
-    "plugins/companion/package.json"
+    "apps/ssc/server.ts",
+    "apps/ssc/bun.lock",
+    "apps/ssc/ACCESS.md",
+    "apps/ssc/package.json"
   ]
 }
