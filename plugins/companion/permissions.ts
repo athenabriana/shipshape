@@ -740,11 +740,13 @@ export function decideBash(raw: string, paths: Paths): Decision {
     // A quoted search term of one plain gh or git read (`gh search prs "deploy pipeline"`,
     // `git log --grep "push"`) is a word to look for, not a deploy or a push.
     const words = shellWords(command);
+    // In `gh search`, a quoted "auth bug" is a search phrase too; `gh "auth"` itself is still
+    // refused by its words.
     const searchTerm =
       again?.kind === "deny" &&
-      /^(deploys|pushing)/.test(again.reason) &&
       words !== null &&
-      (words[0] === "gh" || words[0] === "git");
+      (((words[0] === "gh" || words[0] === "git") && /^(deploys|pushing)/.test(again.reason)) ||
+        (words[0] === "gh" && words[1] === "search" && /^gh's credentials/.test(again.reason)));
     if (again && again.kind === "deny" && !searchTerm) return again;
   }
   return decideBashText(command, paths) ?? decideBashShape(command, paths);

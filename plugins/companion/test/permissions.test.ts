@@ -171,6 +171,7 @@ describe("bash", () => {
       "gh run view 123 --log-failed",
       "gh search prs --author @me --state open",
       `gh search prs "deploy pipeline" --author @me`,
+      `gh search issues "auth bug" --repo athenabriana/shipshape`,
       `gh pr view 1 --json title --jq '.title'`,
       "gh api repos/athenabriana/shipshape/pulls/41",
       "gh api -X GET repos/a/b/pulls",
