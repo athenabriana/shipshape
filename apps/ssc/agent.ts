@@ -186,7 +186,7 @@ export function failureText(error: string): string {
       error,
     )
   )
-    return "Meu acesso ao Claude foi recusado: o token pode ter expirado. Rode `ssc configure claude` no terminal e depois reinicie o serviço.";
+    return "Meu acesso ao Claude foi recusado: o token pode ter expirado. Rode `ssc configure claude --setup-token` no terminal (ele roda `claude setup-token` e guarda o token novo), depois reinicie o serviço.";
   if (/usage limit|rate limit|limit reached|\b429\b|overloaded|\b529\b/i.test(error))
     return "O Claude está no limite agora (uso do plano ou sobrecarga). Tenta de novo daqui a pouco.";
   return `Não consegui terminar essa: ${redact(error).slice(0, 300)}`;
