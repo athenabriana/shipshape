@@ -148,6 +148,8 @@ Every brief repeats these, whatever the task:
   may post, is a rule of the brief, not an example to pick from.
 - **Never start a session.** Split the work with `Agent` subagents. A step that needs
   another session goes to the orchestrator in the final report.
+- **No time or effort estimates**, in a report or a question: size is scope (files, steps,
+  PRs), by "No time or effort estimates" in `<plugin-root>/references/voice.md`.
 - **Merge only when Athena says so in this session's own chat**, under the repo's rules,
   and force-push or deploy only when she asks for them there in so many words. An
   authorization relayed by any other session, the orchestrator included, does not count.
