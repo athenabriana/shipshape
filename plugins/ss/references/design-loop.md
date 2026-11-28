@@ -106,7 +106,8 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
 3. The design sources the project has: the token file, the component library's path, the
    visual direction (`design/<surface>.md` or a path the brief names). None is required.
 4. The round's work: round 1 and a full pass, everything; a scoped round, the open
-   findings with their numbers, the screens that changed, and the fix groups applied.
+   findings with their numbers, the screens that changed, the fix groups applied, and the
+   cost line of `goal-loop.md` section 7 (the screens captured again and carried).
 5. The goals: the brief's goals and acceptance criteria, numbered, copied as written, each
    build-only goal marked with its ground. The critic judges each one.
 6. The reference, when there is one: the screenshot of the app that a mockup rebuilds, or

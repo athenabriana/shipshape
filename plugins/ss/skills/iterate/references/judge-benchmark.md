@@ -38,9 +38,19 @@ A size or a count that does not vary (bundle bytes, query count) needs one run.
 ## 4. Guard the rest
 
 A number reached by breaking behavior is not reached. Every benchmark goal sits beside the
-target's own tests (run each round) or a parity goal, so the judge can see that the faster
+target's own tests or a parity goal (rerun in a scoped round whenever the change touches
+the code they cover, which a performance fix usually does), so the judge can see that the faster
 code still does the same work. A cache that serves the benchmark's fixed input and nothing
 else is a finding at level `bloqueante`.
+
+## A scoped round
+
+After round 1, rerun only the benchmarks whose bars are not yet met, plus those whose
+workload runs through what the round changed, with the same warmups and repeats. Every
+other bar carries its last statistic and spread, with the round and head it was measured
+on (`<plugin-root>/references/goal-loop.md` section 7). A size or a count that a change
+can move (bundle bytes after any source edit) is rerun, and so is every carried result
+when the environment changed (a new machine, a dependency bump), named in the round's line. The full pass reruns every benchmark.
 
 ## The goals it checks
 

@@ -35,6 +35,15 @@ each score rests on. A goal is the bar over its criteria and samples: "every cri
 passes on every sample, both sets". A rubric score that rose because a criterion was
 softened is not a rise: the rubric is fixed once approved, by `references/judges.md`.
 
+## A scoped round
+
+After round 1, grade again only the samples where a criterion is not yet met, plus the
+samples the round's change could move: for a prompt or a generator, a change to the shared
+prompt moves every sample; for a document, the sections it edited. Each output runs the
+approved count. Every other sample carries its last scores, with the round and head they
+came from (`<plugin-root>/references/goal-loop.md` section 7). The full pass grades every
+sample, both sets.
+
 ## The goals it checks
 
 - `WHEN the summarizer runs 3 times on each of the 20 sample threads THEN every output passes criteria R1 to R5`.
