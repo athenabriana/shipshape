@@ -1,6 +1,6 @@
 ---
 name: clarify
-description: Clarifies the goals and settles open decisions before work starts, the first step of the goal loop. Maps the problem and the code, asks what it needs in one decision sheet with a recommended default on each question, and proposes numbered WHEN/THEN goals, each with its check, plus what is out of scope, approved once. For big work (several PRs, repos or fronts, other readers, revisited across sessions) it writes a private Claude Docs doc first; it is the only ss skill that creates a planning doc, the front doc included. Hands the goals to the caller's loop, or offers to build or stop. Use when the user says "clarify", "esclarece", "scope this", "define os objetivos", "let's plan", "write a planning doc", "write a spec", "escreve um doc de planejamento", "help me decide", "ask me what you need first", "me ajuda a decidir", "what should we build", "what are the edge cases", or starts a non trivial feature. Don't use it for small mechanical changes (just do those) or to find bugs (use /ss:review).
+description: Clarifies the goals and settles open decisions before work starts, the first step of the goal loop. Maps the problem and the code, asks what it needs in one decision sheet with a recommended default on each question, and proposes numbered WHEN/THEN goals, each with its check, plus what is out of scope, approved once. For big work (several PRs, repos or fronts, other readers, revisited across sessions) it writes a private Claude Docs doc first; it is the only ss skill that creates a planning doc, the front doc included. Hands the goals to the caller's loop, or offers to build or stop. Use when the user says "clarify", "esclarece", "scope this", "define os objetivos", "let's plan", "write a planning doc", "write a spec", "escreve um doc de planejamento", "help me decide", "ask me what you need", "ask me what matters", "me ajuda a decidir", "what should we build", or starts a non trivial feature. Don't use it for small mechanical changes (just do those) or to find bugs (use /ss:review).
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
@@ -69,7 +69,10 @@ sharing, and write no secret, token or credential into it.
 ## The steps
 
 Every question goes through the question tool or one decision sheet, by
-`<plugin-root>/references/decision-sheet.md`, after the goals doc when the work is big. In
+`<plugin-root>/references/decision-sheet.md`, after the goals doc when the work is big.
+Each question offers two to four options, the recommended pick first, so the person can
+answer by picking. The question that matters most carries a pick too: say how sure you are
+rather than leave it open to avoid steering. In
 a front, every one of them (the gate included) goes through
 `<plugin-root>/references/front-contract.md` instead of a local dialog, and a brief that
 already states what follows answers the gate.
