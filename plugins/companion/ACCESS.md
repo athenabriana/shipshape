@@ -61,9 +61,11 @@ With the default `requireMention: true`, the bot responds only when @mentioned o
 /companion:access group rm -1001654782309
 ```
 
-**Privacy mode.** Telegram bots default to a server-side privacy mode that filters group messages before they reach your code: only @mentions and replies are delivered. This matches the default `requireMention: true`, so it's normally invisible. Using `--no-mention` requires disabling privacy mode as well: message [@BotFather](https://t.me/BotFather), send `/setprivacy`, pick your bot, choose **Disable**. Without that step, Telegram never delivers the messages regardless of local config.
+**Privacy mode** (inert for the companion service, which never answers a group). Telegram bots default to a server-side privacy mode that filters group messages before they reach your code: only @mentions and replies are delivered. This matches the default `requireMention: true`, so it's normally invisible. Using `--no-mention` requires disabling privacy mode as well: message [@BotFather](https://t.me/BotFather), send `/setprivacy`, pick your bot, choose **Disable**. Without that step, Telegram never delivers the messages regardless of local config.
 
 ## Mention detection
+
+Inert for the companion service, which never answers a group; kept for the file's format.
 
 In groups with `requireMention: true`, any of the following triggers the bot:
 

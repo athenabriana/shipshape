@@ -101,6 +101,21 @@ describe("reads", () => {
     expect(kind(decide("Read", { file_path: join(link, "backup") }, P))).toBe("deny");
   });
 
+  test("credential files by name, and a secrets folder, are denied in her repositories", () => {
+    for (const f of [
+      ".pgpass",
+      ".htpasswd",
+      ".vault-token",
+      "kubeconfig",
+      "AuthKey_ABC.p8",
+      "k.ppk",
+      "v.kdbx",
+      "secrets/prod.txt",
+    ])
+      expect([f, kind(decide("Read", { file_path: join(repo, f) }, P))]).toEqual([f, "deny"]);
+    expect(kind(decide("Grep", { pattern: "x", path: repo, glob: "*.p8" }, P))).toBe("deny");
+  });
+
   test("anything else outside her repositories asks", () => {
     expect(kind(decide("Read", { file_path: "/etc/hosts" }, P))).toBe("ask");
     expect(kind(decide("Read", { file_path: join(P.home, "Documents", "x.txt") }, P))).toBe("ask");
@@ -130,6 +145,12 @@ describe("writes", () => {
     expect(kind(decide("Write", { file_path: "memory/../../../../.bashrc" }, P))).toBe("deny");
     expect(kind(decide("Edit", { file_path: join(P.dataDir, "watch.json") }, P))).toBe("deny");
     expect(kind(decide("Write", {}, P))).toBe("deny");
+  });
+
+  test("a link in memory is never written through, even one whose target is missing", () => {
+    const link = join(P.dataDir, "memory", "dangle.md");
+    symlinkSync(join(P.home, ".ssh", "missing_key"), link);
+    expect(kind(decide("Write", { file_path: link }, P, { typed: true }))).toBe("deny");
   });
 });
 
@@ -172,6 +193,22 @@ describe("bash", () => {
       "gh search prs --author @me --state open",
       `gh search prs "deploy pipeline" --author @me`,
       `gh search issues "auth bug" --repo athenabriana/shipshape`,
+      // A quoted phrase in a plain read is a word to look for.
+      `gh pr list --repo o/r --search "merge conflict"`,
+      `gh pr list --repo o/r --search "fix timeout"`,
+      `gh search issues "watch mode" --repo o/r`,
+      `git -C ${repo} log --grep "env var"`,
+      // A path, label or workflow named deploy, or a folder named like a cloud one, is a read.
+      `git -C ${repo} log -- deploy/x.yml`,
+      `git -C ${repo} log -- .azure-pipelines/build.yml`,
+      "gh run list -w deploy.yml",
+      "gh issue list --repo o/r --label deploy",
+      // Listings: branches with a pattern or a sort, tags, stashes, worktrees.
+      `git -C ${repo} branch --list feat --sort=-committerdate`,
+      `git -C ${repo} tag -l`,
+      `git -C ${repo} tag`,
+      `git -C ${repo} stash list`,
+      `git -C ${repo} worktree list`,
       "gh api repos/athenabriana/shipshape/pulls/41",
       "gh api -X GET repos/a/b/pulls",
       `gh api graphql -f query='query { viewer { login } }'`,
@@ -224,6 +261,12 @@ describe("bash", () => {
       "git commit -m x",
       "git reset --hard",
       "git branch deadbeef",
+      `git -C ${repo} tag v1`,
+      `git -C ${repo} tag -l -d v1`,
+      `git -C ${repo} stash pop`,
+      `git -C ${repo} worktree add x`,
+      `cat ~/.aws/credentials`,
+      `gh pr list --search "x" --repo o/r && ./deploy.sh`,
       "git remote add evil https://x",
       "git -c core.pager=evil log",
       "git -C ~ diff --no-index .aws/credentials /dev/null",
@@ -316,6 +359,8 @@ describe("bash", () => {
       "gh pr view 1 --repo evil.example/o/r",
       "gh pr view https://evil.example/o/r/pull/1",
       "gh pr checks 5 --required --web",
+      // A git command neither listed as a read nor known to write asks.
+      `git -C ${repo} grep password`,
     ])
       expect([c, bash(c)]).toEqual([c, "ask"]);
   });

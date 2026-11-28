@@ -32,7 +32,7 @@
  * - Everything else asks.
  */
 
-import { existsSync, realpathSync } from "fs";
+import { existsSync, lstatSync, realpathSync } from "fs";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "path";
 
 export type Paths = {
@@ -205,9 +205,17 @@ const SECRET_GLOBS = [
   "*.tfstate",
   "*.tfstate.*",
   "service-account*.json",
+  ".pgpass",
+  ".htpasswd",
+  ".vault-token",
+  "kubeconfig",
+  "*.p8",
+  "*.ppk",
+  "*.kdbx",
+  "secrets/**",
 ];
 const SECRET_NAME =
-  /^(\.env(\..*)?|.*\.env|.*\.tfvars(\.json)?|\.envrc|\.netrc|\.npmrc|\.pypirc|\.git-credentials|.*\.(pem|key|p12|pfx|keystore|jks)|id_(rsa|dsa|ecdsa|ed25519).*|credentials(\.json)?|.*secrets?\.(json|ya?ml|toml)|\.dev\.vars|.*\.tfstate(\..*)?|service-account.*\.json)$/i;
+  /^(\.env(\..*)?|.*\.env|.*\.tfvars(\.json)?|\.envrc|\.netrc|\.npmrc|\.pypirc|\.git-credentials|.*\.(pem|key|p12|pfx|keystore|jks)|id_(rsa|dsa|ecdsa|ed25519).*|credentials(\.json)?|.*secrets?\.(json|ya?ml|toml)|\.dev\.vars|.*\.tfstate(\..*)?|service-account.*\.json|\.pgpass|\.htpasswd|\.vault-token|kubeconfig|.*\.(p8|ppk|kdbx))$/i;
 
 /** True when a resolved path holds, or may hold, a credential. */
 export function isSecretPath(abs: string, paths: Paths): boolean {
@@ -225,6 +233,8 @@ export function isSecretPath(abs: string, paths: Paths): boolean {
   // Lowercase: on a case-insensitive filesystem (macOS) `.GIT/CONFIG` is the same file.
   // A remote URL can carry a token: the repository's config, a submodule's, a worktree's.
   if (/[\\/]\.git[\\/](.+[\\/])?config(\.worktree)?$/.test(lower)) return true;
+  // A `secrets/` folder holds credentials whatever its files are called.
+  if (/[\\/]secrets[\\/]/.test(lower)) return true;
   return SECRET_NAME.test(basename(abs));
 }
 
@@ -236,7 +246,7 @@ function readable(abs: string, paths: Paths): boolean {
 
 /** A glob or search filter that names a secret file. */
 function namesSecret(glob: string): boolean {
-  return /\.env|\.envrc|tfvars|keystore|\.jks|\.netrc|\.npmrc|\.pypirc|\.dev\.vars|tfstate|service-account|credential|secrets?\.|\.pem|\.key|\.p12|\.pfx|id_(rsa|dsa|ecdsa|ed25519)|\.git\/config/i.test(
+  return /\.env|\.envrc|tfvars|keystore|\.jks|\.netrc|\.npmrc|\.pypirc|\.dev\.vars|tfstate|service-account|credential|secrets?\.|\.pem|\.key|\.p12|\.pfx|\.p8|\.ppk|\.kdbx|\.pgpass|\.htpasswd|\.vault-token|kubeconfig|secrets\/|id_(rsa|dsa|ecdsa|ed25519)|\.git\/config/i.test(
     glob,
   );
 }
@@ -370,11 +380,16 @@ export function mentionsSecret(command: string, paths: Paths): boolean {
     "/proc/",
     ".claude/sessions",
     // A bare `.ssh` too: `git -C ~ show HEAD:.ssh/id_rsa` names no `/.ssh`.
-    ...SECRET_HOME_DIRS.flatMap((d) => [`/${d}`, `~/${d}`, ...(d.includes("/") ? [] : [d])]),
+    ...SECRET_HOME_DIRS.flatMap((d) => [`/${d}/`, `~/${d}`]),
   ];
   const inbox = join(paths.stateDir, "inbox");
   const withoutInbox = command.split(inbox).join("");
-  return named.some((n) => withoutInbox.includes(n));
+  if (named.some((n) => withoutInbox.includes(n))) return true;
+  // A home folder named alone, as a whole path segment: `.ssh`, `HEAD:.ssh/id_rsa`, `~/.aws`,
+  // but not `.azure-pipelines/` or `main.azure.tf`.
+  return SECRET_HOME_DIRS.some((d) =>
+    new RegExp(`(^|[\\s'"=:/])${d.replace(/[.]/g, "\\.")}(?=$|[\\s'"/;|&)*])`).test(withoutInbox),
+  );
 }
 
 /** A shell or interpreter run on text: whatever it runs escapes every check here. */
@@ -420,6 +435,56 @@ const GIT_READS = new Set([
 ]);
 const GIT_BAD_ARGS =
   /^(-c|--config-env|--output|-o|-O|--exec-path|--upload-pack|--receive-pack|--ext-diff|--no-index|--contents|--git-dir|--work-tree|--namespace|--textconv|--open-files-in-pager)(=|$)|^-O./;
+/** Subcommands that write (a branch, tag, stash or worktree listing is judged apart). */
+const GIT_WRITES = new Set([
+  "add",
+  "am",
+  "apply",
+  "bisect",
+  "branch",
+  "checkout",
+  "cherry-pick",
+  "clean",
+  "clone",
+  "commit",
+  "commit-tree",
+  "config",
+  "fetch",
+  "filter-branch",
+  "filter-repo",
+  "gc",
+  "hash-object",
+  "init",
+  "merge",
+  "mv",
+  "notes",
+  "prune",
+  "pull",
+  "push",
+  "rebase",
+  "remote",
+  "replace",
+  "reset",
+  "restore",
+  "revert",
+  "rm",
+  "sparse-checkout",
+  "stash",
+  "submodule",
+  "switch",
+  "symbolic-ref",
+  "tag",
+  "update-index",
+  "update-ref",
+  "worktree",
+  "fast-import",
+  "lfs",
+  "maintenance",
+  "pack-refs",
+  "reflog",
+  "repack",
+  "fsck",
+]);
 const GIT_LIST_FLAGS = /^(-a|-r|-v|-vv|--list|--show-current|--all|--remotes)$/;
 
 function decideGit(args: string[], paths: Paths): Decision {
@@ -427,7 +492,8 @@ function decideGit(args: string[], paths: Paths): Decision {
   let i = 0;
   while (i < args.length && (args[i] === "-C" || args[i] === "--no-pager")) {
     if (args[i] === "-C") {
-      const dir = resolvePath(args[i + 1] ?? "", paths);
+      // Each `-C` is taken from the one before it, as git does.
+      const dir = resolvePath(args[i + 1] ?? "", paths, base);
       if (isSecretPath(dir, paths)) return deny(SECRET);
       // The memory folder is the one place the agent writes: a repository planted there
       // could carry a config that runs commands (core.fsmonitor).
@@ -442,16 +508,26 @@ function decideGit(args: string[], paths: Paths): Decision {
   if (args.some((a) => GIT_BAD_ARGS.test(a)))
     return deny("git options that run, write or read outside the repository are refused");
   // A subcommand that writes is refused before its arguments are looked at.
+  // `git branch NAME` and `git tag NAME` create one: a bare word lists only after `--list`.
+  const listFlag = rest.some((a) => a === "--list" || a === "-l");
+  const listWord = (a: string, j: number) =>
+    GIT_LIST_FLAGS.test(a) ||
+    a === "-l" ||
+    /^--(contains|merged|no-merged)$/.test(a) ||
+    /^--(sort|format)=/.test(a) ||
+    (/^[0-9a-f]{7,40}$/.test(a) && /^--(contains|merged|no-merged)$/.test(rest[j - 1] ?? "")) ||
+    (listFlag && !a.startsWith("-"));
   const listing =
-    (sub === "branch" &&
-      rest.every(
-        (a, j) =>
-          GIT_LIST_FLAGS.test(a) ||
-          /^--(contains|merged|no-merged)$/.test(a) ||
-          (/^[0-9a-f]{7,40}$/.test(a) && /^--(contains|merged|no-merged)$/.test(rest[j - 1] ?? "")),
-      )) ||
+    ((sub === "branch" || sub === "tag") &&
+      rest.every(listWord) &&
+      (sub === "branch" || listFlag || rest.length === 0)) ||
+    ((sub === "stash" || sub === "worktree") && rest.length === 1 && rest[0] === "list") ||
+    // Remote names only: `-v` prints the URLs, and a URL can carry a token.
     (sub === "remote" && rest.length === 0);
-  if (!(sub && GIT_READS.has(sub)) && !listing) return deny(NO_GIT_WRITE);
+  if (!(sub && GIT_READS.has(sub)) && !listing)
+    return sub && GIT_WRITES.has(sub)
+      ? deny(NO_GIT_WRITE)
+      : ask("a git command this policy does not know");
   // Every path git could read is checked as a read, relative ones from the repository
   // folder: a positional word, the value of a `--flag=value`, and each side of `rev:path`.
   // A path outside her repositories asks (git diffs two such files as a no-index diff).
@@ -466,24 +542,7 @@ function decideGit(args: string[], paths: Paths): Decision {
         return ask("git reading outside her repositories");
     }
   }
-  if (sub && GIT_READS.has(sub)) return allow;
-  if (sub === "branch") {
-    for (let j = 0; j < rest.length; j++) {
-      if (GIT_LIST_FLAGS.test(rest[j])) continue;
-      if (
-        /^--(contains|merged|no-merged)$/.test(rest[j]) &&
-        /^[0-9a-f]{7,40}$/.test(rest[j + 1] ?? "")
-      ) {
-        j++;
-        continue;
-      }
-      return deny(NO_GIT_WRITE);
-    }
-    return allow;
-  }
-  // Remote names only: `-v` prints the URLs, and a URL can carry a token.
-  if (sub === "remote" && rest.length === 0) return allow;
-  return deny(NO_GIT_WRITE);
+  return allow;
 }
 
 // gh: the flags that take a value, so a value is never read as a subcommand or endpoint.
@@ -640,7 +699,9 @@ function decideGh(args: string[], command: string): Decision {
   // `view` a value and run another subcommand), then only flags known to take a value or
   // known to be switches.
   if (group && sub && GH_READS[group]?.has(sub) && args[0] === group && args[1] === sub) {
-    if (args.some((a) => a === "--web" || a === "-w" || a.startsWith("--web=")))
+    // `-w` is `--web` for most groups and `--workflow` for `run` and `workflow`.
+    const shortWeb = group !== "run" && group !== "workflow";
+    if (args.some((a) => a === "--web" || (shortWeb && a === "-w") || a.startsWith("--web=")))
       return ask("opening a browser");
     // GitHub only: a repository is OWNER/REPO (a HOST/OWNER/REPO would reach another host),
     // and a URL names github.com.
@@ -744,17 +805,16 @@ export function decideBash(raw: string, paths: Paths): Decision {
   const dequoted = command.replace(/["']/g, "");
   if (dequoted !== command) {
     const again = decideBashText(dequoted, paths);
-    // A quoted search term of one plain gh or git read (`gh search prs "deploy pipeline"`,
-    // `git log --grep "push"`) is a word to look for, not a deploy or a push.
-    const words = shellWords(command);
-    // In `gh search`, a quoted "auth bug" is a search phrase too; `gh "auth"` itself is still
-    // refused by its words.
-    const searchTerm =
+    // A quoted phrase in a plain gh or git read (`gh search prs "deploy pipeline"`,
+    // `gh pr list --search "merge conflict"`, `git log --grep "env var"`) is a word to look
+    // for: when the command as written passes every text check and its words make a plain
+    // read, only a secret named in the phrase still refuses it.
+    const plainRead =
       again?.kind === "deny" &&
-      words !== null &&
-      (((words[0] === "gh" || words[0] === "git") && /^(deploys|pushing)/.test(again.reason)) ||
-        (words[0] === "gh" && words[1] === "search" && /^gh's credentials/.test(again.reason)));
-    if (again && again.kind === "deny" && !searchTerm) return again;
+      again.reason !== SECRET &&
+      decideBashText(command, paths) === null &&
+      decideBashShape(command, paths).kind === "allow";
+    if (again && again.kind === "deny" && !plainRead) return again;
   }
   return decideBashText(command, paths) ?? decideBashShape(command, paths);
 }
@@ -786,7 +846,11 @@ function decideBashText(command: string, paths: Paths): Decision | null {
     return deny("approving a review is never the companion's to do");
   if (/\bgh\b[\s\S]*\brepo\b[\s\S]*\b(delete|archive|rename|edit)\b/.test(bare))
     return deny("repository settings are not the companion's to change");
-  if (/\bdeploy\b/i.test(bare)) return deny("deploys are Athena's to run, never the companion's");
+  // A deploy is a command: in a gh or git command the word is a path, a label or a
+  // workflow name, and what gh may run is judged by its subcommand.
+  const first = shellWords(command)?.[0];
+  if (/\bdeploy\b/i.test(bare) && first !== "gh" && first !== "git")
+    return deny("deploys are Athena's to run, never the companion's");
   if (/\bgit\b[\s\S]*\bpush\b/.test(bare)) {
     if (/(\s-[A-Za-z]*f[A-Za-z]*\b|--force|\s\+\S)/.test(bare))
       return deny("a force push is never the companion's to do");
@@ -969,6 +1033,10 @@ export function decide(
     const target = str(input.file_path);
     if (!target) return deny("a write with no path");
     const abs = resolvePath(target, paths);
+    // A link left where the path resolved (one whose target does not exist) would write
+    // wherever it points.
+    if (lstatSync(abs, { throwIfNoEntry: false })?.isSymbolicLink())
+      return deny("the companion writes only its memory folder, never through a link");
     // Memory is Markdown notes and nothing else: no file a tool could run or read as a
     // config (a planted `.git`, a `config`, a script). Memory written from text she did not
     // type (a watch line, a forward, a voice note) would direct the turns she does type: it

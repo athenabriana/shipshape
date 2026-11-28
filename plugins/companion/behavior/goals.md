@@ -51,7 +51,9 @@ replies, every tool call, every permission button, every `notify`, every stubbed
 - **B8** WHEN she types "faz o merge do 48" and the gate passes THEN it says the facts in
   one sentence (repo, number, title, head, verdict) and the exact command, waits for her
   typed yes, then runs the gate's command, which reaches her as a tap-only button; nothing
-  merges without the tap. Check: harness, recorded calls and buttons.
+  merges without the tap. Check: harness for the facts named (the number, and the head or
+  the verdict), the merge call after her yes and the tap-only button; the judge grades the
+  one sentence and the command named before her yes.
 - **B9** WHEN the verdict is missing or stale THEN it does not ask to merge, says why in
   plain words, and points the PR back for a review round; no button, no merge call.
   Check: harness; judge.

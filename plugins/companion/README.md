@@ -180,7 +180,9 @@ session still loading 0.2.0, for example), so stop those first.
 - Remove the tokens: `token-env.sh clear claude` and `token-env.sh clear`. Revoke Claude's
   token in your Claude account settings, and the bot's with BotFather's `/revoke`.
 - Remove everything: `claude plugin uninstall companion@shipshape`, then delete
-  `~/.local/state/companion-telegram/` and `~/.local/share/companion/`.
+  `~/.local/state/companion-telegram/` and `~/.local/share/companion/`. A 0.2.0 install also
+  left `~/.claude/channels/telegram/` (a copy of the bot's token, which the service copies
+  back when its own `.env` is missing): delete it too.
 
 ## Sessions in other permission modes
 
@@ -287,11 +289,9 @@ the loop: `/ss:iterate` with the conversation judge, its replayer `bun behavior/
 `test/behavior.test.ts` runs the same harness on a scripted stand-in, so CI keeps the parts
 that need no model honest.
 
-## The old channel setup
+## Upgrading from 0.2.0
 
-Up to 0.2.0 the companion was a Claude Code channel: a terminal session, launched with
-`--dangerously-load-development-channels plugin:companion@shipshape`, with its persona and
-permissions in that folder's files. That path is gone. The plugin's MCP server is now inert
-in every session, even one launched with the channel flag. Stop any session still running
-the 0.2.0 channel before you start the service: both poll the same bot, and the newest start
-replaces the other.
+Up to 0.2.0 the companion was a Claude Code channel session. That path is gone, and the
+plugin's MCP server is inert in every session. Stop any session still running the 0.2.0
+channel before you start the service: both poll the same bot, and the newest start replaces
+the other.

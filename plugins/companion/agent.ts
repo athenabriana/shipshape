@@ -200,6 +200,10 @@ type ChatState = {
   pending: Inbound[];
   generation: number;
   abort?: AbortController;
+  /** The kind of the turn running now, so `/stop` ends her turn and never a watch one. */
+  runningKind?: "chat" | "watch";
+  /** `/stop` or `/nova` came while the turn was between attempts. */
+  stopRequested?: boolean;
 };
 
 export class Companion {
@@ -249,6 +253,8 @@ export class Companion {
   reset(chatId: string): boolean {
     const state = this.state(chatId);
     state.generation++;
+    // The old conversation ends here: its running turn and her waiting messages go with it.
+    this.abortChat(chatId);
     return this.cfg.sessions.forget(chatId);
   }
 
@@ -259,8 +265,10 @@ export class Companion {
     // Her waiting messages go; watch events stay, since watch.py will not send them again.
     const dropped = state.pending.filter((i) => i.kind === "chat").length;
     state.pending = state.pending.filter((i) => i.kind === "watch");
-    if (!state.abort) return dropped > 0 || state.running;
-    state.abort.abort();
+    // A watch turn in flight carries an event watch.py will not send again: it runs on.
+    if (!state.running || state.runningKind !== "chat") return dropped > 0;
+    state.stopRequested = true;
+    state.abort?.abort();
     return true;
   }
 
@@ -292,10 +300,14 @@ export class Companion {
         let n = 0;
         while (n < state.pending.length && state.pending[n].kind === kind) n++;
         const batch = state.pending.splice(0, n);
+        state.runningKind = kind;
+        state.stopRequested = false;
         try {
           await this.turn(chatId, batch, state);
         } catch (err) {
           this.cfg.io.log(`companion: turn failed: ${redact(String(err))}`);
+        } finally {
+          state.runningKind = undefined;
         }
       }
       if (this.stopped && state.pending.length)
@@ -618,6 +630,9 @@ export class Companion {
     if (answers) io.typing(chatId);
 
     const attempt = async (resume?: string) => {
+      // A stop that came between attempts (or before the first) ends the turn here.
+      if (this.stopped || state.stopRequested)
+        return { started: false, aborted: true, result: undefined, stderrText: "" };
       const abort = new AbortController();
       state.abort = abort;
       this.aborts.add(abort);
@@ -684,12 +699,20 @@ export class Companion {
         io.log(`companion: a turn for ${chatId} was stopped`);
         return;
       }
-      if (!outcome.started) throw outcome.error ?? new Error("the agent did not start");
-      const result = outcome.result;
+      // A failure before the agent started (a refused login makes the CLI exit at once) is
+      // read like one after it: she is told to log in again, a watch turn included.
+      const result = outcome.started
+        ? outcome.result
+        : {
+            ok: false,
+            text: `${String(outcome.error ?? "the agent did not start")}\n${outcome.stderrText}`,
+          };
       if (!result) return;
       if (!result.ok) {
         io.log(`companion: the turn ended on an error: ${redact(result.text).slice(0, 300)}`);
-        const said = failureText(result.text);
+        let said = failureText(result.text);
+        if (!outcome.started && said.startsWith("Não consegui terminar"))
+          said = "Não consegui falar com o Claude agora. O log do serviço diz por quê.";
         if (answers)
           await io.deliver(chatId, {
             text: said,

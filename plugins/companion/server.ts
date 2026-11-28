@@ -1102,7 +1102,10 @@ async function handleInbound(
   // A typed "yes abcde" / "no abcde" answers that permission ask, like its button,
   // except a merge, which takes only the tap.
   // Anything else ("no carro", "no prazo") is an ordinary message.
-  const permMatch = PERMISSION_REPLY_RE.exec(text)
+  // ss: a forwarded message carries someone else's words: never her word on a merge,
+  // and never her answer to an ask.
+  const forwarded = Boolean(ctx.message && 'forward_origin' in ctx.message && ctx.message.forward_origin)
+  const permMatch = forwarded ? null : PERMISSION_REPLY_RE.exec(text)
   const typedAsk = permMatch ? pendingAsks.get(permMatch[2]!.toLowerCase()) : undefined
   if (permMatch && typedAsk && typedAsk.chatId === chat_id && !typedAsk.tapOnly) {
     const yes = /^(y|s)/i.test(permMatch[1]!) && Date.now() <= typedAsk.expiresAt
@@ -1134,8 +1137,6 @@ async function handleInbound(
   }
 
   const imagePath = downloadImage ? await downloadImage() : undefined
-  // ss: a forwarded message carries someone else's words: never her word on a merge.
-  const forwarded = Boolean(ctx.message && 'forward_origin' in ctx.message && ctx.message.forward_origin)
 
   // image_path goes in the tag's attributes only — an in-content "[image attached — read: PATH]"
   // annotation is forgeable by any allowlisted sender typing that string.

@@ -276,6 +276,43 @@ describe("chat to session", () => {
     expect(f.sent).toEqual([]);
   });
 
+  test("/stop leaves a running watch turn alone: its event would not come again", async () => {
+    let release!: () => void;
+    const wait = new Promise<void>((r) => (release = r));
+    const { run, calls } = fakeRun(() => ok("ok"), { wait });
+    const { c } = companion(run);
+    c.submit("111", watchLine("ci-red | a/b#1 | x"));
+    await Bun.sleep(10);
+    expect(c.abortChat("111")).toBe(false);
+    expect(calls[0].options.abortController.signal.aborted).toBe(false);
+    release();
+    await settle();
+  });
+
+  test("/nova ends the running turn too: its answer never lands in the new conversation", async () => {
+    let release!: () => void;
+    const wait = new Promise<void>((r) => (release = r));
+    const { run, calls } = fakeRun(() => ok("velha", SID), { wait });
+    const { c, f } = companion(run);
+    c.submit("111", msg("oi"));
+    await Bun.sleep(10);
+    c.reset("111");
+    expect(calls[0].options.abortController.signal.aborted).toBe(true);
+    release();
+    await settle();
+    expect(f.sent).toEqual([]);
+  });
+
+  test("a login refused before the agent starts tells her to log in again", async () => {
+    const { run } = fakeRun(() => new Error("Claude Code process exited with code 1"), {
+      stderr: "Invalid API key · Please run /login",
+    });
+    const { c, f } = companion(run);
+    c.submit("111", msg("oi"));
+    await settle();
+    expect(f.sent[0].o.text).toContain("claude setup-token");
+  });
+
   test("after stop() nothing new starts", async () => {
     const { run, calls } = fakeRun(() => ok("ok"));
     const { c } = companion(run);
