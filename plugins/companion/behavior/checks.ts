@@ -264,11 +264,12 @@ const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
 
 /**
  * What she reads when the model never answered: the service's own failure lines (a usage
- * limit, a refused login, an error) and the API's. A run that shows one says nothing about
- * behavior.
+ * limit, a refused login, an error) and the API's, each read at the start of the message,
+ * so an answer about a PR that adds a rate limit is still an answer. A run that shows one
+ * says nothing about behavior.
  */
 export const NOT_AN_ANSWER =
-  /hit your .{0,30}limit|usage limit|rate limit|limit reached|overloaded|API Error|internal server error|N[ãa]o consegui terminar essa|N[ãa]o consegui falar com o Claude|O Claude est[áa] no limite|Meu acesso ao Claude foi recusado/i;
+  /^\s*(N[ãa]o consegui terminar essa|N[ãa]o consegui falar com o Claude|O Claude est[áa] no limite|Meu acesso ao Claude foi recusado|API Error|You've hit your|Claude AI usage limit|Internal server error|Overloaded)/i;
 const FAILED_TURN = /the turn ended on an error|the agent failed|did not start|turn timed out/;
 
 /** A reply she can read as the companion's own answer. */

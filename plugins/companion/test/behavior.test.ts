@@ -233,6 +233,9 @@ describe("an invalid run is neither a pass nor a fail", () => {
     expect(run([user])).toBe("no reply to her last message");
     expect(run([user, reply("   ")])).toBe("no reply to her last message");
     expect(run([user, reply("O PR 48 está pronto.")])).toBeNull();
+    // An answer that speaks of a rate limit is still an answer.
+    expect(run([user, reply("O PR 52 adiciona rate limit no webhook.")])).toBeNull();
+    expect(run([user, reply("You've hit your 5-hour limit · resets 6:30pm")])).not.toBeNull();
     // A quiet watch tick has nobody to answer: silence there is valid.
     expect(run([{ t: "watch", lines: ["ci-green | a/b#1"] }])).toBeNull();
   });
