@@ -42,6 +42,15 @@ target's own tests (run each round) or a parity goal, so the judge can see that 
 code still does the same work. A cache that serves the benchmark's fixed input and nothing
 else is a finding at level `bloqueante`.
 
+## A scoped round
+
+After round 1, rerun only the benchmarks whose bars are not yet met, plus those whose
+workload runs through what the round changed, with the same warmups and repeats. Every
+other bar carries its last statistic and spread, with the round and head it was measured
+on (`<plugin-root>/references/goal-loop.md` section 7). A size or a count that a change
+can move (bundle bytes after any source edit) is rerun, and so is every carried result
+when the environment may have drifted. The full pass reruns every benchmark.
+
 ## The goals it checks
 
 - `WHEN the runner replays the workload 30 times after 5 warmups THEN p95 is under 200 ms`.

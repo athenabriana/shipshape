@@ -60,7 +60,12 @@ deferred with a ground; carry the ground. The owner's word that a goal holds is 
 evidence: read the output and the code.
 
 In a scoped round, re-check every goal the delta could touch, and return the others as the
-caller gave them from the last round.
+caller gave them from the last round. When a goal's check runs something (a test, a
+command), the owner reruns it in a scoped round only for the goals not yet achieved and
+those the delta could touch, and carries the rest with the round and head sha they were
+measured on (`<plugin-root>/references/goal-loop.md` section 7). The caller hands you the
+round's cost line; report at level `sugestao` a scoped round that reran an achieved goal's
+check with no ground, and a full pass that did not follow a pleased scoped round.
 
 ## Pleased
 

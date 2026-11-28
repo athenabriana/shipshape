@@ -24,7 +24,12 @@ The folder of `goal-loop.md` section 9, with what a measured loop keeps:
    Use `Agent` subagents for changes that run side by side. End at a clean step: committed,
    `state.json` written.
 2. **Measure.** Run the check exactly as approved, its full output into `rounds/r<N>/`, and
-   record the run in `state.json`. A run that errors is fixed in the check only when the
+   record the run in `state.json`. In a scoped round, run only the cases of the goals not
+   yet achieved, plus the cases of the achieved goals the change could affect, each with
+   its ground, at the approved run count; every other goal carries its last result with
+   the round and head sha it was measured on (`goal-loop.md` section 7, and the kind's
+   page, "A scoped round"). `state.json` keeps, per goal, the round, head and run count of
+   its last measurement. A run that errors is fixed in the check only when the
    error is the check's own (a fixture path, a port), said in the round's line; an error
    the target causes is a result.
 3. **Judge.** One `Agent` call with `subagent_type: "ss:ss-iterate-judge"`, fresh and
@@ -32,16 +37,20 @@ The folder of `goal-loop.md` section 9, with what a measured loop keeps:
    kind and its page's path; the goals with their bars, checks and deferred grounds; the
    check's command and path, and each change to it the person approved, with their words;
    the output paths of this round (and `rounds/r0/` in round 1); the approved differences
-   when the kind has them; the round's work, scoped or full by `goal-loop.md` section 7. Never
+   when the kind has them; the round's work, scoped or full by `goal-loop.md` section 7,
+   with the carried results and the cost line (below). Never
    the owner's opinion or the history of the build. Record the agent's id in `state.json`.
 4. **Decide.** Fix or refuse each finding with a ground, by `goal-loop.md` section 6. A
    `missing` entry is fixed by running what the judge asked for and handing it over.
 5. **Show the trend**, by `goal-loop.md` section 8, with the measured values beside the
-   bars: "round 3: G1 138 of 142 calls match, G2 p95 212 ms (bar 200 ms), 2 findings open;
-   trend 9, 5, 2".
+   bars and the cost line: "round 3, scoped: G1 138 of 142 calls match, G2 p95 212 ms (bar
+   200 ms), 2 findings open; ran 12 of 142 calls (G1's 4 differing, 8 through `auth.py`),
+   carried G3 from round 2 at `a1b2c3d`; trend 9, 5, 2".
 
-A scoped round that comes back pleased with every goal achieved is followed by a full pass:
-the check run whole, every goal, as in round 1. Only a pleased full pass ends the loop.
+A scoped round that comes back pleased with every goal achieved is followed by one full
+pass: every check run whole, every goal, as in round 1. Only a pleased full pass ends the
+loop. A full pass that fails sends the next round back to scoped, on the goals it left
+short and what their fixes touch, never into a second full pass.
 
 When `Agent` cannot dispatch `ss:ss-iterate-judge`, run a `general-purpose` subagent with
 `model: "sonnet"` whose prompt opens with the body of
