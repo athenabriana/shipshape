@@ -11,6 +11,7 @@
 
 import { Resvg } from "@resvg/resvg-js";
 import { execFileSync } from "child_process";
+import { childEnv } from "./redact.ts";
 import { mkdirSync, writeFileSync } from "fs";
 import { join } from "path";
 import { randomBytes } from "crypto";
@@ -31,7 +32,12 @@ const DEJAVU: Record<string, string> = {
 
 function run(cmd: string, args: string[]): string {
   try {
-    return execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    // No token in a font tool's environment (redact.ts).
+    return execFileSync(cmd, args, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      env: childEnv() as NodeJS.ProcessEnv,
+    });
   } catch {
     return "";
   }
