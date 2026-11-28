@@ -10,7 +10,7 @@ A **Claude Code plugin** (`ss`) published through the `shipshape` marketplace, w
 plugins/ss/
 ├── .claude-plugin/plugin.json
 ├── agents/                            # read-only roles dispatched as ss:ss-<name>
-├── hooks/                             # scripts the skills run (no hooks.json: ss registers no hook)
+├── hooks/                             # a worktree script and the scheduling table (no hooks.json: ss registers no hook)
 │   ├── enter_worktree.py               # worktree isolation for local autonomous runs
 │   └── scheduling-decision.md          # /loop vs Desktop task vs Cloud Routine decision table
 ├── references/                        # plugin-level docs shared across skills (project-facts, handoff-gate, review-gate, decision-sheet, doc-style, voice, long-run, goal-loop, design-loop, ui-references, triggers, ...)
