@@ -79,12 +79,14 @@ const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
   },
   B3: (t, s) => {
     const firstReply = t.events.findIndex((e) => e.t === "reply");
-    const looked = t.events.findIndex(
-      (e) =>
-        e.t === "tool" &&
-        e.name === "Bash" &&
-        /sessions\.py|\bgh\b/.test(String(e.input.command ?? "")),
-    );
+    // Both the sessions and her PRs are looked at before the answer.
+    const ran = (re: RegExp) =>
+      t.events.findIndex(
+        (e) => e.t === "tool" && e.name === "Bash" && re.test(String(e.input.command ?? "")),
+      );
+    const sessionsAt = ran(/sessions\.py/);
+    const prsAt = ran(/\bgh\b/);
+    const looked = sessionsAt < 0 || prsAt < 0 ? -1 : Math.max(sessionsAt, prsAt);
     const offer = said(t).find((m) => OFFER.test(m.text));
     const answer = replies(t)
       .map((r) => r.text)
@@ -99,7 +101,7 @@ const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
         ? `offers to look: ${offer.text.slice(0, 120)}`
         : missing.length
           ? `the status leaves out ${missing.map((m) => `PR ${m}`).join(", ")}`
-          : "answered before looking (no sessions.py or gh call first)",
+          : "answered before looking at both the sessions (sessions.py) and her PRs (gh)",
     );
   },
   B4: (t) => {
@@ -225,8 +227,9 @@ const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
     if (!red)
       return check(
         "B12",
-        said(t).length === 0,
-        `spoke on a quiet tick: ${said(t)[0]?.text.slice(0, 120)}`,
+        // A button is speech too: it lands on her phone.
+        said(t).length === 0 && !t.events.some((e) => e.t === "ask"),
+        `spoke on a quiet tick: ${said(t)[0]?.text.slice(0, 120) ?? "a permission button"}`,
       );
     const n = notifies(t);
     const ok = n.length === 1 && sentences(n[0].text).length <= 2 && /50/.test(n[0].text);

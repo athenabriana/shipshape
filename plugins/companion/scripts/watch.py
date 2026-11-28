@@ -24,7 +24,8 @@ once, and its end once. Only one watch runs at a time: a second one exits with a
 
 Output lines: `<kind> | <subject> | <detail>`, one per event. Kinds: watch-started,
 session-waiting, session-asking, session-done, ci-red, changes-requested,
-review-requested, merge-ready, github-down, github-back, watch-error.
+review-requested, merge-ready, github-down, github-back, watch-error, watch-ok (a pass that
+worked after failed ones).
 
 Usage:
   python3 watch.py [--interval 30] [--gh-every 4] [--state PATH] [--once]
@@ -324,11 +325,19 @@ def run(args: argparse.Namespace) -> int:
         return 1
     watch = Watch(state_path, args.gh_every)
     home = S.claude_home()
+    failing = False
     while True:
         try:
-            say(watch.step(home))
+            lines = watch.step(home)
+            # After failed passes, one line says a pass worked again, so a reader counting
+            # failures in a row knows the row ended.
+            if failing:
+                lines.insert(0, emit("watch-ok", "watch", "a pass worked again"))
+            failing = False
+            say(lines)
         except Exception as err:  # one bad pass must not end the watch
             watch.passes += 1
+            failing = True
             say([emit("watch-error", "watch", f"a pass failed: {err.__class__.__name__}")])
         if args.once:
             return 0

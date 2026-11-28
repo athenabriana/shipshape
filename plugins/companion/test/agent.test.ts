@@ -424,6 +424,39 @@ describe("the permission gate in the agent", () => {
   });
 });
 
+describe("watch turns and untyped merges", () => {
+  const head = "c".repeat(40);
+  const merge = `gh pr merge 41 --repo a/b --squash --match-head-commit ${head}`;
+  const opts = () => ({ signal: new AbortController().signal }) as any;
+
+  test("a watch turn reaches her only through notify", async () => {
+    const { c } = companion(fakeRun(() => ok("")).run);
+    const { canUseTool } = c.permissionHandlers("111", false, true);
+    expect(await canUseTool("mcp__telegram__reply", { text: "oi" }, opts())).toMatchObject({
+      behavior: "deny",
+    });
+    expect(await canUseTool("mcp__telegram__notify", { text: "oi" }, opts())).toMatchObject({
+      behavior: "allow",
+    });
+  });
+
+  test("a merge in a turn she did not type is refused before the gate runs", async () => {
+    const calls: string[] = [];
+    const { c, f } = companion(fakeRun(() => ok("")).run, {
+      gate: async (r, n) => {
+        calls.push(`${r}#${n}`);
+        return { ok: true };
+      },
+    });
+    const { canUseTool } = c.permissionHandlers("111", false);
+    expect(await canUseTool("Bash", { command: merge }, opts())).toMatchObject({
+      behavior: "deny",
+    });
+    expect(calls).toEqual([]);
+    expect(f.asks).toEqual([]);
+  });
+});
+
 describe("prompt, preview and answers", () => {
   test("nothing in her text or an attribute can break out of the tag", () => {
     const p = promptFor([
@@ -442,11 +475,9 @@ describe("prompt, preview and answers", () => {
 
   test("a button's preview masks the tokens and never splits a character", () => {
     process.env.CLAUDE_CODE_OAUTH_TOKEN = "sk-ant-oat01-test-claude-token";
-    expect(preview("Bash", { command: "echo sk-ant-oat01-test-claude-token" })).toBe(
-      "echo <redacted>",
-    );
+    expect(preview({ command: "echo sk-ant-oat01-test-claude-token" })).toBe("echo <redacted>");
     // Nothing is cut: she sees all she approves, and an input too long for a button is refused.
-    const long = preview("Bash", { command: "😀".repeat(700) });
+    const long = preview({ command: "😀".repeat(700) });
     expect(Array.from(long).length).toBe(700);
   });
 

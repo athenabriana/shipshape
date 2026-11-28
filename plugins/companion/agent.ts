@@ -149,10 +149,20 @@ export function promptFor(items: Inbound[]): string {
 }
 
 /** The command or path a permission button shows, masked and cut short. */
-export function preview(toolName: string, input: Record<string, unknown>): string {
+/**
+ * What a permission button shows, masked and never cut (an input past PREVIEW_MAX is
+ * refused instead): the command or path, the files a Telegram tool attaches, or the
+ * session a message goes to with its text.
+ */
+export function preview(input: Record<string, unknown>): string {
   const pick = input.command ?? input.file_path ?? input.path ?? input.url ?? input.query;
-  const text = typeof pick === "string" ? pick : JSON.stringify(input);
-  return redact(text);
+  if (typeof pick === "string") return redact(pick);
+  if (Array.isArray(input.files) && input.files.length) return redact(input.files.join("\n"));
+  if (typeof input.to === "string")
+    return redact(
+      `→ ${input.to}\n${typeof input.message === "string" ? input.message : JSON.stringify(input.message ?? "")}`,
+    );
+  return redact(JSON.stringify(input));
 }
 
 /** The most a button can show in full ("Ver mais" adds it to the ask, under Telegram's 4096). */
@@ -246,8 +256,10 @@ export class Companion {
   abortChat(chatId: string): boolean {
     const state = this.chats.get(chatId);
     if (!state) return false;
-    state.pending.length = 0;
-    if (!state.abort) return false;
+    // Her waiting messages go; watch events stay, since watch.py will not send them again.
+    const dropped = state.pending.filter((i) => i.kind === "chat").length;
+    state.pending = state.pending.filter((i) => i.kind === "watch");
+    if (!state.abort) return dropped > 0 || state.running;
     state.abort.abort();
     return true;
   }
@@ -273,7 +285,10 @@ export class Companion {
       while (state.pending.length > 0 && !this.stopped) {
         // Her messages and watch events never share a turn: a watch line is not her word,
         // and a watch turn's answer is not sent.
-        const kind = state.pending[0].kind;
+        // Her messages go before watch events that queued while a turn ran.
+        const kind = state.pending.some((i) => i.kind === "chat") ? "chat" : "watch";
+        if (state.pending[0].kind !== kind)
+          state.pending.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "chat" ? -1 : 1));
         let n = 0;
         while (n < state.pending.length && state.pending[n].kind === kind) n++;
         const batch = state.pending.splice(0, n);
@@ -413,6 +428,7 @@ export class Companion {
   permissionHandlers(
     chatId: string,
     typed: boolean,
+    watch = false,
   ): { hook: HookCallback; canUseTool: CanUseTool } {
     const { paths, io, gate } = this.cfg;
     const decide = this.cfg.policy ?? decideTool;
@@ -422,7 +438,7 @@ export class Companion {
         input.tool_name,
         (input.tool_input ?? {}) as Record<string, unknown>,
         paths,
-        { typed },
+        { typed, watch },
       );
       const permissionDecision = d.kind === "allow" ? "allow" : d.kind === "deny" ? "deny" : "ask";
       return {
@@ -435,11 +451,12 @@ export class Companion {
       };
     };
     const canUseTool: CanUseTool = async (toolName, input, { signal }) => {
-      const d = decide(toolName, input, paths, { typed });
+      const d = decide(toolName, input, paths, { typed, watch });
       if (d.kind === "allow") return { behavior: "allow", updatedInput: input };
       if (d.kind === "deny") return { behavior: "deny", message: d.reason };
       let text: string;
       if (d.kind === "merge") {
+        if (!typed) return { behavior: "deny", message: checkMerge(d, {}, false).reason };
         const result = await gate(d.repo, d.number, signal);
         if (signal.aborted) return { behavior: "deny", message: "the turn ended" };
         const check = checkMerge(d, result, typed);
@@ -449,7 +466,7 @@ export class Companion {
         text = `🔐 Posso usar ${toolName}? (${d.reason})`;
       }
       // She approves only what she can read: an input too long to show in full is refused.
-      const detail = preview(toolName, input);
+      const detail = preview(input);
       // Counted in UTF-16 units, as the button's own text is.
       if (detail.length > PREVIEW_MAX)
         return {
@@ -476,13 +493,12 @@ export class Companion {
     abortController: AbortController,
     resume?: string,
     stderr?: (line: string) => void,
+    watch = false,
   ): Options {
     const { paths, persona, io } = this.cfg;
-    const { hook, canUseTool } = this.permissionHandlers(chatId, typed);
+    const { hook, canUseTool } = this.permissionHandlers(chatId, typed, watch);
     // Claude Code needs its own credential and never the bot's token; the scrub keeps them
     // out of the commands it runs (code.claude.com/docs/en/env-vars, CLAUDE_CODE_SUBPROCESS_ENV_SCRUB).
-    // With a setup-token present, an API key in the environment is left out, so the login
-    // the README documents is the one in use.
     // With a setup-token present, every other way Claude Code could log in is left out of its
     // environment (an API key, a gateway token, a cloud provider), so the documented login is
     // the one in use.
@@ -580,7 +596,9 @@ export class Companion {
     const { io, sessions } = this.cfg;
     const run = this.cfg.run ?? query;
     const answers = batch[0].kind === "chat";
-    if (!answers && !this.watchAllowed()) {
+    // A notice that the watch itself is down is never held back by the cap.
+    const brokenOnly = batch.every((i) => i.kind === "watch" && i.line.startsWith("watch-broken"));
+    if (!answers && !brokenOnly && !this.watchAllowed()) {
       io.log(`companion: watch cap reached for today, ${batch.length} event(s) only logged`);
       return;
     }
@@ -609,9 +627,16 @@ export class Companion {
       try {
         const messages = run({
           prompt,
-          options: this.options(chatId, typed, abort, resume, (d) => {
-            if (stderrText.length < 8000) stderrText += d;
-          }),
+          options: this.options(
+            chatId,
+            typed,
+            abort,
+            resume,
+            (d) => {
+              if (stderrText.length < 8000) stderrText += d;
+            },
+            !answers,
+          ),
         }) as AsyncIterable<SDKMessage>;
         for await (const msg of messages) {
           this.cfg.onMessage?.(chatId, msg);
@@ -675,8 +700,13 @@ export class Companion {
           });
         else if (said.includes("setup-token") && !this.toldLogin) {
           // The watch cannot reach Claude: she hears it once, not hours later when she writes.
-          this.toldLogin = true;
-          await io.notify({ text: said, files: [], svgs: [], format: "markdown" }).catch(() => {});
+          await io.notify({ text: said, files: [], svgs: [], format: "markdown" }).then(
+            () => {
+              this.toldLogin = true;
+            },
+            (err) =>
+              io.log(`companion: the login notice could not be sent: ${redact(String(err))}`),
+          );
         }
         return;
       }

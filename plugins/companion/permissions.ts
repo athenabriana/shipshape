@@ -9,8 +9,8 @@
  * the review gate before it even asks). The service runs it twice: in a `PreToolUse` hook,
  * which sees every call whatever the permission mode, and again in `canUseTool`, which
  * sends the Telegram button for an ask. `staticDenyRules()` repeats the secret paths as
- * Claude Code deny rules, written from the home folder, so the CLI's own matcher refuses
- * them too, inside a `Grep` over a folder as well.
+ * Claude Code deny rules, written from the home folder, each folder of her repositories and
+ * the plugin's own, so the CLI's own matcher refuses them too, inside a `Grep` over a folder.
  *
  * The rule for Bash is narrow on purpose: a command runs on its own only when it is one
  * plain read whose every argument this file understands (read-only `git` and `gh`, the
@@ -20,8 +20,9 @@
  *
  * - Allowed: reading under her repositories, the plugin and the companion's own folders;
  *   read-only `git` and `gh` commands; `sessions.py` and `merge_gate.py`; the companion's
- *   own Telegram tools (a file attached only from where it may read); `SendMessage` and
- *   `ListAgents`; writes inside the memory folder.
+ *   own Telegram tools (a file attached only from where it may read; in a watch turn only
+ *   `notify`); `ListAgents`; `SendMessage` in a turn she typed when it speaks of no merge,
+ *   push, deploy or approval (else it asks); writes inside the memory folder.
  * - Denied: credential and secret reads (the state folder with the tokens, `.env` and other
  *   secret files, SSH, cloud and `gh` credentials, Claude's own, session keys, transcripts
  *   read raw, the process environment); `gh api` mutations; `gh auth`; approving a review;
@@ -190,6 +191,8 @@ const SECRET_GLOBS = [
   "*secret*.yaml",
   "*secret*.toml",
   ".git/config",
+  ".git/**/config",
+  ".git/**/config.worktree",
   ".dev.vars",
   "*.env",
   "*.tfvars",
@@ -215,7 +218,8 @@ export function isSecretPath(abs: string, paths: Paths): boolean {
     if (lower === realish(join(paths.home, f)).toLowerCase()) return true;
   if (inside(abs, join(paths.home, ".claude", "sessions")) && abs.endsWith(".key")) return true;
   // Lowercase: on a case-insensitive filesystem (macOS) `.GIT/CONFIG` is the same file.
-  if (abs.toLowerCase().endsWith(`${sep}.git${sep}config`)) return true; // a remote URL can carry a token
+  // A remote URL can carry a token: the repository's config, a submodule's, a worktree's.
+  if (/[\\/]\.git[\\/](.+[\\/])?config(\.worktree)?$/.test(lower)) return true;
   return SECRET_NAME.test(basename(abs));
 }
 
@@ -441,7 +445,7 @@ function decideGit(args: string[], paths: Paths): Decision {
           /^--(contains|merged|no-merged)$/.test(a) ||
           (/^[0-9a-f]{7,40}$/.test(a) && /^--(contains|merged|no-merged)$/.test(rest[j - 1] ?? "")),
       )) ||
-    (sub === "remote" && (rest.length === 0 || (rest.length === 1 && rest[0] === "-v")));
+    (sub === "remote" && rest.length === 0);
   if (!(sub && GIT_READS.has(sub)) && !listing) return deny(NO_GIT_WRITE);
   // Every path git could read is checked as a read, relative ones from the repository
   // folder: a positional word, the value of a `--flag=value`, and each side of `rev:path`.
@@ -472,8 +476,8 @@ function decideGit(args: string[], paths: Paths): Decision {
     }
     return allow;
   }
-  if (sub === "remote" && (rest.length === 0 || (rest.length === 1 && rest[0] === "-v")))
-    return allow;
+  // Remote names only: `-v` prints the URLs, and a URL can carry a token.
+  if (sub === "remote" && rest.length === 0) return allow;
   return deny(NO_GIT_WRITE);
 }
 
@@ -524,7 +528,6 @@ const GH_VALUE_FLAGS = new Set([
   "--head",
   "--commit",
   "--checks",
-  "--required",
   "-j",
   "--job",
   "--attempt",
@@ -542,7 +545,6 @@ const GH_VALUE_FLAGS = new Set([
   "--reviewed-by",
   "--review-requested",
   "--review",
-  "--merged",
   "--merged-at",
   "--involves",
   "--interval",
@@ -631,7 +633,17 @@ function decideGh(args: string[], command: string): Decision {
   // `view` a value and run another subcommand), then only flags known to take a value or
   // known to be switches.
   if (group && sub && GH_READS[group]?.has(sub) && args[0] === group && args[1] === sub) {
-    if (flags.some(([f]) => f === "--web" || f === "-w")) return ask("opening a browser");
+    if (args.some((a) => a === "--web" || a === "-w" || a.startsWith("--web=")))
+      return ask("opening a browser");
+    // GitHub only: a repository is OWNER/REPO (a HOST/OWNER/REPO would reach another host),
+    // and a URL names github.com.
+    const repos = flags.filter(([f]) => f === "-R" || f === "--repo").map(([, v]) => v ?? "");
+    if (repos.some((r) => !/^[\w.-]+\/[\w.-]+$/.test(r)))
+      return ask("a repository outside GitHub's OWNER/REPO form");
+    if (positional.slice(2).some((p) => p.includes("://") && !/^https:\/\/github\.com\//.test(p)))
+      return ask("a URL outside github.com");
+    if (group === "repo" && positional[2] && !/^[\w.-]+(\/[\w.-]+)?$/.test(positional[2]))
+      return ask("a repository outside GitHub's OWNER/REPO form");
     const known = flags.every(([f]) => GH_VALUE_FLAGS.has(f) || GH_SWITCHES.has(f));
     return known ? allow : ask("a gh flag this policy does not know");
   }
@@ -651,6 +663,7 @@ const GH_SWITCHES = new Set([
   "--patch",
   "--color",
   "--required",
+  "--merged",
   "--watch",
   "--fail-fast",
   "--archived",
@@ -659,13 +672,39 @@ const GH_SWITCHES = new Set([
 
 // Words that run other text as a command. An interpreter (python3, node, bun) is refused only
 // with -c or -e (NESTED): python3 also runs the plugin's own scripts.
+/** Words that run the next word as the command. */
+const WRAPPERS = new Set([
+  "command",
+  "builtin",
+  "nice",
+  "time",
+  "stdbuf",
+  "ionice",
+  "chrt",
+  "taskset",
+]);
+
+/** A word quoted back for the shell, so a re-check reads it as one word. */
+function quoteWord(w: string): string {
+  return /^[\w@%+=:,./~-]+$/.test(w) ? w : `'${w.replace(/'/g, "")}'`;
+}
+
+/** Interpreters, refused when any argument asks them to run text given inline. */
+const INTERPRETERS = /^(python[\d.]*|node|nodejs|bun|deno|perl|ruby|php|lua|Rscript)$/;
+const EVAL_FLAG = /^(-[A-Za-z]*[ceEpr][A-Za-z]*|--eval|--print|--exec)(=|$)/;
+
 const SHELLS =
   /^(bash|sh|zsh|dash|ksh|fish|osascript|eval|exec|xargs|source|nohup|setsid|timeout|watch|env)$/;
 
 /** The word-level refusals, run on the text with quotes removed. Null when none applies. */
 function decideBashWords(text: string): Decision | null {
-  const first = text.split(" ")[0] ?? "";
-  if (SHELLS.test(first) || NESTED.test(text))
+  const words = text.split(" ");
+  // `/bin/bash` is bash: the name, not the path, says what runs.
+  const first = basename(words[0] ?? "");
+  const named = [first, ...words.slice(1)].join(" ");
+  if (SHELLS.test(first) || NESTED.test(named))
+    return deny("a nested shell or interpreter would run text no check here can read");
+  if (INTERPRETERS.test(first) && words.slice(1).some((a) => EVAL_FLAG.test(a)))
     return deny("a nested shell or interpreter would run text no check here can read");
   if (/^gh\b/.test(text)) {
     const { positional, flags } = ghParse(text.split(" ").slice(1));
@@ -676,10 +715,15 @@ function decideBashWords(text: string): Decision | null {
     if (group === "repo" && ["delete", "archive", "rename", "edit"].includes(sub ?? ""))
       return deny("repository settings are not the companion's to change");
   }
-  // A gh read can search for the word ("gh search prs deploy"); anywhere else it is a deploy.
-  if (first !== "gh" && /\bdeploy\b/i.test(text))
+  // In a gh or git read the word can be a search term (`gh search prs "deploy"`,
+  // `git log --grep "push"`); a bare one was already refused above, and git's own push is
+  // refused by its subcommand.
+  if (first !== "gh" && first !== "git" && /\bdeploy\b/i.test(text))
     return deny("deploys are Athena's to run, never the companion's");
-  if (/^git\b[\s\S]*\bpush\b/.test(text))
+  const gitWords = first === "git" ? text.split(" ").slice(1) : [];
+  while (gitWords[0] === "-C" || gitWords[0] === "--no-pager")
+    gitWords.splice(0, gitWords[0] === "-C" ? 2 : 1);
+  if (gitWords[0] === "push")
     return deny("pushing is the work session's job: the companion writes no code");
   return null;
 }
@@ -687,7 +731,19 @@ function decideBashWords(text: string): Decision | null {
 export function decideBash(raw: string, paths: Paths): Decision {
   const command = raw.trim();
   if (!command) return deny("an empty command");
+  // Every refusal below is checked twice: on the command as written, and with every quote
+  // character removed, since `"mer"ge`, `companion-tel""egram` and `"auth"` are, to the
+  // shell, the plain words. A refusal on either reading stands.
+  const dequoted = command.replace(/["']/g, "");
+  if (dequoted !== command) {
+    const again = decideBashText(dequoted, paths);
+    if (again && again.kind === "deny") return again;
+  }
+  return decideBashText(command, paths) ?? decideBashShape(command, paths);
+}
 
+/** The refusals that read the command as text, whatever its shape. Null when none applies. */
+function decideBashText(command: string, paths: Paths): Decision | null {
   // What is refused whatever its shape: a pipe, a chain or quotes cannot launder any of it.
   // Quoted text (a search phrase) is left out of the word checks, never out of the secret,
   // merge and nested-shell ones.
@@ -719,6 +775,12 @@ export function decideBash(raw: string, paths: Paths): Decision {
       return deny("a force push is never the companion's to do");
     return deny("pushing is the work session's job: the companion writes no code");
   }
+  return null;
+}
+
+/** What the command's shape decides once no text refusal applied. */
+function decideBashShape(command: string, paths: Paths): Decision {
+  const bare = unquoted(command);
   const stripped = command.replace(HARMLESS_REDIRECTS, " ").trim();
   if (/>/.test(unquoted(stripped)))
     return deny("writing files from the shell is not the companion's: it writes only its memory");
@@ -735,11 +797,20 @@ export function decideBash(raw: string, paths: Paths): Decision {
   }
   // A `gh pr` command that is not plain (an escape, a substitution, a chain) could spell a
   // merge no check here reads: it is refused, not asked.
-  if (!words && /\bgh\b/.test(bare) && /\bpr\b/.test(bare))
-    return deny("a gh pr command runs only written plainly, one per call");
+  if (!words && /\bgh\b/.test(bare) && /\b(pr|api|auth|repo|release|workflow)\b/.test(bare))
+    return deny("a gh command that can change something runs only written plainly, one per call");
   if (!words || words.length === 0) return ask("a command a plain split cannot vouch for");
+  // A variable assignment or a wrapper word in front: the command behind it is judged, and
+  // at best it asks (an assignment can change what the command does).
+  let start = 0;
+  while (start < words.length && (/^\w+=/.test(words[start]) || WRAPPERS.has(words[start])))
+    start++;
+  if (start > 0) {
+    if (start === words.length) return ask("a command that only sets variables");
+    const inner = decideBash(words.slice(start).map(quoteWord).join(" "), paths);
+    return inner.kind === "deny" ? inner : ask("a command behind a variable or a wrapper");
+  }
   const [cmd, ...args] = words;
-  if (/^\w+=/.test(cmd)) return ask("a command that sets variables");
   if (ENV_DUMPERS.has(cmd)) return deny("the environment holds credentials and is never printed");
   if (FILE_WRITERS.has(cmd))
     return deny("the companion writes only its memory folder, with Write and Edit");
@@ -801,10 +872,11 @@ function stringValues(v: unknown): string[] {
 }
 
 /** What the policy knows about the turn: whether every message in it was one she typed. */
-export type TurnContext = { typed: boolean };
+export type TurnContext = { typed: boolean; watch?: boolean };
 
+// No left boundary on the stems: "automerge" and "auto-merge" are merges too.
 const RISKY_MESSAGE =
-  /\b(merg|mescl|push|deploy|approv|aprov|--admin|--force|force-push|force push)/i;
+  /(merg|mescl|squash|rebase|push|deploy|approv|aprov|force[- ]?push|\bsub(a|ir)\b|\bsob(e|ir)\b|public|implant|fundir|integr|reset|clean|\brm\b|delet|apag|credencia|credential|secret|segredo|token|\.env|--admin|--force)/i;
 
 export function decide(
   toolName: string,
@@ -813,6 +885,9 @@ export function decide(
   turn: TurnContext = { typed: false },
 ): Decision {
   if (toolName.startsWith(TELEGRAM_TOOL_PREFIX)) {
+    // A watch turn reaches her only through notify: its text can come from a PR or a session.
+    if (turn.watch && toolName !== `${TELEGRAM_TOOL_PREFIX}notify`)
+      return deny("a watch turn pings her with notify, and nothing else");
     // A file goes out from where the agent may read; from anywhere else it asks, and a
     // secret never goes.
     const files = Array.isArray(input.files) ? input.files.map(str) : [];
@@ -830,13 +905,18 @@ export function decide(
   // it speaks of a merge, a push, a deploy or an approval.
   if (toolName === "SendMessage") {
     if (!turn.typed) return ask("a message to a session in a turn she did not type");
+    // Letters that only look Latin (Cyrillic, Greek) could spell a word this check cannot read.
+    if (/[\u0370-\u03FF\u0400-\u04FF]/.test(stringValues(input).join(" ")))
+      return ask("a message to a session in letters this check cannot read");
     // Every field, not only `message`: a summary or a structured message carries words too.
     // Invisible format characters (a zero-width space, a soft hyphen) cannot split a word.
     if (
       RISKY_MESSAGE.test(
         stringValues(input)
           .join(" ")
-          .replace(/\p{Cf}/gu, ""),
+          // NFKC folds full-width letters; invisible format characters cannot split a word.
+          .normalize("NFKC")
+          .replace(/[\p{Cf}\p{Mn}\p{Default_Ignorable_Code_Point}]/gu, ""),
       )
     )
       return ask("a message to a session about a merge, push, deploy or approval");
@@ -872,7 +952,16 @@ export function decide(
     const target = str(input.file_path);
     if (!target) return deny("a write with no path");
     const abs = resolvePath(target, paths);
-    if (inside(abs, join(paths.dataDir, "memory")) && !isSecretPath(abs, paths)) return allow;
+    // Memory is Markdown notes and nothing else: no file a tool could run or read as a
+    // config (a planted `.git`, a `config`, a script). Memory written from text she did not
+    // type (a watch line, a forward, a voice note) would direct the turns she does type: it
+    // asks then.
+    const notes =
+      inside(abs, join(paths.dataDir, "memory")) &&
+      /\.md$/i.test(abs) &&
+      !/[\\/]\.git([\\/]|$)/.test(abs);
+    if (notes && !isSecretPath(abs, paths))
+      return turn.typed ? allow : ask("writing memory in a turn she did not type");
     return deny("the companion writes only its memory folder");
   }
 

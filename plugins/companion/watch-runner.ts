@@ -18,7 +18,7 @@ import { createInterface } from "readline";
 import { join } from "path";
 import { childEnv } from "./redact.ts";
 
-const QUIET_KINDS = new Set(["watch-started", "github-back", "watch-error"]);
+const QUIET_KINDS = new Set(["watch-started", "github-back", "watch-error", "watch-ok"]);
 const FAILED_PASSES_BEFORE_TELLING = 5;
 
 /** The event kind of one watch line (`<kind> | <subject> | <detail>`). */
@@ -113,7 +113,9 @@ export class WatchRunner {
           `every pass has failed ${this.failedPasses} times in a row (${text.split(" | ").slice(2).join(" | ")})`,
         );
     } else if (kindOf(text) !== "watch-error") {
+      // A pass worked: the row of failures ended, and a later outage can be told again.
       this.failedPasses = 0;
+      this.toldBroken = false;
     }
     if (!wakes(text)) {
       this.opts.log(`watch: ${text}`);

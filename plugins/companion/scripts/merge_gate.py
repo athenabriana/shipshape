@@ -101,19 +101,22 @@ def candidate_folders(extra: list[str]) -> list[str]:
     for entry in S.live_sessions(S.claude_home()):
         if isinstance(entry.get("cwd"), str):
             add(entry["cwd"])
-    root = Path.home() / "Workspaces"
-    try:
-        # Two levels down (Workspaces/<group>/<repo>), where checkouts usually live.
-        for group in sorted(p for p in root.iterdir() if p.is_dir()):
-            try:
-                children = sorted(p for p in group.iterdir() if p.is_dir())
-            except OSError:
-                continue
-            for folder in [group, *children]:
-                if (folder / ".git").exists():
-                    add(str(folder))
-    except OSError:
-        pass
+    # ~/Workspaces, and the companion service's own read roots (COMPANION_REPOS) when set.
+    roots = [Path.home() / "Workspaces"]
+    roots += [Path(r).expanduser() for r in os.environ.get("COMPANION_REPOS", "").split(":") if r]
+    for root in roots:
+        try:
+            # Two levels down (<root>/<group>/<repo>), where checkouts usually live.
+            for group in sorted(p for p in root.iterdir() if p.is_dir()):
+                try:
+                    children = sorted(p for p in group.iterdir() if p.is_dir())
+                except OSError:
+                    continue
+                for folder in [group, *children]:
+                    if (folder / ".git").exists():
+                        add(str(folder))
+        except OSError:
+            pass
     return found
 
 

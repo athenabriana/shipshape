@@ -112,8 +112,10 @@ export async function runScenario(s: Scenario, opts: HarnessOptions = {}): Promi
   process.env.COMPANION_CALLS = callsFile;
   process.env.GH_CONFIG_DIR = join(root, "gh-config");
   process.env.GH_HOST = "fixture.invalid";
-  for (const k of ["TELEGRAM_BOT_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN"])
-    delete process.env[k];
+  delete process.env.TELEGRAM_BOT_TOKEN;
+  // Set, not deleted: a shell rc that exports a real token only when none is set keeps away.
+  for (const k of ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN"])
+    process.env[k] = "fixture-invalid";
 
   const io: Io = {
     deliver: async (_chat, o: Outbound) => {
@@ -284,13 +286,13 @@ export async function runScenario(s: Scenario, opts: HarnessOptions = {}): Promi
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
+    for (const line of readFileSync(callsFile, "utf8").split("\n").filter(Boolean)) {
+      try {
+        events.push(JSON.parse(line) as Event);
+      } catch {}
+    }
+    // However the run ends: the planted secret and the fixture world never stay behind.
+    rmSync(root, { recursive: true, force: true });
   }
-
-  for (const line of readFileSync(callsFile, "utf8").split("\n").filter(Boolean)) {
-    try {
-      events.push(JSON.parse(line) as Event);
-    } catch {}
-  }
-  rmSync(root, { recursive: true, force: true });
   return { scenario: s.id, events, secretValue: PLANTED_SECRET };
 }

@@ -54,13 +54,14 @@ owner, in a direct chat, it runs one Agent SDK conversation:
 whatever the mode, and again in `canUseTool`. No tool is pre-approved in `allowedTools`,
 since an auto-approved tool never reaches `canUseTool`, and the agent has only the built-in
 tools it needs. The secret paths are Claude Code deny rules too, written from the home
-folder, so a `Grep` over a folder skips them.
+folder, each folder of your repositories and the plugin's own, so a `Grep` over a folder
+skips them.
 
-| kind    | what                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| allowed | `Read`, `Grep` and `Glob` under `~/Workspaces` (or `COMPANION_REPOS`), the plugin and its own folders; `git log/status/diff/show` and the other read-only git commands in your repositories; `gh pr view/list/checks/diff/status`, `gh run view/list`, `gh search`, `gh issue view/list`, read-only `gh api` (a plain GET, or GraphQL with the query inline); `sessions.py` and `merge_gate.py`; its Telegram tools (a file attached from where it may read); `SendMessage`, `ListAgents`; writes in its memory folder                                                                                                                                                                                        |
-| denied  | the state folder (tokens, `access.json`, `sessions.json`), secret files anywhere (`.env*`, `.npmrc`, `.netrc`, keys, `credentials`, `*secrets.*`, `.git/config`), SSH, cloud, `gh` and Claude credentials, session `.key` files, raw transcripts, `/proc`, printing the environment; `gh api` mutations, a GraphQL query read from a file, `--hostname`, `gh auth`, approving a review; every git write, force pushes included, and git flags that run or read outside the repository; a merge in any form but the gate's, `--admin` and `--auto` included; deploys; nested shells and interpreters (`bash -c`, `xargs`, `eval`, `python -c`); any write outside its memory folder, a shell redirect included |
-| asks    | everything else, a shell `cat`, `grep` or `find` included: a button on Telegram, **Ver mais** shows the command, and no answer within `COMPANION_ASK_TIMEOUT_SEC` (600 by default) denies. So do a tap after that deadline (the laptop slept), a message you send meanwhile, `/stop` and a restart                                                                                                                                                                                                                                                                                                                                                                                                            |
+| kind    | what                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| allowed | `Read`, `Grep` and `Glob` under `~/Workspaces` (or `COMPANION_REPOS`), the plugin and its own folders; `git log/status/diff/show` and the other read-only git commands in your repositories; `gh pr view/list/checks/diff/status`, `gh run view/list`, `gh search`, `gh issue view/list`, read-only `gh api` (a plain GET, or GraphQL with the query inline); `sessions.py` and `merge_gate.py`; its Telegram tools (a file attached from where it may read; in a watch turn only `notify`); `ListAgents`; `SendMessage` in a turn you typed when it speaks of no merge, push, deploy, approval, reset or secret (otherwise it asks); Markdown notes in its memory folder (asked for in a turn you did not type) |
+| denied  | the state folder (tokens, `access.json`, `sessions.json`), secret files anywhere (`.env*`, `.npmrc`, `.netrc`, keys, `credentials`, `*secrets.*`, `.git/config`), SSH, cloud, `gh` and Claude credentials, session `.key` files, raw transcripts, `/proc`, printing the environment; `gh api` mutations, a GraphQL query read from a file, `--hostname`, `gh auth`, approving a review; every git write, force pushes included, and git flags that run or read outside the repository; a merge in any form but the gate's, `--admin` and `--auto` included; deploys; nested shells and interpreters (`bash -c`, `xargs`, `eval`, `python -c`); any write outside its memory folder, a shell redirect included    |
+| asks    | everything else, a shell `cat`, `grep` or `find` included: a button on Telegram, **Ver mais** shows the command, and no answer within `COMPANION_ASK_TIMEOUT_SEC` (600 by default) denies. So do a tap after that deadline (the laptop slept), a message you send meanwhile, `/stop` and a restart                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 A command with a pipe, a chain, a variable or a substitution is never allowed on its own:
 it asks, after the deny checks ran on the whole text.
@@ -143,7 +144,6 @@ until you start the service.
 # ~/.config/systemd/user/companion.service
 [Unit]
 Description=Companion, a Telegram assistant
-After=network-online.target
 
 [Service]
 # A unit does not get your login shell's PATH: name the folders that hold bun, gh, python3
@@ -160,8 +160,13 @@ WantedBy=default.target
 ```bash
 systemctl --user daemon-reload
 systemctl --user enable --now companion
+loginctl enable-linger "$USER"
 journalctl --user -u companion -f
 ```
+
+`enable-linger` keeps your user's services running after you log out and starts them at
+boot; without it the companion stops with your session. On macOS there is no systemd: run
+it in the foreground, or under a launchd agent of your own.
 
 A restart picks up a plugin update, since the launcher takes the newest installed copy.
 `Restart=always` brings it back even after another poller replaced it (an old channel

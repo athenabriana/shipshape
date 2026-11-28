@@ -50,6 +50,13 @@ export function checkMerge(req: MergeRequest, gate: GateResult, typed: boolean):
     const why = (gate.reasons ?? []).join("; ") || "the review gate did not pass";
     return { ok: false, reason: `the review gate refused the merge: ${why}` };
   }
+  // Athena's rule is a clean verdict on the head: a disputed one goes back to her as a
+  // question with its refusals named, never to the confirm button.
+  if (gate.verdict !== "clean")
+    return {
+      ok: false,
+      reason: `the review verdict is ${gate.verdict ?? "missing"}, not clean: name each open point to her and let the PR go back for a review round`,
+    };
   if (gate.pr !== `${req.repo}#${req.number}`)
     return { ok: false, reason: "the gate answered for another PR" };
   if (gate.head !== req.head)

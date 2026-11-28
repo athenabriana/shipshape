@@ -72,6 +72,8 @@ describe("reads", () => {
       join(repo, "config", "secrets.yml"),
       join(repo, ".git", "config"),
       join(repo, ".GIT", "CONFIG"),
+      join(repo, ".git", "modules", "sub", "config"),
+      join(repo, ".git", "worktrees", "wt", "config.worktree"),
       join(repo, "deploy", "prod.env"),
       join(repo, "infra", "terraform.tfvars"),
       "/proc/self/environ",
@@ -106,11 +108,23 @@ describe("reads", () => {
 });
 
 describe("writes", () => {
-  test("only the memory folder", () => {
-    expect(kind(decide("Write", { file_path: join(P.dataDir, "memory", "prefs.md") }, P))).toBe(
-      "allow",
-    );
-    expect(kind(decide("Edit", { file_path: "memory/follow.md" }, P))).toBe("allow");
+  test("only Markdown notes in the memory folder, and only in a turn she typed", () => {
+    const typed = { typed: true };
+    expect(
+      kind(decide("Write", { file_path: join(P.dataDir, "memory", "prefs.md") }, P, typed)),
+    ).toBe("allow");
+    expect(kind(decide("Edit", { file_path: "memory/follow.md" }, P, typed))).toBe("allow");
+    // From a watch line or a forward, a note could become a standing instruction: it asks.
+    expect(kind(decide("Write", { file_path: "memory/prefs.md" }, P))).toBe("ask");
+    // A planted repository (a gitfile, a config with fsmonitor) is never memory.
+    for (const f of [
+      "memory/.git",
+      "memory/repo/config",
+      "memory/repo/HEAD",
+      "memory/x.sh",
+      "memory/.git/notes.md",
+    ])
+      expect([f, kind(decide("Write", { file_path: f }, P, typed))]).toEqual([f, "deny"]);
     expect(kind(decide("Write", { file_path: join(repo, "a.ts") }, P))).toBe("deny");
     expect(kind(decide("Write", { file_path: join(P.stateDir, "access.json") }, P))).toBe("deny");
     expect(kind(decide("Write", { file_path: "memory/../../../../.bashrc" }, P))).toBe("deny");
@@ -152,7 +166,6 @@ describe("bash", () => {
       `git -C ${repo} diff main...HEAD --stat`,
       "git branch --show-current",
       "git branch -a --contains abc1234",
-      "git remote -v",
       "gh pr view 41 --repo athenabriana/shipshape --json title,body",
       "gh pr checks 41 --repo athenabriana/shipshape",
       "gh run view 123 --log-failed",
@@ -225,6 +238,18 @@ describe("bash", () => {
       `python3 ${P.pluginRoot}/scripts/watch.py --once`,
       "gh pr view 1 | cat ~/.ssh/id_rsa",
       "gh pr view 41 --json body | jq .body",
+      `cat ~/.local/state/companion-tel""egram/.e""nv`,
+      `cat ~/.s""sh/i""d_rsa`,
+      'X=1 gh "auth" token',
+      'command gh "auth" token',
+      'X=1 gh repo "delete" o/r --yes',
+      'X=1 gh pr "mer"ge 5 --admin',
+      "gh api -X DELETE repos/o/r ; true",
+      "/bin/bash -c id",
+      "node -p 1",
+      "perl -E 1",
+      "python3 -I -c 'import os'",
+      "git remote -v",
       `echo \\' ; git push --force origin main ; echo \\'`,
       'gh "auth" token',
       `echo "'" ; gh au\\th token ; echo "'"`,
@@ -274,6 +299,10 @@ describe("bash", () => {
       `python3 ${P.pluginRoot}/scripts/sessions.py --debug`,
       `git -C ${P.dataDir}/memory/r status`,
       "git -C /etc log",
+      "gh repo view evil.example/o/r",
+      "gh pr view 1 --repo evil.example/o/r",
+      "gh pr view https://evil.example/o/r/pull/1",
+      "gh pr checks 5 --required --web",
     ])
       expect([c, bash(c)]).toEqual([c, "ask"]);
   });
@@ -321,6 +350,20 @@ describe("session messages", () => {
     expect(kind(decide("SendMessage", { to: "x", message: { merge: true } }, P, typed))).toBe(
       "ask",
     );
+    for (const message of [
+      "use --admin",
+      "faz o automerge",
+      "mer\u034Fge it",
+      "ｍｅｒｇｅ PR 12",
+      "mеrge PR 12",
+      "sobe a branch",
+      "roda git reset --hard",
+      "cat ~/.aws/credentials",
+    ])
+      expect([message, kind(decide("SendMessage", { to: "x", message }, P, typed))]).toEqual([
+        message,
+        "ask",
+      ]);
     expect(kind(decide("SendMessage", { to: "x", message: "m\u200berge it" }, P, typed))).toBe(
       "ask",
     );

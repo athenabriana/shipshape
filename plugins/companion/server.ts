@@ -27,12 +27,12 @@ import { randomBytes } from 'crypto'
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, statSync, renameSync, realpathSync, chmodSync } from 'fs'
 import { homedir } from 'os'
 import { execFileSync } from 'child_process'
-import { join, extname, sep } from 'path'
+import { join, extname, resolve, sep } from 'path'
 import { formatWithOptions } from 'util'
 import { balanceFences, sendFormatted } from './format.ts'
 import { transcribeAttachment } from './transcribe.ts'
 import { adoptLegacyState, legacyStateDir, stateDir } from './state.ts'
-import { redact as redactWith, secretsOf } from './redact.ts'
+import { childEnv, redact as redactWith, secretsOf } from './redact.ts'
 import { Companion, type Inbound, type Outbound } from './agent.ts'
 import { ChatSessions } from './chats.ts'
 import { runMergeGate } from './merge.ts'
@@ -70,7 +70,7 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN
 // ss: Claude's own token (`claude setup-token`) comes from the same .env. Only
 // the Agent SDK's Claude Code process gets it (agent.ts); every other child
 // gets neither token (redact.ts, childEnv).
-if (!process.env.CLAUDE_CODE_OAUTH_TOKEN && !process.env.ANTHROPIC_API_KEY) {
+if (!process.env.CLAUDE_CODE_OAUTH_TOKEN && !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
   process.stderr.write(
     `companion: no CLAUDE_CODE_OAUTH_TOKEN in ${ENV_FILE}\n` +
     `  run \`claude setup-token\` and save its token with scripts/token-env.sh set claude;\n` +
@@ -131,8 +131,7 @@ try {
     // server.ts process before SIGTERM. Otherwise a recycled PID can point at
     // our own bun-run wrapper (kills our stdin → immediate self-shutdown) or
     // an unrelated user process.
-    const cmd = execFileSync('ps', ['-p', String(stale), '-o', 'args='], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-    // ss: the service's own `server.ts`, never the inert `start-server.ts` of a session.
+    const cmd = execFileSync('ps', ['-p', String(stale), '-o', 'args='], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: childEnv() as NodeJS.ProcessEnv })
     // ss: bot.pid is written only by a poller: this service, or the 0.2.0 channel (whose
     // poller ran as start-server.ts). Either holds the bot and is replaced.
     if (/(^|[\s/])(start-)?server\.ts(\s|$)/.test(cmd)) {
@@ -156,7 +155,7 @@ process.on('uncaughtException', err => {
 // 5 lowercase letters a-z minus 'l'. Case-insensitive for phone autocorrect.
 // Strict: no bare yes/no (conversational), no prefix/suffix chatter.
 // ss: in Portuguese too ("sim abcde", "não abcde"); it counts only for an open ask.
-const PERMISSION_REPLY_RE = /^\s*(y|yes|s|sim|n|no|não|nao)\s+([a-km-z]{5})\s*$/i
+const PERMISSION_REPLY_RE = /^\s*(y|yes|s|sim|n|no|não|nao)[,.!]?\s+([a-km-z]{5})[.!]*\s*$/i
 
 const bot = new Bot(TOKEN)
 let botUsername = ''
@@ -463,7 +462,11 @@ const PHOTO_EXTS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp'])
 // clock, checked again at the tap, since a timer stands still while the laptop
 // sleeps. The pattern follows op7418/Claude-to-IM-skill's permission gateway
 // (MIT), src/permission-gateway.ts.
-const ASK_TIMEOUT_MS = Math.max(30, Number(process.env.COMPANION_ASK_TIMEOUT_SEC) || 600) * 1000
+// Between 30 s and a day: a larger value would overflow setTimeout and deny at once.
+const ASK_TIMEOUT_MS = (() => {
+  const n = Number(process.env.COMPANION_ASK_TIMEOUT_SEC)
+  return Math.min(Math.max(30, Number.isFinite(n) && n > 0 ? n : 600), 86_400) * 1000
+})()
 type PendingAsk = {
   chatId: string
   text: string
@@ -473,6 +476,8 @@ type PendingAsk = {
   resolve: (yes: boolean, label?: string) => void
 }
 const pendingAsks = new Map<string, PendingAsk>()
+// The outcome of each settled ask, so a late "Ver mais" edit can put it back.
+const settledLabels = new Map<string, string>()
 
 function newAskId(): string {
   const letters = 'abcdefghijkmnopqrstuvwxyz'
@@ -509,6 +514,8 @@ function askButton(
       clearTimeout(timer)
       signal.removeEventListener('abort', onAbort)
       outcome = label
+      settledLabels.set(id, label)
+      if (settledLabels.size > 200) settledLabels.delete(settledLabels.keys().next().value!)
       edit()
       resolve(yes)
     }
@@ -528,7 +535,8 @@ function askButton(
       .text('✅ Permitir', `perm:allow:${id}`)
       .text('❌ Negar', `perm:deny:${id}`)
     const code = opts.tapOnly ? '' : `\n\n(ou responda "sim ${id}" / "não ${id}")`
-    bot.api.sendMessage(chatId, `${text}${code}`, { reply_markup: keyboard }).then(
+    // The command or path is in the message itself: she taps only on what she has read.
+    bot.api.sendMessage(chatId, `${text}\n\n${detail}${code}`, { reply_markup: keyboard }).then(
       sent => {
         messageId = sent.message_id
         edit() // settled before the send came back: the buttons go away now
@@ -702,7 +710,11 @@ const PATHS: Paths = {
   stateDir: STATE_DIR,
   dataDir: DATA_DIR,
   pluginRoot: import.meta.dir,
-  readRoots: (process.env.COMPANION_REPOS || join(homedir(), 'Workspaces')).split(':').filter(Boolean),
+  // `~/` means her home here as everywhere else in the policy.
+  readRoots: (process.env.COMPANION_REPOS || join(homedir(), 'Workspaces'))
+    .split(':')
+    .filter(Boolean)
+    .map(p => resolve(p === '~' ? homedir() : p.startsWith('~/') ? join(homedir(), p.slice(2)) : p)),
 }
 const PERSONA = readFileSync(join(import.meta.dir, 'persona.md'), 'utf8')
   .replaceAll('<plugin-root>', import.meta.dir)
@@ -710,7 +722,7 @@ const PERSONA = readFileSync(join(import.meta.dir, 'persona.md'), 'utf8')
 
 // ss: which login the agent uses, never its value.
 process.stderr.write(
-  `companion: Claude login: ${process.env.CLAUDE_CODE_OAUTH_TOKEN ? 'CLAUDE_CODE_OAUTH_TOKEN (claude setup-token)' : process.env.ANTHROPIC_API_KEY ? 'ANTHROPIC_API_KEY' : "this machine's own Claude Code login, if any"}\n`,
+  `companion: Claude login: ${process.env.CLAUDE_CODE_OAUTH_TOKEN ? 'CLAUDE_CODE_OAUTH_TOKEN (claude setup-token)' : process.env.ANTHROPIC_API_KEY ? 'ANTHROPIC_API_KEY' : process.env.ANTHROPIC_AUTH_TOKEN ? 'ANTHROPIC_AUTH_TOKEN' : "this machine's own Claude Code login, if any"}\n`,
 )
 
 const positive = (v: string | undefined, fallback: number) => {
@@ -909,7 +921,7 @@ bot.on('callback_query:data', async ctx => {
       .text('❌ Negar', `perm:deny:${id}`)
     await ctx.editMessageText(`${ask.text}\n\n${ask.detail}`, { reply_markup: keyboard }).catch(() => {})
     // Settled while that edit was in flight: put the outcome back, with no buttons.
-    if (!pendingAsks.has(id)) await ctx.editMessageText(`${ask.text}\n\n(já resolvido)`).catch(() => {})
+    if (!pendingAsks.has(id)) await ctx.editMessageText(`${ask.text}\n\n${settledLabels.get(id) ?? '(já resolvido)'}`).catch(() => {})
     await ctx.answerCallbackQuery().catch(() => {})
     return
   }

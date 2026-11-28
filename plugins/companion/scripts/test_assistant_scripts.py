@@ -50,7 +50,7 @@ class Redact(unittest.TestCase):
         self.assertEqual(S.redact("postgres://admin:S3cret@db/x"), "postgres://admin:[hidden]@db/x")
 
     def test_pass_as_a_whole_key(self):
-        for text in ["PASS=hunter2", "pass: hunter2", "db-pass: hunter2", "DB_PASS=hunter2"]:
+        for text in ["PASS=hunter2", "pass: hunter2", "db-pass: hunter2", "DB_PASS=hunter2", "SMTP_PASSCODE=hunter2", "DB_PASSKEY=hunter2"]:
             self.assertNotIn("hunter2", S.redact(text), text)
 
     def test_plain_words_survive(self):

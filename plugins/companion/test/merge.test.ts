@@ -40,6 +40,13 @@ test("a merge word by voice is refused before anything else", () => {
   });
 });
 
+test("a disputed verdict never reaches the button: the rule is a clean one", () => {
+  expect(checkMerge(req, { ...passing, verdict: "disputed" }, true)).toMatchObject({
+    ok: false,
+    reason: expect.stringContaining("disputed"),
+  });
+});
+
 test("a failing or broken gate refuses, with its reasons", () => {
   expect(checkMerge(req, { error: "gh failed" }, true)).toMatchObject({
     ok: false,
