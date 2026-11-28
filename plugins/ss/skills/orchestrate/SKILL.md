@@ -47,8 +47,9 @@ python3 <plugin-root>/scripts/front_pointer.py get
 ```
 
 - **A pointer exists**: this session already runs a front. Make one read of its Now tab
-  (a Docs `read`, whole) or of its `NOW.md`, and continue from its Next line. When the pointer says `state=outage`, follow "A Docs outage on a doc
-  front" in `<plugin-root>/references/front-doc.md` first.
+  (a Docs `read`, whole) or of its `NOW.md`, and continue from its Next line. When the
+  pointer says `state=outage`, follow "A Docs outage on a doc front" in
+  `<plugin-root>/references/front-doc.md` first.
 - **No pointer**: open a front, as the next section says.
 
 ## Open a front
