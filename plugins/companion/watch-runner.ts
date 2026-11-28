@@ -16,7 +16,7 @@
 import { spawn, type ChildProcess } from "child_process";
 import { createInterface } from "readline";
 import { join } from "path";
-import { childEnv } from "./redact.ts";
+import { childEnv, MASKED_VARS } from "./redact.ts";
 
 const QUIET_KINDS = new Set(["watch-started", "github-back", "watch-error", "watch-ok"]);
 const FAILED_PASSES_BEFORE_TELLING = 5;
@@ -59,7 +59,7 @@ export class WatchRunner {
       : spawn(
           "python3",
           [join(this.opts.pluginRoot, "scripts", "watch.py"), "--state", this.opts.stateFile],
-          { env: childEnv(), stdio: ["ignore", "pipe", "pipe"] },
+          { env: childEnv(process.env, MASKED_VARS), stdio: ["ignore", "pipe", "pipe"] },
         );
     this.child = child;
     const started = Date.now();

@@ -313,6 +313,20 @@ describe("chat to session", () => {
     expect(f.sent[0].o.text).toContain("claude setup-token");
   });
 
+  test("a turn past its time limit is ended, and she is told", async () => {
+    let release!: () => void;
+    const wait = new Promise<void>((r) => (release = r));
+    const { run } = fakeRun(() => ok("tarde"), { wait });
+    const { c, f } = companion(run, { turnTimeoutMs: 30 });
+    c.submit("111", msg("oi"));
+    await Bun.sleep(80);
+    release();
+    await settle();
+    expect(f.sent.map((s) => s.o.text)).toEqual([
+      "Essa demorou demais e eu parei. Me pede de novo se ainda precisar.",
+    ]);
+  });
+
   test("after stop() nothing new starts", async () => {
     const { run, calls } = fakeRun(() => ok("ok"));
     const { c } = companion(run);

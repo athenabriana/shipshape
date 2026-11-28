@@ -849,6 +849,8 @@ bot.command('nova', async ctx => {
   const gated = dmCommandGate(ctx)
   if (!gated || gated.senderId !== ownerId(gated.access)) return
   denyAsks(String(ctx.chat!.id), '✖ Conversa nova.')
+  // A voice note still being transcribed belongs to the old conversation.
+  stopEpoch.set(String(ctx.chat!.id), (stopEpoch.get(String(ctx.chat!.id)) ?? 0) + 1)
   const forgot = companion.reset(String(ctx.chat!.id))
   await ctx.reply(forgot ? 'Conversa nova. Pode falar.' : 'Já é uma conversa nova.')
 })
@@ -951,11 +953,14 @@ bot.on('message:photo', async ctx => {
       const file = await ctx.api.getFile(best.file_id)
       if (!file.file_path) return undefined
       const url = `https://api.telegram.org/file/bot${TOKEN}/${file.file_path}`
-      const res = await fetch(url)
+      // A stalled download must not hold the update queue, which carries her taps and /stop.
+      const res = await fetch(url, { signal: AbortSignal.timeout(30_000) })
       if (!res.ok) return undefined
       const buf = Buffer.from(await res.arrayBuffer())
-      const ext = file.file_path.split('.').pop() ?? 'jpg'
-      const path = join(INBOX_DIR, `${Date.now()}-${best.file_unique_id}.${ext}`)
+      const rawExt = file.file_path.includes('.') ? file.file_path.split('.').pop()! : 'jpg'
+      const ext = rawExt.replace(/[^a-zA-Z0-9]/g, '') || 'jpg'
+      const uniqueId = best.file_unique_id.replace(/[^a-zA-Z0-9_-]/g, '') || 'photo'
+      const path = join(INBOX_DIR, `${Date.now()}-${uniqueId}.${ext}`)
       mkdirSync(INBOX_DIR, { recursive: true, mode: 0o700 })
       writeFileSync(path, buf, { mode: 0o600 })
       return path

@@ -182,7 +182,8 @@ session still loading 0.2.0, for example), so stop those first.
 - Remove everything: `claude plugin uninstall companion@shipshape`, then delete
   `~/.local/state/companion-telegram/` and `~/.local/share/companion/`. A 0.2.0 install also
   left `~/.claude/channels/telegram/` (a copy of the bot's token, which the service copies
-  back when its own `.env` is missing): delete it too.
+  back when its own `.env` is missing): delete it too, and the conversations' transcripts
+  under `~/.claude/projects/`, in the folder named after `~/.local/share/companion`.
 
 ## Sessions in other permission modes
 
@@ -196,18 +197,19 @@ it. It lets any local session message any other one without approval, so weigh i
 
 Set these in the `.env` (or in the unit's environment):
 
-| variable                      | effect                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------------ |
-| `COMPANION_OWNER_ID`          | the one Telegram user ID the agent answers, needed when more than one is allowlisted |
-| `COMPANION_SESSION_IDLE_DAYS` | a chat's session idle this long starts fresh, by default 7                           |
-| `COMPANION_SESSION_MAX_MB`    | a chat's session whose transcript grew past this starts fresh, by default 8          |
-| `COMPANION_WATCH_DAILY_CAP`   | watch turns per day, at most, by default 24; past it, events are only logged         |
-| `COMPANION_REPOS`             | folders read without asking, `:`-separated, by default `~/Workspaces`                |
-| `COMPANION_MODEL`             | the model, by default Claude Code's                                                  |
-| `COMPANION_ASK_TIMEOUT_SEC`   | how long a permission button waits before it denies, by default 600                  |
-| `COMPANION_WATCH`             | `off` turns the watch off                                                            |
-| `COMPANION_DATA_DIR`          | the agent's working folder, by default `${XDG_DATA_HOME:-~/.local/share}/companion`  |
-| `TELEGRAM_STATE_DIR`          | the state folder, by default `${XDG_STATE_HOME:-~/.local/state}/companion-telegram`  |
+| variable                      | effect                                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `COMPANION_OWNER_ID`          | the one Telegram user ID the agent answers, needed when more than one is allowlisted      |
+| `COMPANION_SESSION_IDLE_DAYS` | a chat's session idle this long starts fresh, by default 7                                |
+| `COMPANION_SESSION_MAX_MB`    | a chat's session whose transcript grew past this starts fresh, by default 8               |
+| `COMPANION_WATCH_DAILY_CAP`   | watch turns per day, at most, by default 24; past it, events are only logged              |
+| `COMPANION_REPOS`             | folders read without asking, `:`-separated, by default `~/Workspaces`                     |
+| `COMPANION_MODEL`             | the model, by default Claude Code's                                                       |
+| `COMPANION_ASK_TIMEOUT_SEC`   | how long a permission button waits before it denies, by default 600, between 30 and 86400 |
+| `COMPANION_PLUGIN_DIR`        | the plugin folder `run-service.sh` starts, by default the newest installed                |
+| `COMPANION_WATCH`             | `off` turns the watch off                                                                 |
+| `COMPANION_DATA_DIR`          | the agent's working folder, by default `${XDG_DATA_HOME:-~/.local/share}/companion`       |
+| `TELEGRAM_STATE_DIR`          | the state folder, by default `${XDG_STATE_HOME:-~/.local/state}/companion-telegram`       |
 
 ## Formatting, images and voice
 

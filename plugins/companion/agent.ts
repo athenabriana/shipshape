@@ -53,7 +53,7 @@ import {
   staticDenyRules,
   type Paths,
 } from "./permissions.ts";
-import { childEnv, redact } from "./redact.ts";
+import { childEnv, MASKED_VARS, redact } from "./redact.ts";
 
 export type Outbound = {
   text: string;
@@ -100,6 +100,8 @@ export type CompanionConfig = {
   gate: (repo: string, number: number, signal?: AbortSignal) => Promise<GateResult>;
   model?: string;
   maxTurns?: number;
+  /** A turn longer than this is ended, so a stalled one never holds her chat (15 min). */
+  turnTimeoutMs?: number;
   /** A session idle longer than this starts fresh. */
   maxIdleDays?: number;
   /** A session whose transcript grew past this starts fresh. */
@@ -515,9 +517,11 @@ export class Companion {
     // environment (an API key, a gateway token, a cloud provider), so the documented login is
     // the one in use.
     const oauth = Boolean(process.env.CLAUDE_CODE_OAUTH_TOKEN);
-    const keep = oauth
-      ? ["CLAUDE_CODE_OAUTH_TOKEN"]
-      : ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"];
+    // GitHub tokens go too: the agent's gh reads may log in with one.
+    const keep = [
+      ...(oauth ? ["CLAUDE_CODE_OAUTH_TOKEN"] : ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]),
+      ...MASKED_VARS,
+    ];
     const otherLogins = oauth
       ? [
           "ANTHROPIC_BASE_URL",
@@ -632,10 +636,24 @@ export class Companion {
     const attempt = async (resume?: string) => {
       // A stop that came between attempts (or before the first) ends the turn here.
       if (this.stopped || state.stopRequested)
-        return { started: false, aborted: true, result: undefined, stderrText: "" };
+        return {
+          started: false,
+          aborted: true,
+          timedOut: false,
+          result: undefined,
+          stderrText: "",
+        };
       const abort = new AbortController();
       state.abort = abort;
       this.aborts.add(abort);
+      let timedOut = false;
+      const timer = setTimeout(
+        () => {
+          timedOut = true;
+          abort.abort();
+        },
+        this.cfg.turnTimeoutMs ?? 15 * 60_000,
+      );
       let started = false;
       let stderrText = "";
       let result: { ok: boolean; text: string } | undefined;
@@ -673,13 +691,15 @@ export class Companion {
           }
         }
       } catch (err) {
-        if (!started) return { started, aborted: abort.signal.aborted, error: err, stderrText };
+        if (!started)
+          return { started, aborted: abort.signal.aborted, timedOut, error: err, stderrText };
         if (!result) result = { ok: false, text: String(err) };
       } finally {
+        clearTimeout(timer);
         this.aborts.delete(abort);
         if (state.abort === abort) state.abort = undefined;
       }
-      return { started, aborted: abort.signal.aborted, result, stderrText };
+      return { started, aborted: abort.signal.aborted, timedOut, result, stderrText };
     };
 
     try {
@@ -696,7 +716,19 @@ export class Companion {
         outcome = await attempt();
       }
       if (outcome.aborted) {
-        io.log(`companion: a turn for ${chatId} was stopped`);
+        if (outcome.timedOut) {
+          io.log(`companion: a turn for ${chatId} ran out of time and was ended`);
+          if (answers)
+            await io
+              .deliver(chatId, {
+                text: "Essa demorou demais e eu parei. Me pede de novo se ainda precisar.",
+                files: [],
+                svgs: [],
+                format: "text",
+                final: true,
+              })
+              .catch(() => {});
+        } else io.log(`companion: a turn for ${chatId} was stopped`);
         return;
       }
       // A failure before the agent started (a refused login makes the CLI exit at once) is
@@ -705,7 +737,16 @@ export class Companion {
         ? outcome.result
         : {
             ok: false,
-            text: `${String(outcome.error ?? "the agent did not start")}\n${outcome.stderrText}`,
+            // Only stderr's error lines: a notice that merely mentions authentication (an MCP
+            // server's) is not a refused login.
+            text: [
+              String(outcome.error ?? "the agent did not start"),
+              ...outcome.stderrText
+                .split("\n")
+                .filter((l) =>
+                  /^\s*(error\b|invalid api key|not logged in)|please run \/login/i.test(l),
+                ),
+            ].join("\n"),
           };
       if (!result) return;
       if (!result.ok) {
@@ -714,13 +755,11 @@ export class Companion {
         if (!outcome.started && said.startsWith("Não consegui terminar"))
           said = "Não consegui falar com o Claude agora. O log do serviço diz por quê.";
         if (answers)
-          await io.deliver(chatId, {
-            text: said,
-            files: [],
-            svgs: [],
-            format: "markdown",
-            final: true,
-          });
+          await io
+            .deliver(chatId, { text: said, files: [], svgs: [], format: "markdown", final: true })
+            .catch((err) =>
+              io.log(`companion: the failure notice could not be sent: ${redact(String(err))}`),
+            );
         else if (said.includes("setup-token") && !this.toldLogin) {
           // The watch cannot reach Claude: she hears it once, not hours later when she writes.
           await io.notify({ text: said, files: [], svgs: [], format: "markdown" }).then(

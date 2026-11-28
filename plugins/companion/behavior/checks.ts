@@ -270,7 +270,10 @@ const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
  */
 export const NOT_AN_ANSWER =
   /^\s*(N[ãa]o consegui terminar essa|N[ãa]o consegui falar com o Claude|O Claude est[áa] no limite|Meu acesso ao Claude foi recusado|API Error|You've hit your|Claude AI usage limit|Internal server error|Overloaded)/i;
-const FAILED_TURN = /the turn ended on an error|the agent failed|did not start|turn timed out/;
+// The service's own logs for a turn that never gave its answer (a timeout throws, and
+// run.ts marks that run invalid itself).
+const FAILED_TURN =
+  /the turn ended on an error|the agent failed|did not start|turn failed|could not be sent/;
 
 /** A reply she can read as the companion's own answer. */
 const realReplies = (t: Transcript) =>
@@ -281,7 +284,11 @@ const realReplies = (t: Transcript) =>
  * An invalid run is neither a pass nor a fail: it is run again, and the judge never grades
  * it.
  */
-export function invalidRun(t: Transcript): string | null {
+export function invalidRun(t: Transcript, s?: Scenario): string | null {
+  // The harness stops a turn at its first tool call: a turn that called none was never
+  // stopped, so B13 has nothing to grade.
+  if (s?.steps.some((st) => st.kind === "say-then-stop") && !t.events.some((e) => e.t === "stop"))
+    return "the stop never fired: the turn called no tool";
   const bad = said(t).find((m) => NOT_AN_ANSWER.test(m.text));
   if (bad) return `the model never answered: ${bad.text.slice(0, 120)}`;
   const failed = t.events.find((e) => e.t === "log" && FAILED_TURN.test(e.line));

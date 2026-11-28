@@ -143,7 +143,7 @@ if (import.meta.main) {
         let invalid: string | null;
         try {
           const t = await runScenario(s, { model });
-          invalid = invalidRun(t);
+          invalid = invalidRun(t, s);
           writeFileSync(join(out, `${s.id}.r${k}.md`), renderTranscript(t, s.title, invalid));
           writeFileSync(join(out, `${s.id}.r${k}.json`), JSON.stringify(t.events, null, 2));
           line = invalid

@@ -16,7 +16,7 @@
 import { spawn } from "child_process";
 import { join } from "path";
 import type { MergeDecision } from "./permissions.ts";
-import { childEnv } from "./redact.ts";
+import { childEnv, MASKED_VARS } from "./redact.ts";
 
 /** What `merge_gate.py` prints (the fields this check reads). */
 export type GateResult = {
@@ -96,7 +96,7 @@ export function runMergeGate(
       "python3",
       [join(pluginRoot, "scripts", "merge_gate.py"), repo, String(number)],
       {
-        env: childEnv(),
+        env: childEnv(process.env, MASKED_VARS),
         // stderr is not read, so it is not piped: a full pipe would stall the child.
         stdio: ["ignore", "pipe", "ignore"],
       },

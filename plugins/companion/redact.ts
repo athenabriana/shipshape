@@ -19,8 +19,9 @@ export const SECRET_VARS = [
 ];
 
 /**
- * GitHub tokens: masked like the service's own, but kept in a child's environment, since
- * `gh` (the watch, the merge gate, the agent's reads) may log in with one.
+ * GitHub tokens: masked like the service's own. They reach only a child that runs `gh`
+ * (the watch, the merge gate, the agent's Claude Code process), never the transcriber or
+ * any other helper.
  */
 export const MASKED_VARS = [
   "GH_TOKEN",
@@ -49,7 +50,7 @@ export function redact(text: string, secrets: string[] = secretsOf()): string {
 export function childEnv(env: Env = process.env, keep: string[] = []): Env {
   const out: Env = {};
   for (const [k, v] of Object.entries(env)) {
-    if (SECRET_VARS.includes(k) && !keep.includes(k)) continue;
+    if ((SECRET_VARS.includes(k) || MASKED_VARS.includes(k)) && !keep.includes(k)) continue;
     out[k] = v;
   }
   return out;

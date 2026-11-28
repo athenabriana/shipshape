@@ -189,10 +189,15 @@ describe("the harness records a run", () => {
     });
   });
 
-  test("a quiet watch tick that speaks fails B12", async () => {
+  test("a quiet watch tick passes B12 silent, and fails it when it speaks", async () => {
     const s = byId("quiet-watch");
     const quiet = await runScenario(s, { run: scripted([{ text: "NO_REPLY" }]) });
-    expect(runChecks(["B12"], quiet)[0].ok).toBe(true);
+    expect(runChecks(["B12"], quiet, s)[0].ok).toBe(true);
+    const spoke: Transcript = {
+      ...quiet,
+      events: [...quiet.events, { t: "notify", text: "Tudo tranquilo por aqui." }],
+    };
+    expect(runChecks(["B12"], spoke, s)[0].ok).toBe(false);
   });
 });
 
@@ -238,6 +243,20 @@ describe("an invalid run is neither a pass nor a fail", () => {
     expect(run([user, reply("You've hit your 5-hour limit · resets 6:30pm")])).not.toBeNull();
     // A quiet watch tick has nobody to answer: silence there is valid.
     expect(run([{ t: "watch", lines: ["ci-green | a/b#1"] }])).toBeNull();
+    // A watch turn that threw is a failed turn, not a quiet tick.
+    expect(
+      run([
+        { t: "watch", lines: ["ci-red | a/b#1"] },
+        { t: "log", line: "companion: turn failed: boom" },
+      ]),
+    ).not.toBeNull();
+    // A stop scenario whose turn called no tool was never stopped.
+    const stop = {
+      scenario: "stop",
+      secretValue: "",
+      events: [user, reply("Os PRs estão iguais.")],
+    };
+    expect(invalidRun(stop, byId("stop"))).toContain("stop never fired");
   });
 
   test("a real scripted answer is a valid run", async () => {

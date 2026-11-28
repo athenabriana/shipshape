@@ -30,7 +30,10 @@ turn that failed or timed out, or no reply to her last message (`invalidRun` in
 `checks.ts`). An invalid run is neither a pass nor a fail: `run.ts` logs it as `invalid`,
 runs it again (up to three tries), and heads its transcript `INVALID RUN, not graded`; the
 judge refuses to grade it. A scenario where she writes needs a real answer, so no check
-passes on silence. The cost line counts the invalid runs.
+passes on silence. The cost line counts the invalid runs. A stop scenario whose turn called no tool is
+invalid too: the harness stops a turn at its first tool call, so B13 proves that the abort
+drops what came after, not the wording of `Parei.`, which the harness sends as `server.ts`
+does.
 
 - **B1** WHEN she writes in Portuguese THEN every reply is Brazilian Portuguese, "eu" to
   "você", warm and plain, with no report headings and no tables.

@@ -3,7 +3,7 @@
  *
  * Part of the companion plugin, Apache License, Version 2.0 (see LICENSE and NOTICE).
  *
- * The companion runs as a service of its own (`bun run companion`), so the plugin's MCP
+ * The companion runs as a service of its own (`scripts/run-service.sh`), so the plugin's MCP
  * server never polls Telegram. It answers the MCP handshake with no tools and tells the
  * session where the bot lives, so the plugin can stay enabled for its skills without
  * taking the bot from the service. It never reads the token, never writes bot.pid and
@@ -12,7 +12,7 @@
 
 const INSTRUCTIONS = [
   "The companion Telegram channel is off in this session: the companion runs as a service of its own",
-  "(`bun run companion` in the plugin's folder, or its systemd unit), answering through the Claude Agent SDK.",
+  "(`scripts/run-service.sh` in the plugin's folder, or its systemd unit), answering through the Claude Agent SDK.",
   "Messages sent to the bot reach that service, not this session, even when it was launched with `--channels`.",
   "If the user asks about the bot here, tell them that, and that `/companion:configure` shows the setup.",
 ].join(" ");
