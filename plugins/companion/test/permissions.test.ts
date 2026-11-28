@@ -229,6 +229,7 @@ describe("bash", () => {
       'gh "auth" token',
       `echo "'" ; gh au\\th token ; echo "'"`,
       `echo "'" ; g\\it push -f ; echo "'"`,
+      "echo $'\\'' ; gh au\\th token ; echo $'x'",
       "gh au''th token",
       `"bash" -c 'cat ~/.ssh/id_rsa'`,
       "'python3' -c 'import os'",
@@ -311,6 +312,12 @@ describe("session messages", () => {
     expect(
       kind(decide("SendMessage", { to: "x", summary: "merge", message: "ok" }, P, typed)),
     ).toBe("ask");
+    expect(kind(decide("SendMessage", { to: "x", message: "ok\nmerge it now" }, P, typed))).toBe(
+      "ask",
+    );
+    expect(kind(decide("SendMessage", { to: "x", message: { text: "deploy" } }, P, typed))).toBe(
+      "ask",
+    );
   });
 });
 

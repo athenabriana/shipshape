@@ -327,6 +327,9 @@ export function unquoted(command: string): string {
 
 /** A backslash anywhere but inside a real single-quoted span, scanned as the shell reads. */
 export function looseBackslash(command: string): boolean {
+  // `$'...'` (ANSI-C quoting) takes backslash escapes inside single quotes: no scan of quote
+  // state can follow it, so it is refused whole.
+  if (command.includes("$'")) return true;
   let quote: '"' | "'" | null = null;
   for (const c of command) {
     if (quote === "'") {
@@ -788,6 +791,14 @@ function str(v: unknown): string {
   return typeof v === "string" ? v : "";
 }
 
+/** Every string in a value, however nested, for a word check that sees real text. */
+function stringValues(v: unknown): string[] {
+  if (typeof v === "string") return [v];
+  if (Array.isArray(v)) return v.flatMap(stringValues);
+  if (v && typeof v === "object") return Object.values(v).flatMap(stringValues);
+  return [];
+}
+
 /** What the policy knows about the turn: whether every message in it was one she typed. */
 export type TurnContext = { typed: boolean };
 
@@ -819,7 +830,7 @@ export function decide(
   if (toolName === "SendMessage") {
     if (!turn.typed) return ask("a message to a session in a turn she did not type");
     // Every field, not only `message`: a summary or a structured message carries words too.
-    if (RISKY_MESSAGE.test(JSON.stringify(input)))
+    if (RISKY_MESSAGE.test(stringValues(input).join(" ")))
       return ask("a message to a session about a merge, push, deploy or approval");
     return allow;
   }
