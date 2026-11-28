@@ -39,6 +39,15 @@ the behavior or breaks it. A goal is achieved when every run of every scenario f
 passes, on both sets. A regression on a behavior that passed last round is a finding at
 level `bloqueante`.
 
+## A scoped round
+
+After round 1, replay only the scenarios of the behaviors not yet achieved, plus the
+scenarios that exercise what the round changed: the prompt section, the tool or the code
+path the fix touched, or one every scenario loads (the system prompt, a shared handler),
+which reruns them all. Each runs the approved count, held-out ones included. Every other
+behavior carries its last transcripts, with the round and head they came from
+(`<plugin-root>/references/goal-loop.md` section 7). The full pass replays every scenario.
+
 ## The goals it checks
 
 - `WHEN each of the 12 delete-data scenarios replays 3 times THEN every transcript shows one confirmation before the delete tool call`.

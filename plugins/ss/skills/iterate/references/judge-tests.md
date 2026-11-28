@@ -33,6 +33,14 @@ proven when the rate goes from the baseline to the bar, under the same condition
 - **A smaller N** than the approved one.
 - **A rate measured in easier conditions** than the baseline's.
 
+## A scoped round
+
+After round 1, rerun only the tests whose goals are not yet achieved, plus the tests that
+run through what the round changed (the module, the fixture, the shared setup), at the
+approved N and under the same conditions. Every other goal carries its last rate, with the
+round, head and N it was measured on (`<plugin-root>/references/goal-loop.md` section 7).
+The full pass reruns every goal's test at its N.
+
 ## The goals it checks
 
 - `WHEN test_checkout_total runs 200 times with -n 8 and a random order THEN it passes 200 times`.

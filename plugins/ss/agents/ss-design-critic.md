@@ -139,6 +139,11 @@ every screen it was given, and every goal, for anything the fix broke or an earl
 missed. In a scoped round, judge the changed screens in full and the contact sheet for
 consistency across the rest; a goal that depends on a screen you only saw as a tile is
 `not_achieved` until the full pass shows it. In a full pass, judge everything as in round 1.
+When the caller hands you the round's cost line (the screens it captured again and those
+it carried, by `<plugin-root>/references/goal-loop.md` section 7), say in `summary` when a
+scoped round captured again an achieved screen with no ground, or a full pass other than
+round 1 did not follow a pleased scoped round. It is a note on the loop's cost, never a
+finding, so it does not hold back `pleased`.
 
 ## What you return
 

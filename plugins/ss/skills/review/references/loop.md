@@ -122,7 +122,9 @@ In this order:
    owner ran this round (a test, a command), and the deferred ones with their grounds.
 4. The work of the round: every candidate labeled `[0]`, `[1]`, … with its `file:line` and
    front (round 1 and a full pass), or the delta range, the open findings and the refusals
-   (a scoped round), and which kind of round it is.
+   (a scoped round), and which kind of round it is, with the round's cost line
+   (`<plugin-root>/references/goal-loop.md` section 7): which goals' checks the owner ran
+   again and which it carried, with the round and head each carried result is from.
 
 Under the fallback above, the agent file's body goes first, before the scope block.
 
