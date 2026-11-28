@@ -716,7 +716,7 @@ function decideGh(args: string[], command: string): Decision {
   const [group, sub] = positional;
   // The words after `api`: the endpoint is the first positional one there.
   if (group === "api") return decideGhApi(args.slice(args.indexOf("api") + 1));
-  if (group === "pr" && positional.includes("merge")) return mergeDecision(command);
+  if (group === "pr" && positional.includes("merge")) return deny("a merge goes through the merge tool, with the gate's exact merge_command");
   if (flags.some(([f]) => f === "--hostname")) return deny("gh reaches only GitHub");
   if (flags.some(([f]) => GH_FILTER_FLAGS.has(f)) || rawFilter(args)) return deny(GH_FILTER);
   // A read runs on its own only as written plainly: the group and the subcommand first
@@ -877,8 +877,9 @@ function decideBashText(command: string, paths: Paths): Decision | null {
   if (/\bgh\b[\s\S]*\bpr\b[\s\S]*\bmerge\b/.test(bare)) {
     if (/--admin\b|--auto\b/.test(command))
       return deny("a merge never goes around the rules: no --admin, no --auto");
-    // Nothing chained, piped, quoted or added: the whole command is the gate's merge_command.
-    return mergeDecision(command);
+    // A merge runs only through the merge tool (mergeToolCommand), in the gate's exact form:
+    // neither the shell nor the github tool merges.
+    return deny("a merge goes through the merge tool, with the gate's exact merge_command");
   }
   if (/\bgh\b[\s\S]*\bapi\b[\s\S]*\bmutation\b/i.test(command)) return deny(GH_MUTATION);
   if (
