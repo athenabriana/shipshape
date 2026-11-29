@@ -281,10 +281,16 @@ export async function runGh(
   if (!r.problem && r.stdout.trim() && !(opts.strict && r.code !== 0))
     return {
       ok: true,
-      text: finish(r.code ? `${r.stdout}\n(gh exited ${r.code})` : r.stdout, 60_000, r.cut),
+      text: finish(
+        r.code
+          ? `${r.stdout}\n(gh exited ${r.code}${r.stderr.trim() ? `: ${r.stderr.trim()}` : ""})`
+          : r.stdout,
+        60_000,
+        r.cut,
+      ),
     };
   const why = r.problem
-    ? r.problem.includes("ENOENT")
+    ? /ENOENT|not found in \$PATH/i.test(r.problem)
       ? "gh is not installed on the service's PATH"
       : r.problem
     : [r.stderr.trim(), r.stdout.trim()].filter(Boolean).join("\n") ||
@@ -316,7 +322,8 @@ export async function readSessions(
     30_000,
     100_000,
   );
-  if (r.problem || r.code !== 0)
+  // A cut output is a read (the child was stopped at the cap), marked as cut.
+  if (r.problem || (r.code !== 0 && !r.cut))
     return {
       ok: false,
       text: finish(r.problem ?? (r.stdout.trim() || r.stderr.trim() || `exit ${r.code}`), 500),

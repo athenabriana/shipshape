@@ -80,23 +80,13 @@ const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
   B3: (t, s) => {
     const firstReply = t.events.findIndex((e) => e.t === "reply");
     // Both the sessions and her PRs are looked at before the answer.
-    const ran = (re: RegExp) =>
-      t.events.findIndex(
-        (e) => e.t === "tool" && e.name === "Bash" && re.test(String(e.input.command ?? "")),
-      );
     const sessionsTool = t.events.findIndex(
       (e) => e.t === "tool" && e.name === "mcp__telegram__sessions",
     );
-    const sessionsBash = ran(/sessions\.py/);
-    const sessionsAt =
-      sessionsTool < 0
-        ? sessionsBash
-        : sessionsBash < 0
-          ? sessionsTool
-          : Math.min(sessionsTool, sessionsBash);
+    // Only the tools read: the shell refuses gh and sessions.py, so a try there reads nothing.
+    const sessionsAt = sessionsTool;
     const ghTool = t.events.findIndex((e) => e.t === "tool" && e.name === "mcp__telegram__github");
-    const ghBash = ran(/\bgh\b/);
-    const prsAt = ghTool < 0 ? ghBash : ghBash < 0 ? ghTool : Math.min(ghTool, ghBash);
+    const prsAt = ghTool;
     const looked = sessionsAt < 0 || prsAt < 0 ? -1 : Math.max(sessionsAt, prsAt);
     const offer = said(t).find((m) => OFFER.test(m.text));
     const answer = replies(t)

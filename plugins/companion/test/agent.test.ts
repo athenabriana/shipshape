@@ -626,6 +626,80 @@ describe("gh, run by the service", () => {
     });
   });
 
+  test("output is masked before it is cut, and a cut is said", async () => {
+    const secret = "123456789:AAH-cut-straddling-secret-value";
+    process.env.TELEGRAM_BOT_TOKEN = secret;
+    try {
+      const bin = stub(`printf '%59990s' x; printf '${secret}'`);
+      const r = await withPath(bin, () => runGh(["pr", "diff", "1"]));
+      expect(r.ok).toBe(true);
+      expect(r.text).not.toContain(secret.slice(0, 10));
+      expect(r.text).toContain("[cut at 60000 characters]");
+    } finally {
+      delete process.env.TELEGRAM_BOT_TOKEN;
+    }
+  });
+
+  test("gh runs from the agent's working folder, and its error line stays beside its output", async () => {
+    const { c } = companion(fakeRun(() => ok("")).run);
+    const github = (c as any).tools("111").instance._registeredTools.github.handler;
+    const where = await withPath(stub("pwd"), () => github({ args: ["pr", "list"] }, {}));
+    expect(where.content[0].text.trim()).toBe((c as any).cfg.paths.dataDir);
+    const r = await withPath(
+      stub('echo \'{"message":"Not Found"}\'; echo "gh: Not Found (HTTP 404)" >&2; exit 1'),
+      () => runGh(["api", "repos/o/r/x"]),
+    );
+    expect(r.text).toContain("Not Found (HTTP 404)");
+  });
+
+  test("an oversize sessions read is a read, marked cut", async () => {
+    const root = mkdtempSync(join(tmpdir(), "companion-sessions-"));
+    mkdirSync(join(root, "scripts"));
+    writeFileSync(join(root, "scripts", "sessions.py"), 'print("a" * 200000)\n');
+    const r = await readSessions(root);
+    expect(r.ok).toBe(true);
+    expect(r.text).toContain("[cut at 100000 characters]");
+  });
+
+  test("the merge refuses after the tap when the gate no longer passes, or gh does not exit 0, or in another chat", async () => {
+    const head = "4f2a9c1".padEnd(40, "0");
+    const command = `gh pr merge 41 --repo a/b --squash --match-head-commit ${head}`;
+    const passing: GateResult = {
+      ok: true,
+      pr: "a/b#41",
+      head,
+      ci: "SUCCESS",
+      verdict: "clean",
+      rounds: 2,
+      reasons: [],
+      merge_command: command,
+    };
+    let gate = passing;
+    const { c } = companion(fakeRun(() => ok("")).run, { gate: async () => gate });
+    const input = { repo: "a/b", number: 41, method: "--squash", head };
+    const tap = (chat: string) =>
+      c
+        .permissionHandlers(chat, true)
+        .canUseTool("mcp__telegram__merge", input, { signal: new AbortController().signal } as any);
+    const merge = (chat: string) =>
+      (c as any).tools(chat).instance._registeredTools.merge.handler(input, {});
+    await withPath(stub('echo "merged"'), async () => {
+      // The gate turns red between her tap and the merge.
+      await tap("111");
+      gate = { ...passing, ok: false, reasons: ["CI is not green on the head commit"] };
+      expect((await merge("111")).isError).toBe(true);
+      // A tap in one chat merges nothing for another.
+      gate = passing;
+      await tap("111");
+      expect((await merge("222")).isError).toBe(true);
+    });
+    // gh printed something but did not exit 0: not merged.
+    await withPath(stub('echo "something"; exit 1'), async () => {
+      await tap("111");
+      expect((await merge("111")).isError).toBe(true);
+    });
+  });
+
   test("the merge tool runs only a command her tap approved, and only once", async () => {
     const bin = stub('echo "merged $*"');
     const head = "4f2a9c1".padEnd(40, "0");
