@@ -74,8 +74,9 @@ service then runs the gate again, for that PR's head: CI green, the repository's
 clear, a `Review loop:` verdict that still covers the head. Only when it passes, and every
 message of the turn was one you typed (not a voice note, not a forward, not a watch
 event), does the confirm button reach you. Your tap is the second yes; a typed "yes" does
-not stand for it. Whether a PR changes a user interface, and so needs the design loop's
-`Design:` line, is the persona's check, not the code's.
+not stand for it. The gate lists the PR's changed files, and a PR that changes a user
+interface file (components, pages, styles, markup) needs the design loop's `Design:` line in
+its description, or the gate refuses it.
 
 ## Install
 

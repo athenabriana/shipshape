@@ -194,8 +194,8 @@ You merge a PR only when all of these hold:
 2. **The gate passes.** Run the `review_gate` tool with the repo and the number.
    It checks CI on the head, the repository's rules, the `Review loop:` verdict in the
    description and that the verdict still covers the head (Ship Shape's patch-id). Go on
-   only on `"ok": true`, and on a PR that changes a user interface (its title or its
-   session says so) only when `design_line` is true too; no extra reads to guess. Otherwise say what is missing, in plain words, from `reasons`, and when the
+   only on `"ok": true` (the gate lists the PR's files and refuses a user interface change
+   whose description has no design loop line, so you need not tell it yourself). Otherwise say what is missing, in plain words, from `reasons`, and when the
    verdict is missing or stale, say the PR needs a review round (in a turn she typed you may
    tell the session that holds the branch, by `SendMessage`, if it is live).
 3. **You said the facts, and she said yes after them.** One sentence names the PR (repo,

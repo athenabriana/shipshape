@@ -345,7 +345,8 @@ class WatchRun(unittest.TestCase):
         self.assertEqual([x.split(" | ")[0] for x in again], ["watch-started"])
 
 
-def repo_data(ci="SUCCESS", body=VERDICT, state="OPEN", draft=False, merge_state="CLEAN", squash=True):
+def repo_data(ci="SUCCESS", body=VERDICT, state="OPEN", draft=False, merge_state="CLEAN", squash=True, files=None, total=None):
+    paths = files if files is not None else ["scripts/merge_gate.py"]
     return {
         "squashMergeAllowed": squash,
         "mergeCommitAllowed": True,
@@ -360,6 +361,7 @@ def repo_data(ci="SUCCESS", body=VERDICT, state="OPEN", draft=False, merge_state
             "body": body,
             "mergeStateStatus": merge_state,
             "commits": {"nodes": [{"commit": {"oid": SHA, "statusCheckRollup": {"state": ci}}}]},
+            "files": {"totalCount": total if total is not None else len(paths), "nodes": [{"path": p} for p in paths]},
         },
     }
 
@@ -415,6 +417,25 @@ class Gate(unittest.TestCase):
         data = repo_data()
         data["pullRequest"]["title"] = "leak ghp_" + "x" * 36
         self.assertNotIn("ghp_xxx", G.judge("o/r", 9, data, patch(), None)["title"])
+
+    def test_a_ui_change_is_caught_by_its_files(self):
+        ui = repo_data(files=["README.md", "src/components/Button.tsx"])
+        got = G.judge("o/r", 9, ui, patch(), None)
+        self.assertFalse(got["ok"])
+        self.assertTrue(got["ui_change"])
+        self.assertIn("Button.tsx", got["reasons"][0])
+        self.assertIsNone(got["merge_command"])
+        designed = repo_data(files=["src/components/Button.tsx"], body="Design: critic pleased, a11y AA\n" + VERDICT)
+        self.assertTrue(G.judge("o/r", 9, designed, patch(), None)["ok"])
+        plain = G.judge("o/r", 9, repo_data(files=["agent.ts", "README.md"]), patch(), None)
+        self.assertTrue(plain["ok"], plain["reasons"])
+        self.assertFalse(plain["ui_change"])
+        self.assertEqual(plain["files"], ["agent.ts", "README.md"])
+
+    def test_files_past_the_list_are_unknown(self):
+        got = G.judge("o/r", 9, repo_data(files=["a.py"] * 100, total=250), patch(), None)
+        self.assertFalse(got["ok"])
+        self.assertIn("250 files", got["reasons"][0])
 
     def test_repo_pattern(self):
         self.assertTrue(G.REPO_RE.match("athenabriana/shipshape"))

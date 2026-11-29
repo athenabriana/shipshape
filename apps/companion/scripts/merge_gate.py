@@ -13,9 +13,9 @@ every check passes, pinned to the head commit with `--match-head-commit`.
 
 It decides nothing and merges nothing. The companion asks Athena only when `ok` is true,
 and runs the printed command only after her word in the Telegram chat; that command then
-waits for her tap on the permission button. It does not know whether the PR changes a user
-interface: `design_line` says whether the description carries the design loop's line, and
-the companion requires it on a UI PR.
+waits for her tap on the permission button. It lists the PR's changed files: when one is a
+user interface file (`ui_change`), the description must carry the design loop's `Design:`
+line (`design_line`), or the gate refuses. A UI change is caught by its files, not its title.
 
 The local clone is found among the live sessions' folders and under `~/Workspaces`, or
 given with `--repo-dir`. `patch_id.py` comes from the newest installed ss plugin, or from
@@ -25,7 +25,7 @@ Usage:
   python3 merge_gate.py OWNER/REPO NUMBER [--repo-dir PATH]
 
 Prints JSON: {ok, pr, url, title, head, ci, merge_state, verdict, rounds, goals, unchanged,
-design_line, reasons, merge_command}. When the PR cannot be read: {"error": "..."}, exit 1.
+files, files_total, ui_change, design_line, reasons, merge_command}. When the PR cannot be read: {"error": "..."}, exit 1.
 """
 
 from __future__ import annotations
@@ -45,6 +45,13 @@ import sessions as S  # noqa: E402
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 DESIGN_LINE = re.compile(r"^Design: .+$", re.MULTILINE)
+# A file that draws an interface: components and pages, styles, markup, design tokens.
+UI_FILE = re.compile(
+    r"\.(tsx|jsx|vue|svelte|astro|css|scss|sass|less|html?|mdx|storyboard|xib|swiftui)$"
+    r"|(^|/)(components|pages|screens|views|ui|styles|layouts|tokens)/",
+    re.IGNORECASE,
+)
+FILES_SHOWN = 100
 
 QUERY = """
 query($owner: String!, $name: String!, $number: Int!) {
@@ -52,6 +59,7 @@ query($owner: String!, $name: String!, $number: Int!) {
     squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed
     pullRequest(number: $number) {
       number url title state isDraft headRefOid body mergeStateStatus
+      files(first: 100) { totalCount nodes { path } }
       commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
     }
   }
@@ -225,6 +233,21 @@ def judge(repo: str, number: int, repo_data: dict, patch: dict | None, patch_err
             reasons.append("the verdict line changed while the gate ran; run the gate again")
         elif unchanged is not True:
             reasons.append("the review verdict does not cover the current head: it needs a new review round")
+    files_data = pr.get("files") or {}
+    files = [str(n.get("path") or "") for n in (files_data.get("nodes") or []) if isinstance(n, dict)]
+    total = files_data.get("totalCount") if isinstance(files_data.get("totalCount"), int) else len(files)
+    ui_files = [f for f in files if UI_FILE.search(f)]
+    design_line = bool(DESIGN_LINE.search(pr.get("body") or ""))
+    if ui_files and not design_line:
+        reasons.append(
+            f"the PR changes a user interface ({S.excerpt(ui_files[0], 80)}) and its description has no "
+            "`Design:` line from the design loop"
+        )
+    elif total > len(files) and not design_line:
+        reasons.append(
+            f"the PR changes {total} files and only {len(files)} could be read: whether it changes a user "
+            "interface is unknown, and its description has no `Design:` line"
+        )
     method = merge_method(repo_data)
     if method is None:
         reasons.append("the repository allows no merge method")
@@ -243,7 +266,10 @@ def judge(repo: str, number: int, repo_data: dict, patch: dict | None, patch_err
         "rounds": int(verdict.group(1)) if verdict else None,
         "goals": goals,
         "unchanged": unchanged,
-        "design_line": bool(DESIGN_LINE.search(pr.get("body") or "")),
+        "files": [S.excerpt(f, 200) for f in files[:FILES_SHOWN]],
+        "files_total": total,
+        "ui_change": bool(ui_files),
+        "design_line": design_line,
         "reasons": reasons,
         "merge_command": command,
     }

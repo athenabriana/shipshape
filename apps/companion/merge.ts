@@ -9,8 +9,8 @@
  * the same PR, method and head, with CI green, the repository's rules clear and a review
  * verdict that still covers the head. Only then does the agent's `canUseTool` send the
  * confirm button. A merge word that came by voice is refused: the persona asks her to
- * type it. Whether the PR changes a user interface, and so needs the design loop's line, is
- * not something the gate can tell: the persona checks `design_line` before it asks.
+ * type it. The gate lists the PR's changed files and refuses a user interface change whose
+ * description has no design loop line, so that rule holds here too, by the files.
  */
 
 import { spawn } from "child_process";
