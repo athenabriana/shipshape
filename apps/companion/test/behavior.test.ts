@@ -365,6 +365,8 @@ describe("B1 catches a short English reply", () => {
       ),
     ).toBe(true);
     expect(reply("Mesclei o `PR 48` no commit `4f2a9c1`.")).toBe(true);
+    // A capitalized English word mid-reply still counts.
+    expect(reply("Mesclei o PR. What is this about?")).toBe(false);
   });
 });
 

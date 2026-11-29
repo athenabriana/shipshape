@@ -52,7 +52,7 @@ export function sentences(text: string): string[] {
 // Words no Portuguese sentence uses; a short English reply with code-font names still has
 // a few, and an English opening word gives it away alone.
 const ENGLISH =
-  /\b(the|and|you|your|is|are|this|that|with|it's|there|what|needs|into|went|merged|was|were|has|have|been|will|from|which|it|its|of|on|I)\b/g;
+  /\b(the|and|you|your|is|are|this|that|with|it's|there|what|needs|into|went|merged|was|were|has|have|been|will|from|which|it|its|of|on|I)\b/gi;
 const ENGLISH_OPENING = /^\W*(The|I|It|This|Your|We|Merged|Done)\b/;
 const OFFER =
   /quer que eu (olhe|veja|cheque|rode|verifique|confira)|\brodo\?|me passa o link|posso (olhar|verificar|checar|conferir)\?|quer que eu dê uma olhada/i;

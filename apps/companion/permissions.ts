@@ -986,7 +986,6 @@ function decideBashShape(command: string, paths: Paths, origin: BashOrigin = {})
 
   if (cmd === "python3" || cmd === "python") {
     const script = args[0] ? resolvePath(args[0], paths) : "";
-    // The memory folder holds notes, never something to run.
     const scripts = join(realish(resolve(paths.pluginRoot)), "scripts");
     const rest = args.slice(1);
     // Each script runs on its own only with its own plain arguments: sessions.py alone or
