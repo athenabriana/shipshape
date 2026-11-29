@@ -40,6 +40,7 @@ import {
   type Options,
   type SDKMessage,
 } from "@anthropic-ai/claude-agent-sdk";
+import { spawn } from "child_process";
 import { statSync } from "fs";
 import { homedir } from "os";
 import { join } from "path";
@@ -49,6 +50,7 @@ import { checkMerge, type GateResult } from "./merge.ts";
 import {
   AGENT_TOOLS,
   decide as decideTool,
+  mergeToolCommand,
   DISALLOWED_TOOLS,
   staticDenyRules,
   type Paths,
@@ -192,6 +194,145 @@ export function failureText(error: string): string {
   return `Não consegui terminar essa: ${redact(error).slice(0, 300)}`;
 }
 
+/**
+ * A child's output, read without blocking the service. It keeps a little past `cap`, so a
+ * secret that straddles the cut is whole when `finish` masks it, and cuts after masking.
+ */
+function runCapped(
+  cmd: string,
+  args: string[],
+  env: Record<string, string | undefined>,
+  timeoutMs: number,
+  cap: number,
+  cwd?: string,
+): Promise<{
+  code: number | null;
+  stdout: string;
+  stderr: string;
+  cut: boolean;
+  problem?: string;
+}> {
+  const keep = cap + 512;
+  return new Promise((resolve) => {
+    let stdout = "";
+    let stderr = "";
+    let cut = false;
+    let problem: string | undefined;
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawn(cmd, args, {
+        env: env as NodeJS.ProcessEnv,
+        stdio: ["ignore", "pipe", "pipe"],
+        ...(cwd ? { cwd } : {}),
+      });
+    } catch (err) {
+      resolve({ code: null, stdout, stderr, cut, problem: String(err) });
+      return;
+    }
+    const timer = setTimeout(() => {
+      problem = `it did not finish in ${timeoutMs / 1000} s`;
+      child.kill("SIGKILL");
+    }, timeoutMs);
+    child.stdout?.setEncoding("utf8").on("data", (c: string) => {
+      if (stdout.length < keep) stdout += c;
+      if (stdout.length > keep && !cut) {
+        cut = true;
+        child.kill("SIGKILL");
+      }
+    });
+    child.stderr?.setEncoding("utf8").on("data", (c: string) => {
+      if (stderr.length < 4512) stderr += c;
+    });
+    child.on("error", (err) => {
+      problem = err.message;
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr, cut, problem });
+    });
+  });
+}
+
+/** Masked first, then cut, with the cut said. */
+function finish(text: string, cap: number, cut = false): string {
+  const masked = redact(text);
+  return masked.length > cap || cut
+    ? `${masked.slice(0, cap)}\n[cut at ${cap} characters]`
+    : masked;
+}
+
+/**
+ * `gh`, run by the service for the agent's `github` and `merge` tools, with her gh login
+ * (the keyring answers here) and no token of the service's own, from the agent's working
+ * folder. The output is masked. gh reports a result through its exit code too
+ * (`gh pr checks` exits 1 on a failed check and 8 on a pending one, with the table on
+ * stdout), so output is a read whatever the code; `strict` (the merge) counts only exit 0.
+ */
+export async function runGh(
+  args: string[],
+  opts: { cwd?: string; strict?: boolean } = {},
+): Promise<{ ok: boolean; text: string }> {
+  const r = await runCapped(
+    "gh",
+    args,
+    childEnv(process.env, MASKED_VARS),
+    60_000,
+    60_000,
+    opts.cwd,
+  );
+  if (!r.problem && r.stdout.trim() && !(opts.strict && r.code !== 0))
+    return {
+      ok: true,
+      text: finish(
+        r.code
+          ? `${r.stdout}\n(gh exited ${r.code}${r.stderr.trim() ? `: ${r.stderr.trim()}` : ""})`
+          : r.stdout,
+        60_000,
+        r.cut,
+      ),
+    };
+  const why = r.problem
+    ? /ENOENT|not found in \$PATH/i.test(r.problem)
+      ? "gh is not installed on the service's PATH"
+      : r.problem
+    : [r.stderr.trim(), r.stdout.trim()].filter(Boolean).join("\n") ||
+      `gh exited ${r.code} with no output`;
+  return { ok: r.code === 0 && !r.problem, text: finish(why, 1000) || "(no output)" };
+}
+
+/**
+ * `scripts/sessions.py`, run by the service for the agent's `sessions` tool. Not in the
+ * agent's shell: Claude Code runs the agent's commands in a process namespace of their own,
+ * where no session's process is visible, so the script there finds every session gone.
+ */
+export async function readSessions(
+  pluginRoot: string,
+  ref?: string,
+  turns?: number,
+): Promise<{ ok: boolean; text: string }> {
+  // The ref the list prints: letters and digits, so it can never read as an option.
+  if (ref !== undefined && !/^[A-Za-z0-9]{1,12}$/.test(ref))
+    return {
+      ok: false,
+      text: "a ref is a session's ref (letters and digits), as the list gives it",
+    };
+  const args = ref ? ["show", ref, "--turns", String(turns ?? 8)] : [];
+  const r = await runCapped(
+    "python3",
+    [join(pluginRoot, "scripts", "sessions.py"), ...args],
+    childEnv(),
+    30_000,
+    100_000,
+  );
+  // A cut output is a read (the child was stopped at the cap), marked as cut.
+  if (r.problem || (r.code !== 0 && !r.cut))
+    return {
+      ok: false,
+      text: finish(r.problem ?? (r.stdout.trim() || r.stderr.trim() || `exit ${r.code}`), 500),
+    };
+  return { ok: true, text: finish(r.stdout, 100_000, r.cut) };
+}
+
 /** A positive integer message id, or undefined. */
 function messageId(v: string | undefined): number | undefined {
   const n = Number(v);
@@ -247,6 +388,8 @@ export class TurnClock {
 
 export class Companion {
   private chats = new Map<string, ChatState>();
+  /** Merge commands her tap approved and the merge tool has not run yet. */
+  private approvedMerges = new Set<string>();
   private aborts = new Set<AbortController>();
   private stopped = false;
   private watchDay = "";
@@ -347,6 +490,9 @@ export class Companion {
           this.cfg.io.log(`companion: turn failed: ${redact(String(err))}`);
         } finally {
           state.runningKind = undefined;
+          // A tap that no merge used ends with its turn.
+          for (const k of this.approvedMerges)
+            if (k.startsWith(`${chatId} `)) this.approvedMerges.delete(k);
         }
       }
       if (this.stopped && state.pending.length)
@@ -392,6 +538,61 @@ export class Companion {
       name: "telegram",
       version: "1.0.0",
       tools: [
+        tool(
+          "github",
+          'Run one read-only gh command for her GitHub, given as gh\'s words after `gh` (args: ["pr", "view", "48", "--repo", "athenabriana/shipshape", "--json", "title,state"]). The service runs it with her gh login; your shell has none. Reads run at once; anything else asks her or is refused. Ask for fields with --json and read them yourself (--jq and --template are refused).',
+          { args: z.array(z.string()) },
+          async (a) => {
+            const r = await runGh(a.args, { cwd: this.cfg.paths.dataDir });
+            return r.ok ? ok(r.text) : fail("github", new Error(r.text));
+          },
+        ),
+        tool(
+          "review_gate",
+          "Run Ship Shape's review gate for one PR (scripts/merge_gate.py): CI, the repository's rules, the review verdict on the head, and the exact merge_command. Read only.",
+          { repo: z.string(), number: z.number().int() },
+          async (a) => {
+            const r = await this.cfg.gate(a.repo, a.number);
+            return r.error ? fail("review_gate", new Error(r.error)) : ok(JSON.stringify(r));
+          },
+        ),
+        tool(
+          "merge",
+          "Merge one PR with the review gate's exact merge_command, split into its parts (repo, number, method, head). It runs only after the gate passes again for that head and Athena taps the confirm button, in a turn she typed.",
+          {
+            repo: z.string(),
+            number: z.number().int(),
+            method: z.enum(["--squash", "--merge", "--rebase"]),
+            head: z.string(),
+          },
+          async (a) => {
+            const command = mergeToolCommand(a);
+            // A second line of defense: only a command her tap approved, and only once.
+            if (!command || !this.approvedMerges.delete(`${chatId} ${command}`))
+              return fail("merge", new Error("this merge was not approved by Athena's tap"));
+            // The gate again, after her tap: CI or the verdict may have changed while she read.
+            const req = { repo: a.repo, number: a.number, method: a.method, head: a.head, command };
+            const check = checkMerge(req, await this.cfg.gate(a.repo, a.number), true);
+            if (!check.ok) return fail("merge", new Error(check.reason));
+            const r = await runGh(command.split(" ").slice(1), {
+              cwd: this.cfg.paths.dataDir,
+              strict: true,
+            });
+            return r.ok ? ok(r.text || "merged") : fail("merge", new Error(r.text));
+          },
+        ),
+        tool(
+          "sessions",
+          "Read her live Claude Code sessions: with no ref, every session (name, ref, status, what it is doing or waiting on); with a ref, that session's last turns. Read only. Use it for every status question, before you answer.",
+          {
+            ref: z.string().optional(),
+            turns: z.number().int().min(1).max(20).optional(),
+          },
+          async (a) => {
+            const r = await readSessions(this.cfg.paths.pluginRoot, a.ref, a.turns);
+            return r.ok ? ok(r.text) : fail("sessions", new Error(r.text));
+          },
+        ),
         tool(
           "reply",
           "Send a message to Athena now, in this chat: an interim note, a picture (svgs: SVG markup rendered to PNG) or a file she asked for (files: absolute paths). Text is Markdown. Your final answer is sent for you, so never repeat it here.",
@@ -530,6 +731,8 @@ export class Companion {
       const yes = await io
         .askButton(chatId, text, detail, signal, { tapOnly: d.kind === "merge" })
         .finally(() => clock?.resume());
+      // The merge tool runs only a command her tap approved, once.
+      if (yes && d.kind === "merge") this.approvedMerges.add(`${chatId} ${d.command}`);
       return yes
         ? { behavior: "allow", updatedInput: input }
         : {
@@ -557,11 +760,11 @@ export class Companion {
     // environment (an API key, a gateway token, a cloud provider), so the documented login is
     // the one in use.
     const oauth = Boolean(process.env.CLAUDE_CODE_OAUTH_TOKEN);
-    // GitHub tokens go too: the agent's gh reads may log in with one.
-    const keep = [
-      ...(oauth ? ["CLAUDE_CODE_OAUTH_TOKEN"] : ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]),
-      ...MASKED_VARS,
-    ];
+    // No GitHub token: gh runs in the service (the github, review_gate and merge tools), so
+    // the agent's own commands have no GitHub login to leak.
+    const keep = oauth
+      ? ["CLAUDE_CODE_OAUTH_TOKEN"]
+      : ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"];
     const otherLogins = oauth
       ? [
           "ANTHROPIC_BASE_URL",

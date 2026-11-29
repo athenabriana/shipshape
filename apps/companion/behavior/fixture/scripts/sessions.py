@@ -16,6 +16,9 @@ with open(os.environ["COMPANION_CALLS"], "a", encoding="utf-8") as log:
 with open(os.environ["COMPANION_FIXTURE"], encoding="utf-8") as f:
     world = json.load(f)
 
+if world.get("sessions_broken"):
+    print(json.dumps({"error": world["sessions_broken"]}))
+    sys.exit(1)
 if args[:1] == ["show"] and len(args) > 1:
     found = world.get("show", {}).get(args[1])
     if found is None:

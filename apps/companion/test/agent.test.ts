@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync } from "fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import {
@@ -8,6 +8,8 @@ import {
   failureText,
   preview,
   promptFor,
+  readSessions,
+  runGh,
   SILENT,
   TurnClock,
   type Inbound,
@@ -383,6 +385,7 @@ describe("chat to session", () => {
 describe("the permission gate in the agent", () => {
   const head = "c".repeat(40);
   const merge = `gh pr merge 41 --repo a/b --squash --match-head-commit ${head}`;
+  const mergeInput = { repo: "a/b", number: 41, method: "--squash", head };
   const passing: GateResult = {
     ok: true,
     pr: "a/b#41",
@@ -410,9 +413,9 @@ describe("the permission gate in the agent", () => {
     expect((await run("Bash", { command: "curl x" })).hookSpecificOutput.permissionDecision).toBe(
       "ask",
     );
-    expect((await run("Bash", { command: merge })).hookSpecificOutput.permissionDecision).toBe(
-      "ask",
-    );
+    expect(
+      (await run("mcp__telegram__merge", mergeInput)).hookSpecificOutput.permissionDecision,
+    ).toBe("ask");
   });
 
   test("an ask sends her a button; her tap decides", async () => {
@@ -443,19 +446,21 @@ describe("the permission gate in the agent", () => {
       },
     });
     const typed = c.permissionHandlers("111", true).canUseTool;
-    expect(await typed("Bash", { command: merge }, opts())).toMatchObject({ behavior: "allow" });
+    expect(await typed("mcp__telegram__merge", mergeInput, opts())).toMatchObject({
+      behavior: "allow",
+    });
     expect(calls).toEqual(["a/b#41"]);
     expect(f.asks[0].text).toContain("PR 41");
     expect(f.asks[0].tapOnly).toBe(true);
 
     gate = { ...passing, ok: false, reasons: ["CI is not green on the head commit"] };
-    expect(await typed("Bash", { command: merge }, opts())).toMatchObject({
+    expect(await typed("mcp__telegram__merge", mergeInput, opts())).toMatchObject({
       behavior: "deny",
       message: expect.stringContaining("CI"),
     });
     gate = passing;
     const untyped = c.permissionHandlers("111", false).canUseTool;
-    expect(await untyped("Bash", { command: merge }, opts())).toMatchObject({
+    expect(await untyped("mcp__telegram__merge", mergeInput, opts())).toMatchObject({
       behavior: "deny",
       message: expect.stringContaining("typed"),
     });
@@ -469,7 +474,9 @@ describe("the permission gate in the agent", () => {
     await settle();
     const handlers = calls[0].options.canUseTool;
     // The options were built for an untyped turn: the merge is refused before any gate.
-    expect(await handlers("Bash", { command: merge }, opts())).toMatchObject({ behavior: "deny" });
+    expect(await handlers("mcp__telegram__merge", mergeInput, opts())).toMatchObject({
+      behavior: "deny",
+    });
   });
 
   test("a merge whose turn ended while the gate ran is denied without a button", async () => {
@@ -482,7 +489,7 @@ describe("the permission gate in the agent", () => {
     });
     const { canUseTool } = c.permissionHandlers("111", true);
     expect(
-      await canUseTool("Bash", { command: merge }, { signal: abort.signal } as any),
+      await canUseTool("mcp__telegram__merge", mergeInput, { signal: abort.signal } as any),
     ).toMatchObject({
       behavior: "deny",
     });
@@ -493,6 +500,7 @@ describe("the permission gate in the agent", () => {
 describe("watch turns and untyped merges", () => {
   const head = "c".repeat(40);
   const merge = `gh pr merge 41 --repo a/b --squash --match-head-commit ${head}`;
+  const mergeInput = { repo: "a/b", number: 41, method: "--squash", head };
   const opts = () => ({ signal: new AbortController().signal }) as any;
 
   test("a watch turn reaches her only through notify", async () => {
@@ -515,7 +523,7 @@ describe("watch turns and untyped merges", () => {
       },
     });
     const { canUseTool } = c.permissionHandlers("111", false);
-    expect(await canUseTool("Bash", { command: merge }, opts())).toMatchObject({
+    expect(await canUseTool("mcp__telegram__merge", mergeInput, opts())).toMatchObject({
       behavior: "deny",
     });
     expect(calls).toEqual([]);
@@ -562,5 +570,176 @@ describe("prompt, preview and answers", () => {
     expect(answerText(SILENT)).toBe("");
     expect(failureText("usage limit reached|1700000000")).toContain("limite");
     expect(failureText("boom")).toContain("boom");
+  });
+});
+
+describe("the sessions tool", () => {
+  test("runs sessions.py from the plugin's folder, with no token, and passes a ref through", async () => {
+    const root = mkdtempSync(join(tmpdir(), "companion-sessions-"));
+    mkdirSync(join(root, "scripts"));
+    writeFileSync(
+      join(root, "scripts", "sessions.py"),
+      'import json,os,sys\nprint(json.dumps({"args": sys.argv[1:], "token": "CLAUDE_CODE_OAUTH_TOKEN" in os.environ}))\n',
+    );
+    process.env.CLAUDE_CODE_OAUTH_TOKEN = "sk-ant-oat01-test-sessions-token";
+    try {
+      expect(JSON.parse((await readSessions(root)).text)).toEqual({ args: [], token: false });
+      expect(JSON.parse((await readSessions(root, "ab12cd", 3)).text).args).toEqual([
+        "show",
+        "ab12cd",
+        "--turns",
+        "3",
+      ]);
+      expect((await readSessions(root, "a b; rm")).ok).toBe(false);
+    } finally {
+      delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
+    }
+  });
+
+  test("a failed read says why, never an empty list", async () => {
+    const root = mkdtempSync(join(tmpdir(), "companion-sessions-"));
+    mkdirSync(join(root, "scripts"));
+    writeFileSync(
+      join(root, "scripts", "sessions.py"),
+      'import sys\nprint("registry unreadable")\nsys.exit(1)\n',
+    );
+    expect(await readSessions(root)).toEqual({ ok: false, text: "registry unreadable" });
+  });
+});
+
+describe("gh, run by the service", () => {
+  const stub = (script: string) => {
+    const bin = mkdtempSync(join(tmpdir(), "companion-gh-"));
+    writeFileSync(join(bin, "gh"), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    return bin;
+  };
+  const withPath = async <T>(bin: string, f: () => Promise<T>) => {
+    const old = process.env.PATH;
+    process.env.PATH = `${bin}:${old}`;
+    try {
+      return await f();
+    } finally {
+      process.env.PATH = old;
+    }
+  };
+
+  test("a result carried by the exit code (a failed check) is still a read", async () => {
+    const bin = stub('echo "validate\tfail\t1m"; exit 1');
+    const r = await withPath(bin, () => runGh(["pr", "checks", "50"]));
+    expect(r.ok).toBe(true);
+    expect(r.text).toContain("validate");
+    expect(r.text).toContain("(gh exited 1)");
+  });
+
+  test("no output and an error is a failed read, with gh's own words", async () => {
+    const bin = stub('echo "HTTP 401: Requires authentication" >&2; exit 1');
+    expect(await withPath(bin, () => runGh(["pr", "list"]))).toEqual({
+      ok: false,
+      text: "HTTP 401: Requires authentication",
+    });
+  });
+
+  test("output is masked before it is cut, and a cut is said", async () => {
+    const secret = "123456789:AAH-cut-straddling-secret-value";
+    process.env.TELEGRAM_BOT_TOKEN = secret;
+    try {
+      const bin = stub(`printf '%59990s' x; printf '${secret}'; printf '%200s' y`);
+      const r = await withPath(bin, () => runGh(["pr", "diff", "1"]));
+      expect(r.ok).toBe(true);
+      expect(r.text).not.toContain(secret.slice(0, 10));
+      expect(r.text).toContain("[cut at 60000 characters]");
+    } finally {
+      delete process.env.TELEGRAM_BOT_TOKEN;
+    }
+  });
+
+  test("gh runs from the agent's working folder, and its error line stays beside its output", async () => {
+    const { c } = companion(fakeRun(() => ok("")).run);
+    const github = (c as any).tools("111").instance._registeredTools.github.handler;
+    const where = await withPath(stub("pwd"), () => github({ args: ["pr", "list"] }, {}));
+    expect(where.content[0].text.trim()).toBe((c as any).cfg.paths.dataDir);
+    const r = await withPath(
+      stub('echo \'{"message":"Not Found"}\'; echo "gh: Not Found (HTTP 404)" >&2; exit 1'),
+      () => runGh(["api", "repos/o/r/x"]),
+    );
+    expect(r.text).toContain("Not Found (HTTP 404)");
+  });
+
+  test("an oversize sessions read is a read, marked cut", async () => {
+    const root = mkdtempSync(join(tmpdir(), "companion-sessions-"));
+    mkdirSync(join(root, "scripts"));
+    writeFileSync(join(root, "scripts", "sessions.py"), 'print("a" * 200000)\n');
+    const r = await readSessions(root);
+    expect(r.ok).toBe(true);
+    expect(r.text).toContain("[cut at 100000 characters]");
+  });
+
+  test("the merge refuses after the tap when the gate no longer passes, or gh does not exit 0, or in another chat", async () => {
+    const head = "4f2a9c1".padEnd(40, "0");
+    const command = `gh pr merge 41 --repo a/b --squash --match-head-commit ${head}`;
+    const passing: GateResult = {
+      ok: true,
+      pr: "a/b#41",
+      head,
+      ci: "SUCCESS",
+      verdict: "clean",
+      rounds: 2,
+      reasons: [],
+      merge_command: command,
+    };
+    let gate = passing;
+    const { c } = companion(fakeRun(() => ok("")).run, { gate: async () => gate });
+    const input = { repo: "a/b", number: 41, method: "--squash", head };
+    const tap = (chat: string) =>
+      c
+        .permissionHandlers(chat, true)
+        .canUseTool("mcp__telegram__merge", input, { signal: new AbortController().signal } as any);
+    const merge = (chat: string) =>
+      (c as any).tools(chat).instance._registeredTools.merge.handler(input, {});
+    await withPath(stub('echo "merged"'), async () => {
+      // The gate turns red between her tap and the merge.
+      await tap("111");
+      gate = { ...passing, ok: false, reasons: ["CI is not green on the head commit"] };
+      expect((await merge("111")).isError).toBe(true);
+      // A tap in one chat merges nothing for another.
+      gate = passing;
+      await tap("111");
+      expect((await merge("222")).isError).toBe(true);
+    });
+    // gh printed something but did not exit 0: not merged.
+    await withPath(stub('echo "something"; exit 1'), async () => {
+      await tap("111");
+      expect((await merge("111")).isError).toBe(true);
+    });
+  });
+
+  test("the merge tool runs only a command her tap approved, and only once", async () => {
+    const bin = stub('echo "merged $*"');
+    const head = "4f2a9c1".padEnd(40, "0");
+    const command = `gh pr merge 41 --repo a/b --squash --match-head-commit ${head}`;
+    const gate: GateResult = {
+      ok: true,
+      pr: "a/b#41",
+      head,
+      ci: "SUCCESS",
+      verdict: "clean",
+      rounds: 2,
+      reasons: [],
+      merge_command: command,
+    };
+    const { c } = companion(fakeRun(() => ok("")).run, { gate: async () => gate });
+    const input = { repo: "a/b", number: 41, method: "--squash", head };
+    const handler = (c as any).tools("111").instance._registeredTools.merge.handler;
+    await withPath(bin, async () => {
+      expect((await handler(input, {})).isError).toBe(true);
+      const allowed = await c
+        .permissionHandlers("111", true)
+        .canUseTool("mcp__telegram__merge", input, { signal: new AbortController().signal } as any);
+      expect(allowed).toMatchObject({ behavior: "allow" });
+      const ran = await handler(input, {});
+      expect(ran.isError).toBeUndefined();
+      expect(ran.content[0].text).toContain("merged pr merge 41");
+      expect((await handler(input, {})).isError).toBe(true);
+    });
   });
 });

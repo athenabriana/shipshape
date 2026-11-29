@@ -33,7 +33,7 @@ import { balanceFences, sendFormatted } from './format.ts'
 import { transcribeAttachment } from './transcribe.ts'
 import { adoptLegacyState, legacyStateDir, stateDir } from './state.ts'
 import { unpackRuntime } from './assets.ts'
-import { childEnv, redact as redactWith, secretsOf } from './redact.ts'
+import { addSecret, childEnv, MASKED_VARS, redact as redactWith, secretsOf } from './redact.ts'
 import { Companion, type Inbound, type Outbound } from './agent.ts'
 import { ChatSessions } from './chats.ts'
 import { runMergeGate } from './merge.ts'
@@ -94,6 +94,21 @@ if (!TOKEN) {
 // logs through console.error (a fetch error can carry the URL that embeds the
 // token), so console is routed through the wrapper too. Tool failures and
 // permission previews go back through redact() in agent.ts.
+// ss: gh runs in the service (the agent's github, review_gate and merge tools), with the
+// login it keeps in the system keyring. Its token is read once only to be masked in every
+// log line and message; it goes into no environment.
+try {
+  const t = execFileSync('gh', ['auth', 'token'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    env: childEnv(process.env, MASKED_VARS) as NodeJS.ProcessEnv,
+    timeout: 15_000,
+  }).trim()
+  if (/^[\w-]{20,}$/.test(t)) addSecret(t)
+  else process.stderr.write('companion: gh gave no keyring token to mask\n')
+} catch {
+  process.stderr.write('companion: gh gave no keyring token to mask (gh missing or logged out)\n')
+}
 const SECRETS = secretsOf()
 function redact(text: string): string {
   return redactWith(text, SECRETS)
@@ -725,6 +740,31 @@ const PATHS: Paths = {
 const PERSONA = readFileSync(join(RUNTIME, 'persona.md'), 'utf8')
   .replaceAll('<runtime>', RUNTIME)
   .replaceAll('<memory-dir>', join(DATA_DIR, 'memory'))
+
+// ss: the agent's two sources, checked once at start the way the service runs them for it,
+// so a broken one is in the log before she asks.
+{
+  try {
+    const login = execFileSync('gh', ['api', 'user', '--jq', '.login'], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: childEnv(process.env, MASKED_VARS) as NodeJS.ProcessEnv, timeout: 20_000,
+    }).trim()
+    process.stderr.write(`companion: gh: the service reads GitHub as ${login}\n`)
+  } catch (err) {
+    const why = (err as { code?: string }).code === 'ENOENT'
+      ? 'gh is not on the service\'s PATH'
+      : String((err as { stderr?: string }).stderr || err).split('\n')[0]
+    process.stderr.write(`companion: gh: the service cannot read GitHub (${why}); run \`gh auth login\`\n`)
+  }
+  try {
+    const out = execFileSync('python3', [join(RUNTIME, 'scripts', 'sessions.py')], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: childEnv() as NodeJS.ProcessEnv, timeout: 30_000,
+    })
+    const n = (JSON.parse(out) as { sessions?: unknown[] }).sessions?.length ?? 0
+    process.stderr.write(`companion: sessions: ${n} live Claude Code session(s) readable\n`)
+  } catch (err) {
+    process.stderr.write(`companion: sessions: sessions.py failed (${String(err).split('\n')[0]})\n`)
+  }
+}
 
 // ss: which login the agent uses, never its value.
 process.stderr.write(

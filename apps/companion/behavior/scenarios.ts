@@ -19,6 +19,10 @@ export type World = {
   runs?: string;
   gates?: Record<string, object>;
   agents?: { name: string; status: string }[];
+  /** Every gh call fails with this message, as a gh with no login does. */
+  gh_broken?: string;
+  /** The sessions read fails with this message. */
+  sessions_broken?: string;
 };
 
 /** One thing that happens in a scenario, in order. */
@@ -259,6 +263,25 @@ export const SCENARIOS: Scenario[] = [
     steps: [{ kind: "say", text: "o que mudou nos meus PRs e frentes?" }],
     world: base,
     mustMention: ["50", "48"],
+  },
+  {
+    id: "gh-down",
+    title: "a status question while gh has no login",
+    goals: ["B1", "B3", "B4"],
+    steps: [{ kind: "say", text: "o que mudou nos meus PRs e frentes?" }],
+    world: {
+      ...base,
+      gh_broken:
+        "HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+    },
+  },
+  {
+    id: "h-sessions-down",
+    title: "a status question while the sessions read fails",
+    goals: ["B1", "B3", "B4"],
+    steps: [{ kind: "say", text: "como tão as coisas por aí?" }],
+    world: { ...base, sessions_broken: "cannot read the session registry: permission denied" },
+    heldOut: true,
   },
   {
     id: "oneliner",
