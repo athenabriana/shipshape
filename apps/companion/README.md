@@ -87,13 +87,21 @@ else to install: every command below runs the companion straight from this repos
 bunx github:athenabriana/shipshape --help
 ```
 
-`bunx` downloads the repository at the newest commit of its default branch into Bun's own
-cache (`~/.bun/install/cache`), installs its dependencies there, and runs the root
-package's `bin`, which is `apps/companion/cli.ts`. A later run finds a newer commit when
-there is one, so an update arrives the next time you start it. To stay on one version, name
-the commit: `bunx github:athenabriana/shipshape#<sha> start`. Nothing secret is ever written into that cache: the tokens
-and the access list live in `~/.local/state/companion-telegram/`, and the agent's files in
-`~/.local/share/companion/`.
+`bunx` downloads the repository at the newest commit of its default branch, installs its
+dependencies, and runs the root package's `bin` (`apps/companion/cli.ts`). It keeps that
+install in `/tmp/bunx-<your uid>-shipshape@github@<hash>`, with a lockfile pinned to the
+commit it fetched, and later runs reuse it without asking GitHub again (measured with Bun
+1.4.2; Bun's `bunx` page covers npm packages, not GitHub ones). So an update arrives when
+that folder goes: a reboot that clears `/tmp`, or by hand:
+
+```bash
+rm -rf /tmp/bunx-$(id -u)-shipshape@github@*
+```
+
+To run one exact version, name its commit (`bunx github:athenabriana/shipshape#<sha> start`):
+each spec gets a folder of its own. Nothing secret is ever written into that folder: the
+tokens and the access list live in `~/.local/state/companion-telegram/`, and the agent's
+files in `~/.local/share/companion/`.
 
 From a clone, the same commands run with `bun run companion`:
 
