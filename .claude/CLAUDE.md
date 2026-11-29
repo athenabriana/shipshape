@@ -1,12 +1,12 @@
 # Ship Shape
 
-A **Claude Code plugin** (`ss`) published through the `shipshape` marketplace. The repo also holds `ssc`, an optional Telegram assistant built as one program on the Agent SDK (`apps/ssc/`), not a plugin. Install via `claude plugin marketplace add athenabriana/shipshape` then `claude plugin install ss@shipshape`. Skills are invoked as `/ss:<skill>` (e.g. `/ss:ship`). `/ss:go` routes a request to a playbook sized to risk; the flow is clarify → build → ship. Long work runs on the goal loop (`plugins/ss/references/goal-loop.md`): goals proposed and approved once, then a fresh judge each round until every goal is achieved and the judge is pleased. `/ss:iterate` is its door (improve what exists until a measured bar is met, the judge picked for the target); `design-loop.md` is iterate's design judge, run by `/ss:ui-critique`, and `/ss:review`'s loop specializes it for code. `ss` ships no session hook: the skills' descriptions carry the routing, `/ss:go` and `/ss:orchestrate` being the two doors, and each skill carries the rules it enforces.
+A **Claude Code plugin** (`ss`) published through the `shipshape` marketplace. The repo also holds the companion, an optional Telegram assistant on the Agent SDK (`apps/companion/`), not a plugin: the root package's `bin` runs it, so `bunx github:athenabriana/shipshape <command>` needs no clone. Install via `claude plugin marketplace add athenabriana/shipshape` then `claude plugin install ss@shipshape`. Skills are invoked as `/ss:<skill>` (e.g. `/ss:ship`). `/ss:go` routes a request to a playbook sized to risk; the flow is clarify → build → ship. Long work runs on the goal loop (`plugins/ss/references/goal-loop.md`): goals proposed and approved once, then a fresh judge each round until every goal is achieved and the judge is pleased. `/ss:iterate` is its door (improve what exists until a measured bar is met, the judge picked for the target); `design-loop.md` is iterate's design judge, run by `/ss:ui-critique`, and `/ss:review`'s loop specializes it for code. `ss` ships no session hook: the skills' descriptions carry the routing, `/ss:go` and `/ss:orchestrate` being the two doors, and each skill carries the rules it enforces.
 
 ## Structure
 
 ```
 .claude-plugin/marketplace.json        # lists `ss`
-.oxfmtrc.json                          # formatter skips the ssc files kept in upstream's format (server.ts, ACCESS.md, package.json, bun.lock), so upstream diffs apply
+.oxfmtrc.json                          # formatter skips the companion files kept in upstream's format (server.ts, ACCESS.md, package.json), so upstream diffs apply
 plugins/ss/
 ├── .claude-plugin/plugin.json
 ├── agents/                            # read-only roles dispatched as ss:ss-<name>
@@ -26,7 +26,7 @@ plugins/ss/
     ├── caretake                           # the PRs that are not yours: the repo digest, or adopt or modernize one PR
     ├── learn                              # a lesson kept as a check, a review rule or a project fact; offered by /ss:go when a correction lands twice
     └── explain-the-number, attack-the-premise, prove-the-fix   # situational, loaded by trigger (references/triggers.md)
-apps/ssc/                              # `ssc`, the Telegram assistant as one binary (bun build --compile) on the Agent SDK, adapted from the official channel plugin (Apache-2.0); UPSTREAM.md says how to pull fixes
+apps/companion/                        # the Telegram assistant on the Agent SDK, run with bunx from GitHub (the root package.json's bin and dependencies), adapted from the official channel plugin (Apache-2.0); UPSTREAM.md says how to pull fixes
 ```
 
 ### Naming Conventions
@@ -64,7 +64,7 @@ Each skill is a folder with a `SKILL.md` containing YAML frontmatter (`name`, `d
 
 - No AI attribution in commits, PRs, or code comments
 - Conventional commit style: `<type>(<scope>): <description>`
-- The commit scope is the skill name (`clarify`, `caretake`, …), `ssc` for the Telegram assistant, or `repo` for repo-wide changes
+- The commit scope is the skill name (`clarify`, `caretake`, …), `companion` for the Telegram assistant, or `repo` for repo-wide changes
 
 ## Project facts
 

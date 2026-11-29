@@ -88,13 +88,13 @@ three free sources of real ui references, with no account and no api key. ss pul
 - **screenrove**: screens and flows of shipped web products, such as linear and stripe. in claude's settings, connectors, add a custom connector named `Screenrove` with the url `https://screenrove.com/mcp`, or in claude code run `claude mcp add --transport http --scope user screenrove https://screenrove.com/mcp`.
 - **chrome devtools mcp**: its own chrome to screenshot any public page, at a desktop or a mobile size. needs node and chrome: `claude mcp add --scope user chrome-devtools -- npx -y chrome-devtools-mcp@latest --no-usage-statistics`.
 
-## telegram companion: `ssc`
+## telegram companion
 
-`ssc` is an optional program in this repo, not a plugin: a telegram assistant that runs as a service on your machine and answers through the claude agent sdk, with no claude code session to keep open. it reads what your sessions are doing, relays their questions, watches your prs and merges on your word behind the review gate, with its permissions in code. it is one binary (`bun build --compile`), with `ssc start`, `ssc configure`, `ssc pair`, `ssc access`, `ssc status` and `ssc stop`, and it is adapted from the official telegram channel plugin (apache-2.0).
+the companion is an optional program in this repo, not a plugin: a telegram assistant that runs as a service on your machine and answers through the claude agent sdk, with no claude code session to keep open. it reads what your sessions are doing, relays their questions, watches your prs and merges on your word behind the review gate, with its permissions in code. it runs straight from github with no clone, `bunx github:athenabriana/shipshape start` (and `configure`, `pair`, `access`, `status`, `stop`), and it is adapted from the official telegram channel plugin (apache-2.0).
 
-it serves one person, in a direct chat. replies render markdown on the phone, the agent can send drawn diagrams as images, and voice notes arrive as text once whisper.cpp is installed. you start it with `ssc start` (a systemd user unit is in its readme), and a behavior harness (`apps/ssc/behavior/`) replays scripted conversations against the real agent, for `/ss:iterate`'s conversation judge.
+it serves one person, in a direct chat. replies render markdown on the phone, the agent can send drawn diagrams as images, and voice notes arrive as text once whisper.cpp is installed. you start it with `bunx github:athenabriana/shipshape start` (a systemd user unit is in its readme), and a behavior harness (`apps/companion/behavior/`) replays scripted conversations against the real agent, for `/ss:iterate`'s conversation judge.
 
-its login is a token from `claude setup-token`, each person with their own claude account; an `ANTHROPIC_API_KEY` works instead. anthropic's agent sdk overview says: "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK. Use the API key authentication methods described in the Quickstart instead." you decide how that applies to you. `apps/ssc/README.md` has the install and the setup, and `apps/ssc/UPSTREAM.md` says what changed from upstream and how to pull its fixes.
+its login is a token from `claude setup-token`, each person with their own claude account; an `ANTHROPIC_API_KEY` works instead. anthropic's agent sdk overview says: "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK. Use the API key authentication methods described in the Quickstart instead." you decide how that applies to you. `apps/companion/README.md` has the setup, and `apps/companion/UPSTREAM.md` says what changed from upstream and how to pull its fixes.
 
 ## develop locally
 
@@ -103,4 +103,4 @@ git clone https://github.com/athenabriana/shipshape.git
 claude --plugin-dir ./shipshape/plugins/ss    # load the plugin from disk to test
 ```
 
-<sub>parts of `/ss:review` are adapted from Claude Code's `/simplify` and `/code-review` (Anthropic, Apache-2.0), and `ssc` from the official telegram channel plugin (Anthropic, Apache-2.0). individual components retain their original licenses.</sub>
+<sub>parts of `/ss:review` are adapted from Claude Code's `/simplify` and `/code-review` (Anthropic, Apache-2.0), and the companion from the official telegram channel plugin (Anthropic, Apache-2.0). individual components retain their original licenses.</sub>
