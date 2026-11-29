@@ -192,26 +192,39 @@ export function failureText(error: string): string {
   return `Não consegui terminar essa: ${redact(error).slice(0, 300)}`;
 }
 
-/** A child's output, read without blocking the service, cut at `cap` characters. */
+/**
+ * A child's output, read without blocking the service. It keeps a little past `cap`, so a
+ * secret that straddles the cut is whole when `finish` masks it, and cuts after masking.
+ */
 function runCapped(
   cmd: string,
   args: string[],
   env: Record<string, string | undefined>,
   timeoutMs: number,
   cap: number,
-): Promise<{ code: number | null; stdout: string; stderr: string; problem?: string }> {
+  cwd?: string,
+): Promise<{
+  code: number | null;
+  stdout: string;
+  stderr: string;
+  cut: boolean;
+  problem?: string;
+}> {
+  const keep = cap + 512;
   return new Promise((resolve) => {
     let stdout = "";
     let stderr = "";
+    let cut = false;
     let problem: string | undefined;
     let child: ReturnType<typeof spawn>;
     try {
       child = spawn(cmd, args, {
         env: env as NodeJS.ProcessEnv,
         stdio: ["ignore", "pipe", "pipe"],
+        ...(cwd ? { cwd } : {}),
       });
     } catch (err) {
-      resolve({ code: null, stdout, stderr, problem: String(err) });
+      resolve({ code: null, stdout, stderr, cut, problem: String(err) });
       return;
     }
     const timer = setTimeout(() => {
@@ -219,42 +232,64 @@ function runCapped(
       child.kill("SIGKILL");
     }, timeoutMs);
     child.stdout?.setEncoding("utf8").on("data", (c: string) => {
-      if (stdout.length < cap) stdout += c;
-      if (stdout.length >= cap && !problem) {
-        stdout = `${stdout.slice(0, cap)}\n[cut at ${cap} characters]`;
-        problem = "cut";
+      if (stdout.length < keep) stdout += c;
+      if (stdout.length > keep && !cut) {
+        cut = true;
         child.kill("SIGKILL");
       }
     });
     child.stderr?.setEncoding("utf8").on("data", (c: string) => {
-      if (stderr.length < 4000) stderr += c;
+      if (stderr.length < 4512) stderr += c;
     });
     child.on("error", (err) => {
       problem = err.message;
     });
     child.on("close", (code) => {
       clearTimeout(timer);
-      resolve({ code, stdout, stderr, problem: problem === "cut" ? undefined : problem });
+      resolve({ code, stdout, stderr, cut, problem });
     });
   });
 }
 
+/** Masked first, then cut, with the cut said. */
+function finish(text: string, cap: number, cut = false): string {
+  const masked = redact(text);
+  return masked.length > cap || cut
+    ? `${masked.slice(0, cap)}\n[cut at ${cap} characters]`
+    : masked;
+}
+
 /**
  * `gh`, run by the service for the agent's `github` and `merge` tools, with her gh login
- * (the keyring answers here) and no token of the service's own. The output is masked. gh
- * reports a result through its exit code too (`gh pr checks` exits 1 on a failed check and
- * 8 on a pending one, with the table on stdout), so output is a read whatever the code.
+ * (the keyring answers here) and no token of the service's own, from the agent's working
+ * folder. The output is masked. gh reports a result through its exit code too
+ * (`gh pr checks` exits 1 on a failed check and 8 on a pending one, with the table on
+ * stdout), so output is a read whatever the code; `strict` (the merge) counts only exit 0.
  */
-export async function runGh(args: string[]): Promise<{ ok: boolean; text: string }> {
-  const r = await runCapped("gh", args, childEnv(process.env, MASKED_VARS), 60_000, 60_000);
-  if (!r.problem && r.stdout.trim())
-    return { ok: true, text: redact(r.code ? `${r.stdout}\n(gh exited ${r.code})` : r.stdout) };
+export async function runGh(
+  args: string[],
+  opts: { cwd?: string; strict?: boolean } = {},
+): Promise<{ ok: boolean; text: string }> {
+  const r = await runCapped(
+    "gh",
+    args,
+    childEnv(process.env, MASKED_VARS),
+    60_000,
+    60_000,
+    opts.cwd,
+  );
+  if (!r.problem && r.stdout.trim() && !(opts.strict && r.code !== 0))
+    return {
+      ok: true,
+      text: finish(r.code ? `${r.stdout}\n(gh exited ${r.code})` : r.stdout, 60_000, r.cut),
+    };
   const why = r.problem
     ? r.problem.includes("ENOENT")
       ? "gh is not installed on the service's PATH"
       : r.problem
-    : r.stderr.trim() || `gh exited ${r.code} with no output`;
-  return { ok: r.code === 0 && !r.problem, text: redact(why.slice(0, 1000)) || "(no output)" };
+    : [r.stderr.trim(), r.stdout.trim()].filter(Boolean).join("\n") ||
+      `gh exited ${r.code} with no output`;
+  return { ok: r.code === 0 && !r.problem, text: finish(why, 1000) || "(no output)" };
 }
 
 /**
@@ -284,11 +319,9 @@ export async function readSessions(
   if (r.problem || r.code !== 0)
     return {
       ok: false,
-      text: redact(
-        (r.problem ?? (r.stdout.trim() || r.stderr.trim() || `exit ${r.code}`)).slice(0, 500),
-      ),
+      text: finish(r.problem ?? (r.stdout.trim() || r.stderr.trim() || `exit ${r.code}`), 500),
     };
-  return { ok: true, text: redact(r.stdout) };
+  return { ok: true, text: finish(r.stdout, 100_000, r.cut) };
 }
 
 /** A positive integer message id, or undefined. */
@@ -413,6 +446,9 @@ export class Companion {
           this.cfg.io.log(`companion: turn failed: ${redact(String(err))}`);
         } finally {
           state.runningKind = undefined;
+          // A tap that no merge used ends with its turn.
+          for (const k of this.approvedMerges)
+            if (k.startsWith(`${chatId} `)) this.approvedMerges.delete(k);
         }
       }
       if (this.stopped && state.pending.length)
@@ -463,7 +499,7 @@ export class Companion {
           'Run one read-only gh command for her GitHub, given as gh\'s words after `gh` (args: ["pr", "view", "48", "--repo", "athenabriana/shipshape", "--json", "title,state"]). The service runs it with her gh login; your shell has none. Reads run at once; anything else asks her or is refused. Ask for fields with --json and read them yourself (--jq and --template are refused).',
           { args: z.array(z.string()) },
           async (a) => {
-            const r = await runGh(a.args);
+            const r = await runGh(a.args, { cwd: this.cfg.paths.dataDir });
             return r.ok ? ok(r.text) : fail("github", new Error(r.text));
           },
         ),
@@ -488,9 +524,16 @@ export class Companion {
           async (a) => {
             const command = mergeToolCommand(a);
             // A second line of defense: only a command her tap approved, and only once.
-            if (!command || !this.approvedMerges.delete(command))
+            if (!command || !this.approvedMerges.delete(`${chatId} ${command}`))
               return fail("merge", new Error("this merge was not approved by Athena's tap"));
-            const r = await runGh(command.split(" ").slice(1));
+            // The gate again, after her tap: CI or the verdict may have changed while she read.
+            const req = { repo: a.repo, number: a.number, method: a.method, head: a.head, command };
+            const check = checkMerge(req, await this.cfg.gate(a.repo, a.number), true);
+            if (!check.ok) return fail("merge", new Error(check.reason));
+            const r = await runGh(command.split(" ").slice(1), {
+              cwd: this.cfg.paths.dataDir,
+              strict: true,
+            });
             return r.ok ? ok(r.text || "merged") : fail("merge", new Error(r.text));
           },
         ),
@@ -642,7 +685,7 @@ export class Companion {
         tapOnly: d.kind === "merge",
       });
       // The merge tool runs only a command her tap approved, once.
-      if (yes && d.kind === "merge") this.approvedMerges.add(d.command);
+      if (yes && d.kind === "merge") this.approvedMerges.add(`${chatId} ${d.command}`);
       return yes
         ? { behavior: "allow", updatedInput: input }
         : {

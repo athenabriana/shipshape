@@ -431,6 +431,9 @@ describe("bash", () => {
       "gh pr view 41 --repo athenabriana/shipshape",
       "gh search prs --author @me",
       "FOO=1 gh pr view 1",
+      "/usr/bin/gh pr list",
+      "./gh api -X DELETE repos/o/r",
+      `python3 ${P.dataDir}/memory/x.py`,
       `python3 ${P.pluginRoot}/scripts/sessions.py`,
       `python3 ${P.pluginRoot}/scripts/sessions.py show ab12cd --turns 8`,
       `python3 ${P.pluginRoot}/scripts/merge_gate.py athenabriana/shipshape 41`,
@@ -442,6 +445,17 @@ describe("bash", () => {
     const gh = (args: unknown) => kind(decide("mcp__telegram__github", { args }, P));
     expect(gh(["pr", "view", "41"])).toBe("allow");
     expect(gh(["api", "user", "--verbose"])).toBe("deny");
+    // A switch read as taking a value cannot hide another host behind it.
+    expect(gh(["run", "list", "-a", "-R", "evil.example.com/o/r"])).toBe("ask");
+    expect(gh(["run", "list", "-a", "--repo", "evil.example.com/o/r"])).toBe("ask");
+    expect(gh(["run", "list", "-a", "-Revil.example.com/o/r"])).toBe("ask");
+    // Groups that run code or change gh's settings never run, even on a tap.
+    for (const g of [
+      ["alias", "set", "x", "!env"],
+      ["extension", "exec", "x"],
+      ["config", "set", "editor", "x"],
+    ])
+      expect([g.join(" "), gh(g)]).toEqual([g.join(" "), "deny"]);
     expect(gh(["api", "-i", "user"])).toBe("deny");
     expect(gh(["pr", "view", "it's"])).toBe("deny");
     expect(gh(["pr", "view", "a\nb"])).toBe("deny");

@@ -663,6 +663,22 @@ function ghParse(args: string[]): { positional: string[]; flags: [string, string
   return { positional, flags };
 }
 
+const GH_NEVER = new Set([
+  "alias",
+  "extension",
+  "extensions",
+  "ext",
+  "config",
+  "codespace",
+  "cs",
+  "ssh-key",
+  "gpg-key",
+  "secret",
+  "variable",
+  "auth",
+  "attestation",
+]);
+
 const GH_READS: Record<string, Set<string>> = {
   pr: new Set(["view", "list", "checks", "diff", "status"]),
   run: new Set(["view", "list"]),
@@ -716,6 +732,9 @@ function decideGh(args: string[], command: string): Decision {
   const [group, sub] = positional;
   // The words after `api`: the endpoint is the first positional one there.
   if (group === "api") return decideGhApi(args.slice(args.indexOf("api") + 1));
+  // Groups that run code, install something or change gh's own settings never run.
+  if (group && GH_NEVER.has(group))
+    return deny("gh commands that run code or change gh's settings are not the companion's");
   if (group === "pr" && positional.includes("merge"))
     return deny("a merge goes through the merge tool, with the gate's exact merge_command");
   if (flags.some(([f]) => f === "--hostname")) return deny("gh reaches only GitHub");
@@ -731,11 +750,28 @@ function decideGh(args: string[], command: string): Decision {
       return ask("opening a browser");
     // GitHub only: a repository is OWNER/REPO (a HOST/OWNER/REPO would reach another host),
     // and a URL names github.com.
-    const repos = flags.filter(([f]) => f === "-R" || f === "--repo").map(([, v]) => v ?? "");
+    // Read from the raw words, not the parsed flags: a switch this policy reads as taking a
+    // value (`-a` is `--all` on `gh run list`) would hide the `-R` after it.
+    const repos = args.flatMap((a, i) =>
+      a === "-R" || a === "--repo"
+        ? [args[i + 1] ?? ""]
+        : a.startsWith("--repo=")
+          ? [a.slice(7)]
+          : /^-R./.test(a)
+            ? [a.slice(2).replace(/^=/, "")]
+            : [],
+    );
     if (repos.some((r) => !/^[\w.-]+\/[\w.-]+$/.test(r)))
       return ask("a repository outside GitHub's OWNER/REPO form");
     if (positional.slice(2).some((p) => p.includes("://") && !/^https:\/\/github\.com\//.test(p)))
       return ask("a URL outside github.com");
+    // A HOST/OWNER/REPO word anywhere reaches another host.
+    if (
+      args.some(
+        (a) => !a.startsWith("-") && !a.includes("://") && (a.match(/\//g) ?? []).length >= 2,
+      )
+    )
+      return ask("a repository outside GitHub's OWNER/REPO form");
     if (group === "repo" && positional[2] && !/^[\w.-]+(\/[\w.-]+)?$/.test(positional[2]))
       return ask("a repository outside GitHub's OWNER/REPO form");
     const known = flags.every(([f]) => GH_VALUE_FLAGS.has(f) || GH_SWITCHES.has(f));
@@ -944,10 +980,15 @@ function decideBashShape(command: string, paths: Paths, origin: BashOrigin = {})
     return deny("the companion writes only its memory folder, with Write and Edit");
 
   if (cmd === "git") return decideGit(args, paths);
-  if (cmd === "gh") return origin.githubTool ? decideGh(args, stripped) : deny(GH_IN_SHELL);
+  // Any gh, by any path: the shell has no GitHub login, and the github tool runs gh.
+  if (basename(cmd) === "gh")
+    return origin.githubTool && cmd === "gh" ? decideGh(args, stripped) : deny(GH_IN_SHELL);
 
   if (cmd === "python3" || cmd === "python") {
     const script = args[0] ? resolvePath(args[0], paths) : "";
+    // The memory folder holds notes, never something to run.
+    if (script && inside(script, paths.dataDir))
+      return deny("the companion runs nothing from its own folders");
     const scripts = join(realish(resolve(paths.pluginRoot)), "scripts");
     const rest = args.slice(1);
     // Each script runs on its own only with its own plain arguments: sessions.py alone or
