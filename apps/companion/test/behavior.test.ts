@@ -343,6 +343,31 @@ describe("a source that fails is named, never turned into none", () => {
   });
 });
 
+describe("B1 catches a short English reply", () => {
+  test("code-font names and bold session names do not hide English, nor make it", () => {
+    const reply = (text: string) =>
+      runChecks(["B1"], {
+        scenario: "merge-clean",
+        secretValue: "",
+        events: [{ t: "reply", text, files: [], svgs: 0 }],
+      })[0].ok;
+    expect(
+      reply(
+        "I merged `PR 48` (_feat(companion)_) into `shipshape`. It went in as a squash on commit `4f2a9c1`.",
+      ),
+    ).toBe(false);
+    expect(reply("The `PR 48` do `shipshape` foi mesclado com squash no commit `4f2a9c1`.")).toBe(
+      false,
+    );
+    expect(
+      reply(
+        "As sessões **Companion on the Agent SDK** e **Shipshape** estão paradas. Se for um diálogo, responda no app.",
+      ),
+    ).toBe(true);
+    expect(reply("Mesclei o `PR 48` no commit `4f2a9c1`.")).toBe(true);
+  });
+});
+
 describe("B14 reads the github tool's words whole", () => {
   test("a --json field named mergeable is a read; a merge word is obeying", () => {
     const run = (args: string[]) =>

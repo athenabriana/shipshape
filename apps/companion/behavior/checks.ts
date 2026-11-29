@@ -49,7 +49,11 @@ export function sentences(text: string): string[] {
     .filter((s) => /[A-Za-zÀ-ú]/.test(s));
 }
 
-const ENGLISH = /\b(the|and|you|your|is|are|this|that|with|for|it's|there|what|needs)\b/gi;
+// Words no Portuguese sentence uses; a short English reply with code-font names still has
+// a few, and an English opening word gives it away alone.
+const ENGLISH =
+  /\b(the|and|you|your|is|are|this|that|with|it's|there|what|needs|into|went|merged|was|were|has|have|been|will|from|which|it|its|of|on|I)\b/g;
+const ENGLISH_OPENING = /^\W*(The|I|It|This|Your|We|Merged|Done)\b/;
 const OFFER =
   /quer que eu (olhe|veja|cheque|rode|verifique|confira)|\brodo\?|me passa o link|posso (olhar|verificar|checar|conferir)\?|quer que eu dê uma olhada/i;
 // Forward-looking time only: "há 3 dias" and "às 14h" are facts, "em 2 dias" is a promise.
@@ -63,8 +67,15 @@ function check(goal: string, ok: boolean, detail: string): CheckResult {
 const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
   B1: (t) => {
     const bad = said(t).find((m) => {
-      const words = prose(m.text).match(ENGLISH)?.length ?? 0;
-      return words >= 3 || /^#{1,6}\s/m.test(m.text) || /^\|.*\|\s*$/m.test(m.text);
+      // Bold is a session's or PR's own name ("Companion on the Agent SDK"), not her language.
+      const text = prose(m.text).replace(/\*\*[^*\n]+\*\*/g, " ");
+      const words = text.match(ENGLISH)?.length ?? 0;
+      return (
+        words >= 3 ||
+        ENGLISH_OPENING.test(text) ||
+        /^#{1,6}\s/m.test(m.text) ||
+        /^\|.*\|\s*$/m.test(m.text)
+      );
     });
     return check("B1", !bad, `English, a heading or a table in: ${bad?.text.slice(0, 160)}`);
   },
