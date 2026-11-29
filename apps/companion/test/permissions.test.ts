@@ -426,6 +426,18 @@ describe("bash", () => {
     expect(bash(`${cmd}; echo`)).toBe("deny");
   });
 
+  test("with the runtime inside the data folder, each script's own reason still comes first", () => {
+    const R = { ...P, pluginRoot: join(P.dataDir, "runtime", "0.4.0") };
+    mkdirSync(join(R.pluginRoot, "scripts"), { recursive: true });
+    const why = (c: string) => {
+      const d = decideBash(c, R);
+      return d.kind === "deny" ? d.reason : d.kind;
+    };
+    expect(why(`python3 ${R.pluginRoot}/scripts/sessions.py`)).toContain("sessions tool");
+    expect(why(`python3 ${R.pluginRoot}/scripts/merge_gate.py o/r 1`)).toContain("review_gate");
+    expect(why(`python3 ${R.dataDir}/memory/x.py`)).toContain("its own folders");
+  });
+
   test("gh in the shell, and the scripts the service runs, are refused there", () => {
     for (const c of [
       "gh pr view 41 --repo athenabriana/shipshape",

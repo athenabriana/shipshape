@@ -157,7 +157,7 @@ async function configureOne(dir: string, kind: TokenKind, setupToken: boolean): 
 async function configure(args: string[], dir: string): Promise<void> {
   const kinds = args.filter((a) => a === "bot" || a === "claude") as TokenKind[];
   const unknown = args.filter((a) => !["bot", "claude", "--setup-token", "--clear"].includes(a));
-  if (unknown.length) fail(`Unknown: ${unknown.join(" ")}\n\n${HELP.configure}`, 2);
+  if (unknown.length) fail(`Unknown: ${unknown.map(shown).join(" ")}\n\n${HELP.configure}`, 2);
   if (args.includes("--clear")) {
     if (kinds.length !== 1) fail(`Name the token to clear: ${CMD} configure bot --clear`, 2);
     out(clearToken(dir, kinds[0]));
@@ -260,7 +260,7 @@ function accessCommand(args: string[], dir: string): void {
     case "set":
       return show(access.setOption(dir, need(a, "the option"), need(b, "the value")));
     default:
-      fail(`Unknown: access ${sub}\n\n${HELP.access}`, 2);
+      fail(`Unknown: access ${shown(sub)}\n\n${HELP.access}`, 2);
   }
 }
 
@@ -269,7 +269,8 @@ export async function main(argv: string[]): Promise<void> {
   if (command === "--version" || command === "-v") return out(VERSION);
   if (command === "" || command === "--help" || command === "-h" || command === "help")
     return out(HELP[""]);
-  if (!(command in HELP)) fail(`Unknown command: ${command}\n\n${HELP[""]}`, 2);
+  // Own keys only: `toString` or `constructor` is no command.
+  if (!Object.hasOwn(HELP, command)) fail(`Unknown command: ${shown(command)}\n\n${HELP[""]}`, 2);
   if (args[0] === "--help" || args[0] === "-h") return out(HELP[command]);
   const dir = stateDir();
   switch (command) {
@@ -293,7 +294,14 @@ export async function main(argv: string[]): Promise<void> {
     }
     case "access":
       return accessCommand(args, dir);
+    default:
+      fail(`Unknown command: ${shown(command)}\n\n${HELP[""]}`, 2);
   }
+}
+
+/** An argument echoed in an error, cut short: a token typed in the wrong place stays unseen. */
+function shown(word: string): string {
+  return word.length > 12 ? `${word.slice(0, 4)}…(${word.length} characters)` : word;
 }
 
 if (import.meta.main) {

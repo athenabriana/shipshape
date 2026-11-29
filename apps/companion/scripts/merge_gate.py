@@ -55,7 +55,7 @@ UI_EXT = re.compile(
 UI_DIR_SCRIPT = re.compile(r"(^|/)(components|pages|screens|layouts)/.+\.(js|ts)$", re.IGNORECASE)
 ANDROID_LAYOUT = re.compile(r"(^|/)res/layout[^/]*/.+\.xml$")
 # Mail templates are markup no screen shows.
-NOT_UI = re.compile(r"(^|/)(emails?|mail|templates/email)/", re.IGNORECASE)
+NOT_UI = re.compile(r"(^|/)(emails?|mail|templates/email)/.+\.(html?|hbs|ejs|mjml|txt)$", re.IGNORECASE)
 FILES_SHOWN = 100
 FILES_PAGES = 10
 

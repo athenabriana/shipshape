@@ -433,9 +433,9 @@ class Gate(unittest.TestCase):
         self.assertEqual(plain["files"], ["agent.ts", "README.md"])
 
     def test_a_ui_file_by_its_kind_not_its_folder(self):
-        for path in ["app/views/users.py", "src/auth/tokens/jwt.py", "tests/ui/test_x.py", "templates/email/a.html", "docs/pages/a.md"]:
+        for path in ["app/views/users.py", "src/auth/tokens/jwt.py", "tests/ui/test_x.py", "templates/email/a.html", "emails/welcome.mjml", "docs/pages/a.md"]:
             self.assertFalse(G.ui_file(path), path)
-        for path in ["src/components/Button.tsx", "src/components/Button.js", "ios/Home.swift", "lib/home.dart", "res/layout/main.xml", "web/index.html", "app.css"]:
+        for path in ["src/mail/Compose.tsx", "web/email/Inbox.vue", "src/components/Button.tsx", "src/components/Button.js", "ios/Home.swift", "lib/home.dart", "res/layout/main.xml", "web/index.html", "app.css"]:
             self.assertTrue(G.ui_file(path), path)
 
     def test_unread_files_are_unknown_not_no_ui(self):

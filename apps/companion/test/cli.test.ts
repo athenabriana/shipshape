@@ -25,6 +25,12 @@ test("an unknown command or option says so and exits 2", () => {
   expect(run(["start", "--daemon"]).code).toBe(2);
   expect(run(["access", "nuke"]).code).toBe(2);
   expect(run(["stop", "now"]).code).toBe(2);
+  // Built-in names are no commands; a token typed as an argument is not echoed back.
+  expect(run(["toString"]).code).toBe(2);
+  expect(run(["constructor", "--help"]).code).toBe(2);
+  const typo = run(["configure", "123456789:AAH-this-is-not-echoed"]);
+  expect(typo.code).toBe(2);
+  expect(typo.err).not.toContain("this-is-not-echoed");
   expect(run(["status", "--verbose"]).code).toBe(2);
 });
 

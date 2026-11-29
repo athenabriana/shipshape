@@ -987,8 +987,6 @@ function decideBashShape(command: string, paths: Paths, origin: BashOrigin = {})
   if (cmd === "python3" || cmd === "python") {
     const script = args[0] ? resolvePath(args[0], paths) : "";
     // The memory folder holds notes, never something to run.
-    if (script && inside(script, paths.dataDir))
-      return deny("the companion runs nothing from its own folders");
     const scripts = join(realish(resolve(paths.pluginRoot)), "scripts");
     const rest = args.slice(1);
     // Each script runs on its own only with its own plain arguments: sessions.py alone or
@@ -1002,6 +1000,10 @@ function decideBashShape(command: string, paths: Paths, origin: BashOrigin = {})
       return deny("run the review gate with the review_gate tool: the shell has no GitHub login");
     void rest;
     if (script === join(scripts, "watch.py")) return deny("the service runs the watch itself");
+    // The runtime and memory folders hold the service's scripts and her notes, never
+    // something for the shell to run.
+    if (script && inside(script, paths.dataDir))
+      return deny("the companion runs nothing from its own folders");
     return ask("a script");
   }
 

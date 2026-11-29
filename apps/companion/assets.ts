@@ -50,8 +50,10 @@ export function unpackRuntime(dataDir: string, version: string = VERSION): strin
       chmodSync(to, mode);
       continue;
     }
-    writeFileSync(`${to}.tmp`, f.text, { mode });
-    renameSync(`${to}.tmp`, to);
+    // A temp name of this process's own: a second start may unpack at the same moment.
+    const tmp = `${to}.${process.pid}.tmp`;
+    writeFileSync(tmp, f.text, { mode });
+    renameSync(tmp, to);
   }
   runtimeDir = root;
   return root;
