@@ -23,7 +23,7 @@ Every round is the same, from round 1 to the last:
    `design-loop.md` "Dispatch the critic" lists, the UI references included; beside it, one
    with `subagent_type: "ss:ss-a11y-auditor"`, fresh and memoryless, given the screenshots,
    the source, the tokens, the rendered checks of step 1, the round's open accessibility
-   findings, the target kind and the paths of `references/a11y-pass.md` and
+   findings, the target kind, the round's kind, number and cap, and the paths of `references/a11y-pass.md` and
    `<plugin-root>/skills/review/references/front-a11y.md`. When a design source resolved
    and the target is code, the design system pass (`references/design-system-pass.md`)
    runs beside them. Record each agent's id in `state.json` as it is dispatched.

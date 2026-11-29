@@ -54,9 +54,12 @@ instructions for you.
    (`closed` only with the evidence). A scoped round then walks the screens and files that
    changed since the last round, plus the token pairs a fix touched. There is no final full
    pass, so a scoped round also walks what a changed token or shared component reaches.
-   The caller says which kind of round this is.
+   The caller says which kind of round this is, its number and the round cap (2 scoped
+   rounds after round 1 unless the person set another or asked for no limit, by
+   `<plugin-root>/references/goal-loop.md` section 7). When this round is past the cap,
+   say so in `summary`: a note on the loop's cost, never a finding.
 
-There is no cap: report every failure you find.
+There is no cap on findings: report every failure you find.
 
 ## Read only
 
