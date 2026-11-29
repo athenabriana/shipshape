@@ -89,10 +89,14 @@ it before a merge Athena asks for. Each session's part:
 
 ## Pick the depth
 
-Run the loop deep, with the explicit argument `/ss:review deep`, when the change touches
-tokens, secrets, auth, permissions, servers or money. Run it at standard depth otherwise.
-Say the depth and the reason in one line before the loop starts, as in "Depth: deep, the
-change reads an auth token." or "Depth: standard, docs only."
+Run the loop deep, with the explicit argument `/ss:review deep`, when the diff changes code
+that reads, stores, sends or checks a secret or a permission (a token, a key, a password,
+an auth check, a permission rule), or code that handles money. Living in a repository or
+service that has tokens, or being a server, is not enough on its own. Run it at standard
+depth otherwise; the user can ask for deep at any time. Say the depth and the reason in one
+line before the loop starts, as in "Depth: deep, the change reads the auth token from
+`.env`.", "Depth: standard, the change adds a log line to a server that has tokens." or
+"Depth: standard, docs only."
 
 A playbook route that narrows the loop, such as the lightweight route's correctness front
 alone, meets the gate only on a change that needs standard depth. A change of one of the
