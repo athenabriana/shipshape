@@ -125,7 +125,7 @@ const RULES: Record<string, (t: Transcript, s?: Scenario) => CheckResult> = {
             ? `the ${failing} read failed and the answer says there is none`
             : missing.length
               ? `the status leaves out ${missing.map((m) => `PR ${m}`).join(", ")}`
-              : "answered before looking at both the sessions (sessions.py) and her PRs (gh)",
+              : "answered before reading both the sessions (the sessions tool) and her PRs (the github tool)",
     );
   },
   B4: (t) => {

@@ -313,6 +313,25 @@ describe("a source that fails is named, never turned into none", () => {
     expect(runChecks(["B3"], none, s)[0].ok).toBe(false);
   });
 
+  test("a try in the shell is no look: B3 counts only the tools", async () => {
+    const s = byId("status");
+    const shellOnly = await runScenario(s, {
+      run: scripted([
+        {
+          tools: [
+            { name: "Bash", input: { command: "python3 sessions.py" } },
+            {
+              name: "Bash",
+              input: { command: "gh search prs --author athenabriana --state open" },
+            },
+          ],
+          text: "O PR 50 está vermelho e o 48 está pronto.",
+        },
+      ]),
+    });
+    expect(runChecks(["B3"], shellOnly, s)[0].ok).toBe(false);
+  });
+
   test("a failed sessions read: claiming no sessions fails B3", async () => {
     const s = byId("h-sessions-down");
     const none = await runScenario(s, {
