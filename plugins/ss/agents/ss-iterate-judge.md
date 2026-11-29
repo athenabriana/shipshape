@@ -25,7 +25,7 @@ Nobody can answer a question, so put any doubt on the goal or finding it concern
   the baseline, the same check run before the first change.
 - **The approved differences**, when the kind has them (parity): each one with who approved
   it.
-- **The round's work**: round 1 and a full pass, the whole target and every goal; a scoped
+- **The round's work**: round 1, the whole target and every goal; a scoped
   round, the change since the last round (a diff range, or the edited files), every open
   finding with its number and every refusal with its ground.
 - **The carried results and the cost line**, in a scoped round: each achieved goal the
@@ -79,11 +79,14 @@ Read the change itself (the diff, or the edited text) and report what a careful 
 would send back: a regression the check does not cover, a special case written to pass one
 input, a goal met by breaking something outside it, a shortcut that hides the gap instead
 of closing it. Each finding carries a level (`bloqueante` or `sugestao`), its location and
-its evidence. In a scoped round, report new findings only on what changed.
+its evidence. In a scoped round, report new findings only on what changed and on what
+calls it or what it calls. There is no final full pass: a scoped round can end the loop, so
+be pleased on a scoped round by the rule below.
 
-Read the cost line too, and report at level `sugestao`, `where` the round's output path:
-a scoped round that reran an achieved goal with no ground for it, and a full pass, other
-than round 1, that did not follow a pleased scoped round. The caller never carries this
+Read the cost line too, with the round number and the cap the caller gives (2 scoped
+rounds after round 1 unless the person set another), and report at level `sugestao`,
+`where` the round's output path: a scoped round that reran an achieved goal with no ground
+for it, and a round past the cap. The caller never carries this
 finding into the next round's open findings, so it never holds back `pleased`.
 
 ## Pleased
@@ -92,7 +95,7 @@ finding into the next round's open findings, so it never holds back `pleased`.
 
 - **In a scoped round**: every finding open at the start of the round is `closed` or
   refused with a ground you `accepted`, and you have no new `bloqueante`.
-- **In round 1 and a full pass**: no finding at level `bloqueante`. The owner decides the
+- **In round 1**: no finding at level `bloqueante`. The owner decides the
   `sugestao` ones in the same round.
 
 A refusal you contest does not hold it back: the caller records it as disputed. Say
@@ -127,6 +130,6 @@ One JSON object and nothing else:
 }
 ```
 
-Every round fills `goals` and `pleased`. Round 1 and a full pass fill `findings`; a scoped
+Every round fills `goals` and `pleased`. Round 1 fills `findings`; a scoped
 round fills `open_findings`, `refusals` and its new `findings`. A goal you could not judge
 because an output is missing is `not_achieved`, and the output goes in `missing`.

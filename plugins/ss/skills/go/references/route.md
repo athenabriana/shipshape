@@ -25,8 +25,8 @@ loop, by `<plugin-root>/references/goal-loop.md`:
   playbook's own goals (the bug-fix playbook's reproduction and focused test), which stand
   without a question unless the request leaves an outcome open.
 - **Last**, before the endpoint: the playbook's judge (`/ss:review`'s loop, the design
-  critic) checks every goal each round, with no default round limit, until every goal is
-  achieved and the judge is pleased, or the usage window or the person's cap stops it. The
+  critic) checks every goal each round, round 1 and at most 2 scoped rounds, until every goal is
+  achieved and the judge is pleased, or the round cap, the usage window or the person's cap stops it. The
   close carries the `Goals:` line.
 
 The lightweight route keeps its steps as they are, with no goals. A playbook with no route

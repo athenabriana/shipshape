@@ -61,6 +61,23 @@ class RecordedVerdictTest(unittest.TestCase):
         got = recorded_verdict(f"Review loop: 1 round, verdict clean, patch-id {PID}, goals none.")
         self.assertEqual(got["goals"], "none")
 
+    def test_cap_recorded(self) -> None:
+        got = recorded_verdict(f"Review loop: 3 rounds, cap 2, verdict open, patch-id {PID}, goals 3 of 4 achieved, G2 open.")
+        self.assertEqual(got["cap"], "2")
+        self.assertEqual(got["verdict"], "open")
+        self.assertEqual(got["patch_id"], PID)
+        self.assertEqual(got["goals"], "3 of 4 achieved, G2 open")
+
+    def test_no_limit_recorded(self) -> None:
+        got = recorded_verdict(f"Review loop: 6 rounds, cap none, verdict clean, patch-id {PID}, goals 2 of 2 achieved.")
+        self.assertEqual(got["cap"], "none")
+        self.assertEqual(got["rounds"], 6)
+
+    def test_line_before_cap(self) -> None:
+        got = recorded_verdict(f"Review loop: 2 rounds, verdict clean, patch-id {PID}, goals 2 of 2 achieved.")
+        self.assertIsNone(got["cap"])
+        self.assertEqual(got["verdict"], "clean")
+
     def test_no_line(self) -> None:
         self.assertIsNone(recorded_verdict("No verdict here."))
 

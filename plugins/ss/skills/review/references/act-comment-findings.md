@@ -11,7 +11,7 @@ of every comment first and post only on an explicit yes. On no, the items stay i
 report and nothing is sent.
 
 After a review loop (`loop.md`) the items here are the ones it left open or disputed, and
-the summary comment may open with the loop's outward line, `Review loop: N rounds, verdict
+the summary comment may open with the loop's outward line, `Review loop: N rounds, cap <cap>, verdict
 <verdict>.`, with no reviewer or model named.
 
 ## 2. Two tests decide inline or summary, in this order

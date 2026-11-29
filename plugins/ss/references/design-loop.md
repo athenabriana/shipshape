@@ -5,7 +5,7 @@ screenshots of the running thing, have the `ss-design-critic` agent judge them, 
 it finds, and repeat until the critic is pleased and the goals are achieved. This page is
 the design judge of `/ss:iterate`. The loop itself is the one engine,
 `<plugin-root>/references/goal-loop.md`: proposing and approving the goals, deferred goals,
-fixing in batches, scoped rounds then a full pass, convergence, the loop folder and resuming
+fixing in batches, round 1 then at most 2 scoped rounds, convergence, the loop folder and resuming
 after a restart, and when the loop stops. This page adds only what an interface needs: when
 the loop runs, how to take the screenshots, how to dispatch the critic, and what its report
 shows. `/ss:ui-critique` is iterate's door for a screen that already exists, and runs this
@@ -99,13 +99,13 @@ from code alone is never reported as a visual check.
 One critic per round: one `Agent` call with `subagent_type: "ss:ss-design-critic"`, fresh
 and memoryless, as hard to please in the last round as in the first. The prompt carries, in this order:
 
-1. The screenshot paths, grouped by task and step, with the widths: every one in round 1
-   and in a full pass, and in a scoped round the changed ones at full resolution plus a
-   contact sheet of the rest, by "Scoped rounds and the full pass" below.
+1. The screenshot paths, grouped by task and step, with the widths: every one in round 1,
+   and in a scoped round the changed ones at full resolution plus a contact sheet of the
+   rest, by "Scoped rounds" below.
 2. The tasks in plain words.
 3. The design sources the project has: the token file, the component library's path, the
    visual direction (`design/<surface>.md` or a path the brief names). None is required.
-4. The round's work: round 1 and a full pass, everything; a scoped round, the open
+4. The round's work: round 1, everything; a scoped round, the open
    findings with their numbers, the screens that changed, the fix groups applied, and the
    cost line of `goal-loop.md` section 7 (the screens captured again and carried).
 5. The goals: the brief's goals and acceptance criteria, numbered, copied as written, each
@@ -115,7 +115,8 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
 7. The real UI references for the pattern, gathered by
    `<plugin-root>/references/ui-references.md`: each screenshot path with its product,
    why it fits and its link, and the source they came from. Every round gets the same set.
-8. The cap, when the person set one in the brief.
+8. The round number and the cap: 2 scoped rounds after round 1, or the one the person set
+   in the brief.
 
 Never send the builder's own opinion, a self-score, the time spent or the history of the
 build. The critic judges what is on the screen.
@@ -125,7 +126,7 @@ prompt opens with the body of `<plugin-root>/agents/ss-design-critic.md` below i
 frontmatter, verbatim. Say so in one line. With no `Agent` tool at all, critique the
 screenshots yourself against that file, and mark the round "self-judged" in the report.
 
-## Scoped rounds and the full pass
+## Scoped rounds
 
 `goal-loop.md` section 7 holds the rule; on an interface it reads this way. Round 1 judges
 everything. After it, each round is **scoped**: the critic and every
@@ -135,10 +136,13 @@ else for context (`<plugin-root>/scripts/render_canvas.py sheet` over a `shots.j
 lists them). A finding the critic spots on the sheet is a finding like any other, and a
 screen it needs in full goes in `missing`.
 
-When a scoped round comes back pleased with every goal achieved and no checker finding
-open, the next round is a **full pass**: every screen at full resolution, every task,
-every width, as in round 1. Only a full pass can end the loop as pleased, so nothing
-regresses unseen. A full pass that finds anything goes back to scoped rounds.
+There is no final full pass: a scoped round that comes back pleased with every goal
+achieved and no checker finding open ends the loop. The trade-off is a regression on a
+screen nobody captured again, so a scoped round captures in full every screen a changed
+token, shared component or layout reaches, not only the screen a finding named, and every
+screen a goal not yet achieved depends on, so no goal waits on a tile. At most 2 scoped
+rounds run after round 1 unless the person set another cap or asked for no limit, by
+`goal-loop.md` section 7.
 
 ## Fix, then repeat
 
@@ -152,7 +156,7 @@ ground is the person's request or the design source, quoted. Then:
 - **End the round at a clean step**: commit the code that changed, or republish a canvas
   to its own URL, and write `state.json`.
 - **Take new screenshots** of every task the fixes touched, then dispatch a fresh critic
-  with the open findings, scoped or full by the section above.
+  with the open findings, scoped by the section above.
 
 ## Convergence
 
@@ -164,9 +168,10 @@ the critic's severities: "round 3: goals 4 of 5 achieved, 17 open (High 2, Mediu
 
 The loop stops by `goal-loop.md` section 10. On an interface, "the judge is pleased and
 every goal is achieved" means the critic returned `pleased` and `goals_achieved` both true
-in the same round, and that round is a full pass. Short of that, only the usage window
-(stopped at a clean step, committed or republished, pushed, reported) or the person's cap
-("at most 3 design rounds") ends it, and the interface is never called done.
+in the same round, round 1 or a scoped one. Short of that, the round cap (2 scoped rounds
+after round 1), the usage window (stopped at a clean step, committed or republished,
+pushed, reported) or the person's cap ("at most 3 design rounds") ends it; the report lists
+each open goal and finding with what is missing, and the interface is never called done.
 
 ## Report
 

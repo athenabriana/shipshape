@@ -1,6 +1,6 @@
 ---
 name: ui-critique
-description: Gets a screen the critic is pleased with and that passes WCAG AA. Runs when a page, app, mockup, Design canvas or folder of UI code needs judging, with no diff; solves UI judged by reading code instead of looking at it. Renders the target, screenshots it, and has the ss-design-critic agent and an accessibility audit judge it each round, then fixes and loops with no round limit until both verdicts hold, a cap you set, or the usage window runs low. Outputs the screenshots, the findings, the fixes and the two verdicts; critique only on request or when the target cannot be edited. Use when the user says "ui critique", "critique this screen", "critica essa tela", "design review of this page", "is this UI good", "does this folder follow the design system", "accessibility audit", "a11y", "WCAG", "contrast", "just critique" or "don't change anything". Don't use it on a branch's diff (use /ss:review, whose design and a11y fronts run there).
+description: Gets a screen the critic is pleased with and that passes WCAG AA. Runs when a page, app, mockup, Design canvas or folder of UI code needs judging, with no diff; solves UI judged by reading code instead of looking at it. Renders the target, screenshots it, and has the ss-design-critic agent and an accessibility audit judge it each round, then fixes and loops until both verdicts hold, within round 1 and at most 2 scoped rounds or a cap you set, or until the usage window runs low. Outputs the screenshots, the findings, the fixes and the two verdicts; critique only on request or when the target cannot be edited. Use when the user says "ui critique", "critique this screen", "critica essa tela", "design review of this page", "is this UI good", "does this folder follow the design system", "accessibility audit", "a11y", "WCAG", "contrast", "just critique" or "don't change anything". Don't use it on a branch's diff (use /ss:review, whose design and a11y fronts run there).
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana; the accessibility pass absorbed from /ss:review's a11y front, itself from rafael's ui-accessibility skill (loja inspira-skills, MIT)
@@ -14,8 +14,9 @@ reads writes `<plugin-root>`.
 
 Point it at a screen and it judges what the user gets: screenshots of the running thing,
 read by the `ss-design-critic` agent and walked for accessibility. By default it then fixes
-what it found and judges again, round after round, until the critic is pleased, every goal
-is achieved and no accessibility finding is open. This skill is `/ss:iterate`'s door for a
+what it found and judges again, in scoped rounds after round 1, until the critic is
+pleased, every goal is achieved and no accessibility finding is open, or the 2nd scoped
+round has run. This skill is `/ss:iterate`'s door for a
 screen that already exists, with no branch to review: it runs the one loop engine,
 `<plugin-root>/references/goal-loop.md`, with its judges fixed, the critic by
 `<plugin-root>/references/design-loop.md` (iterate's design judge) and the
@@ -65,8 +66,8 @@ Read `references/round.md` "A round" before round 1. Every round:
    (`references/design-system-pass.md`) when a design source resolved on code.
 3. **Pool the findings** into one numbered list with source, severity and evidence.
 4. **Decide the round**: pleased only when the critic says `pleased: true` and
-   `goals_achieved: true` and no accessibility or design system finding is open; only a
-   pleased full pass ends the loop.
+   `goals_achieved: true` and no accessibility or design system finding is open; a pleased
+   round ends the loop, and the 2nd scoped round is the last unless you set a cap.
 5. **Show the convergence** as the round's line in the task list.
 
 In critique only, round 1 ends here: go to the report.

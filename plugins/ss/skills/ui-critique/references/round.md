@@ -1,8 +1,8 @@
 # A round and its fixes
 
 Steps 3 and 4 of `/ss:ui-critique` read this page: what every round does, and how critique
-and fix lands the fixes before the next round. The round structure (round 1 full, scoped
-rounds, a full pass, fixes in batches, when it stops) is the loop engine of
+and fix lands the fixes before the next round. The round structure (round 1 full, at most 2
+scoped rounds, fixes in batches, when it stops) is the loop engine of
 `<plugin-root>/references/goal-loop.md`, the one `/ss:iterate` opens; this page says what a
 screen adds to it, with the critic and the auditor as the round's judges.
 
@@ -15,8 +15,7 @@ Every round is the same, from round 1 to the last:
    desktop width and at 390 px, by `design-loop.md` "Real visuals, always", into the loop
    folder's `shots/r<N>/`. A canvas is rendered by `references/canvas-target.md`. After
    round 1 the round is scoped: capture again what the last fixes touched, plus anything a
-   finding asked for, and a contact sheet of the rest; a full pass captures everything, by
-   `design-loop.md` "Scoped rounds and the full pass". With the browser in hand, run the rendered accessibility checks here too
+   finding asked for, and a contact sheet of the rest, by `design-loop.md` "Scoped rounds". With the browser in hand, run the rendered accessibility checks here too
    (`references/a11y-pass.md` §3): the `Tab` walk, the accessibility tree, the live
    regions.
 2. **The critic and the auditor, in one message.** One `Agent` call with
@@ -24,7 +23,7 @@ Every round is the same, from round 1 to the last:
    `design-loop.md` "Dispatch the critic" lists, the UI references included; beside it, one
    with `subagent_type: "ss:ss-a11y-auditor"`, fresh and memoryless, given the screenshots,
    the source, the tokens, the rendered checks of step 1, the round's open accessibility
-   findings, the target kind and the paths of `references/a11y-pass.md` and
+   findings, the target kind, the round's kind, number and cap, and the paths of `references/a11y-pass.md` and
    `<plugin-root>/skills/review/references/front-a11y.md`. When a design source resolved
    and the target is code, the design system pass (`references/design-system-pass.md`)
    runs beside them. Record each agent's id in `state.json` as it is dispatched.
@@ -36,9 +35,10 @@ Every round is the same, from round 1 to the last:
    `pleased: true` and `goals_achieved: true` and no accessibility or design system
    finding is open. Accessibility findings block like the critic's: a page the critic
    loves and a keyboard cannot reach is not done. A check the auditor lists as "not
-   reachable on a canvas" blocks nothing: it is carried to the build. A scoped round that
-   comes back pleased is not the end: the next round is the full pass, and only a pleased
-   full pass ends the loop.
+   reachable on a canvas" blocks nothing: it is carried to the build. A pleased round, round 1
+   or a scoped one, ends the loop: there is no final full pass. After the 2nd scoped round
+   (or the person's cap) the loop stops with what is open listed, by `goal-loop.md`
+   section 10.
 5. **Show the convergence**, by `design-loop.md` "Convergence": the open findings by
    severity and the trend so far, as the round's line in the task list.
 

@@ -1,6 +1,6 @@
 ---
 name: review
-description: Judges a change against its goals until the judge is pleased. Runs after the build and before every merge ask, or on an external PR by number; solves shipping a diff nobody checked against what it promised. On the current branch it loops by default, every front in parallel (edges among them when deep or named), each finding verified, then fixed and re-reviewed with a judge on Sonnet until every goal is met, no round limit. Outputs the verified findings, the fixes and the verdict line with the head sha. `/ss:review manual` lets you pick; `/ss:review deep` turns on every angle; `/ss:review edges` hunts the inputs a diff does not handle. Use when the user says "review my changes", "review the PR", "are there bugs here", "what could break", "edge cases", "o que pode quebrar", "answer the PR comments", "check it followed the project rules", or "review PR 42 in repo X". Don't use it on a screen with no diff (use /ss:ui-critique), to reach a measured bar (use /ss:iterate) or to land a branch (use /ss:ship).
+description: Judges a change against its goals until the judge is pleased. Runs after the build and before every merge ask, or on an external PR by number; solves shipping a diff nobody checked against what it promised. On the current branch it loops by default, every front in parallel (edges among them when deep or named), each finding verified, then fixed and re-reviewed with a judge on Sonnet until every goal is met, 2 scoped rounds at most. Outputs the verified findings, the fixes and the verdict line with the head sha. `/ss:review manual` lets you pick; `/ss:review deep` turns on every angle; `/ss:review edges` hunts the inputs a diff does not handle. Use when the user says "review my changes", "review the PR", "are there bugs here", "what could break", "edge cases", "o que pode quebrar", "answer the PR comments", "check it followed the project rules", or "review PR 42 in repo X". Don't use it on a screen with no diff (use /ss:ui-critique), to reach a measured bar (use /ss:iterate) or to land a branch (use /ss:ship).
 license: Apache-2.0
 metadata:
   author: Athena Briana - github.com/athenabriana; quality-pass material adapted from Claude Code's /simplify, angle/verify architecture adapted from Claude Code's /code-review (Anthropic, Apache-2.0), a11y front absorbed from rafael's ui-accessibility skill (loja inspira-skills, MIT)
@@ -20,7 +20,8 @@ loop** (`references/loop.md`), the code specialization of
 `<plugin-root>/references/goal-loop.md`: the main context fixes or refuses each verified
 finding and closes each goal not achieved, and a judge subagent on Sonnet checks every goal
 of the change and re-reads what changed, round after round, until every goal is achieved
-and the judge is pleased on a full pass, or the usage window or a cap stops it. The manual flow
+and the judge is pleased, within 2 scoped rounds after round 1, or the usage window or a
+cap stops it. The manual flow
 is interactive (report → you pick → apply → reply/resolve → re-report), and repeats until
 you close it. Either way it ends at the review: a merge is a step of its own, on your word.
 
@@ -95,8 +96,8 @@ dedupe, rank and cap. In the loop the judge takes the verifier's seat: one `Agen
 
 In the loop, round 1 is steps 3 and 4's work, then `references/loop.md` runs ("The loop in
 the router" holds the whole sequence): the owner fixes or refuses every verified item with no
-curation question, the judge rounds run until every goal is achieved and it is pleased on a
-full pass, or the usage window or the person's cap stops it; then the push, the thread
+curation question, the judge rounds run until every goal is achieved and it is pleased, or
+the round cap, the usage window or the person's cap stops it; then the push, the thread
 replies, step 6, CI to the end, the verdict line, and the gate (step 8).
 
 ## Step 4: Report
