@@ -432,6 +432,19 @@ class Gate(unittest.TestCase):
         self.assertFalse(plain["ui_change"])
         self.assertEqual(plain["files"], ["agent.ts", "README.md"])
 
+    def test_a_ui_file_by_its_kind_not_its_folder(self):
+        for path in ["app/views/users.py", "src/auth/tokens/jwt.py", "tests/ui/test_x.py", "templates/email/a.html", "docs/pages/a.md"]:
+            self.assertFalse(G.ui_file(path), path)
+        for path in ["src/components/Button.tsx", "src/components/Button.js", "ios/Home.swift", "lib/home.dart", "res/layout/main.xml", "web/index.html", "app.css"]:
+            self.assertTrue(G.ui_file(path), path)
+
+    def test_unread_files_are_unknown_not_no_ui(self):
+        data = repo_data()
+        del data["pullRequest"]["files"]
+        got = G.judge("o/r", 9, data, patch(), None)
+        self.assertFalse(got["ok"])
+        self.assertIn("could not read the PR's files", got["reasons"][0])
+
     def test_files_past_the_list_are_unknown(self):
         got = G.judge("o/r", 9, repo_data(files=["a.py"] * 100, total=250), patch(), None)
         self.assertFalse(got["ok"])

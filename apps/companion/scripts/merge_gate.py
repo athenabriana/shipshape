@@ -45,13 +45,35 @@ import sessions as S  # noqa: E402
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 DESIGN_LINE = re.compile(r"^Design: .+$", re.MULTILINE)
-# A file that draws an interface: components and pages, styles, markup, design tokens.
-UI_FILE = re.compile(
-    r"\.(tsx|jsx|vue|svelte|astro|css|scss|sass|less|html?|mdx|storyboard|xib|swiftui)$"
-    r"|(^|/)(components|pages|screens|views|ui|styles|layouts|tokens)/",
+# A file that draws an interface, by its kind: components and markup, styles, native views.
+UI_EXT = re.compile(
+    r"\.(tsx|jsx|vue|svelte|astro|css|scss|sass|less|html?|mdx|hbs|ejs|pug|erb|swift|dart"
+    r"|storyboard|xib|xaml)$",
     re.IGNORECASE,
 )
+# A plain script in a front-end folder draws one too; a backend `views/` or `tokens/` does not.
+UI_DIR_SCRIPT = re.compile(r"(^|/)(components|pages|screens|layouts)/.+\.(js|ts)$", re.IGNORECASE)
+ANDROID_LAYOUT = re.compile(r"(^|/)res/layout[^/]*/.+\.xml$")
+# Mail templates are markup no screen shows.
+NOT_UI = re.compile(r"(^|/)(emails?|mail|templates/email)/", re.IGNORECASE)
 FILES_SHOWN = 100
+FILES_PAGES = 10
+
+
+def ui_file(path: str) -> bool:
+    if NOT_UI.search(path):
+        return False
+    return bool(UI_EXT.search(path) or UI_DIR_SCRIPT.search(path) or ANDROID_LAYOUT.search(path))
+
+FILES_QUERY = """
+query($owner: String!, $name: String!, $number: Int!, $after: String!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      files(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { path } }
+    }
+  }
+}
+"""
 
 QUERY = """
 query($owner: String!, $name: String!, $number: Int!) {
@@ -59,7 +81,7 @@ query($owner: String!, $name: String!, $number: Int!) {
     squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed
     pullRequest(number: $number) {
       number url title state isDraft headRefOid body mergeStateStatus
-      files(first: 100) { totalCount nodes { path } }
+      files(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { path } }
       commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
     }
   }
@@ -81,6 +103,21 @@ def read_pr(repo: str, number: int) -> dict:
     repo_data = data.get("repository") or {}
     if not isinstance(repo_data.get("pullRequest"), dict):
         fail(f"{repo}#{number} not found")
+    # Every changed file, page by page, up to FILES_PAGES pages: a large PR is read whole.
+    files = repo_data["pullRequest"].get("files")
+    pages = 1
+    while isinstance(files, dict) and (files.get("pageInfo") or {}).get("hasNextPage") and pages < FILES_PAGES:
+        try:
+            more = GH.graphql(FILES_QUERY, {
+                "owner": owner, "name": name, "number": number,
+                "after": files["pageInfo"]["endCursor"],
+            })
+        except GH.GitHubError:
+            break
+        page = (((more.get("repository") or {}).get("pullRequest") or {}).get("files")) or {}
+        files["nodes"] = (files.get("nodes") or []) + (page.get("nodes") or [])
+        files["pageInfo"] = page.get("pageInfo") or {}
+        pages += 1
     return repo_data
 
 
@@ -233,12 +270,17 @@ def judge(repo: str, number: int, repo_data: dict, patch: dict | None, patch_err
             reasons.append("the verdict line changed while the gate ran; run the gate again")
         elif unchanged is not True:
             reasons.append("the review verdict does not cover the current head: it needs a new review round")
-    files_data = pr.get("files") or {}
+    files_data = pr.get("files")
+    readable = isinstance(files_data, dict) and isinstance(files_data.get("totalCount"), int)
+    files_data = files_data if readable else {}
     files = [str(n.get("path") or "") for n in (files_data.get("nodes") or []) if isinstance(n, dict)]
-    total = files_data.get("totalCount") if isinstance(files_data.get("totalCount"), int) else len(files)
-    ui_files = [f for f in files if UI_FILE.search(f)]
+    total = files_data["totalCount"] if readable else 0
+    ui_files = [f for f in files if ui_file(f)]
     design_line = bool(DESIGN_LINE.search(pr.get("body") or ""))
-    if ui_files and not design_line:
+    if not readable and not design_line:
+        # Unknown is not "no UI": without the files the gate cannot tell, so it refuses.
+        reasons.append("could not read the PR's files, so whether it changes a user interface is unknown")
+    elif ui_files and not design_line:
         reasons.append(
             f"the PR changes a user interface ({S.excerpt(ui_files[0], 80)}) and its description has no "
             "`Design:` line from the design loop"

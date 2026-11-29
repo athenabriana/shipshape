@@ -10,7 +10,7 @@ Version 2.0. The license text is in LICENSE.
 Changes from that version are listed in UPSTREAM.md, and each modified source
 file says it was modified in its header comment.
 
-Patterns adapted, in this plugin's own code, from MIT-licensed projects:
+Patterns adapted, in the companion's own code, from MIT-licensed projects:
 - op7418/Claude-to-IM-skill (src/permission-gateway.ts): a map of pending
   permission asks that fails closed on a timer, on abort and on shutdown
   (server.ts, askButton).
@@ -25,5 +25,5 @@ with their own Claude account; an ANTHROPIC_API_KEY works as an alternative.
 Anthropic's Agent SDK overview says: "Unless previously approved, Anthropic
 does not allow third party developers to offer claude.ai login or rate limits
 for their products, including agents built on the Claude Agent SDK. Use the API
-key authentication methods described in the Quickstart instead." Whoever installs
-this plugin decides how that applies to them (README.md, "Set it up", step 4).
+key authentication methods described in the Quickstart instead." Whoever runs it
+decides how that applies to them (README.md, "Set it up", step 3).

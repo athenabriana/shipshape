@@ -292,7 +292,8 @@ function assertAllowedChat(chat_id: string): void {
 function saveAccess(a: Access): void {
   if (STATIC) return
   mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 })
-  const tmp = ACCESS_FILE + '.tmp'
+  // ss: a temp name of this process's own: the pair and access commands write it too.
+  const tmp = `${ACCESS_FILE}.${process.pid}.tmp`
   writeFileSync(tmp, JSON.stringify(a, null, 2) + '\n', { mode: 0o600 })
   renameSync(tmp, ACCESS_FILE)
 }

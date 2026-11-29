@@ -67,6 +67,11 @@ test("allow, remove, deny, policy and options edit the file", () => {
   expect(setOption(dir, "replyToMode", "all", env).ok).toBe(true);
   expect(setOption(dir, "textChunkLimit", "99999", env).ok).toBe(false);
   expect(setOption(dir, "dmPolicy", "disabled", env).ok).toBe(false);
+  // Inherited names are no options and no codes.
+  expect(setOption(dir, "toString", "x", env).ok).toBe(false);
+  expect(setOption(dir, "__proto__", "x", env).ok).toBe(false);
+  expect(deny(dir, "toString", env).ok).toBe(false);
+  expect(pair(dir, "constructor", 0, env).ok).toBe(false);
   const a = loadAccess(dir, env);
   expect([a.dmPolicy, a.replyToMode, a.pending]).toEqual(["allowlist", "all", {}]);
   expect(describeAccess(a)).toContain("DM policy: allowlist");

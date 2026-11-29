@@ -61,8 +61,10 @@ export function loadAccess(dir: string, env: Env = process.env): Access {
 export function saveAccess(dir: string, a: Access): void {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const file = join(dir, "access.json");
-  writeFileSync(`${file}.tmp`, `${JSON.stringify(a, null, 2)}\n`, { mode: 0o600 });
-  renameSync(`${file}.tmp`, file);
+  // A temp name of this process's own: the running service writes access.json too.
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(a, null, 2)}\n`, { mode: 0o600 });
+  renameSync(tmp, file);
 }
 
 /** A Telegram user id: digits only (a group id carries a leading minus). */
@@ -76,7 +78,7 @@ type Result = { ok: true; message: string } | { ok: false; message: string };
  */
 export function pair(dir: string, code: string, now = Date.now(), env: Env = process.env): Result {
   const a = loadAccess(dir, env);
-  const p = a.pending[code];
+  const p = Object.hasOwn(a.pending, code) ? a.pending[code] : undefined;
   if (!p) return { ok: false, message: `No pending code ${code}. DM the bot again for a new one.` };
   if (p.expiresAt < now) {
     delete a.pending[code];
@@ -95,7 +97,7 @@ export function pair(dir: string, code: string, now = Date.now(), env: Env = pro
 
 export function deny(dir: string, code: string, env: Env = process.env): Result {
   const a = loadAccess(dir, env);
-  if (!a.pending[code]) return { ok: false, message: `No pending code ${code}.` };
+  if (!Object.hasOwn(a.pending, code)) return { ok: false, message: `No pending code ${code}.` };
   delete a.pending[code];
   saveAccess(dir, a);
   return { ok: true, message: `Code ${code} dropped.` };
@@ -137,7 +139,7 @@ const OPTIONS: Record<string, (v: string) => unknown> = {
 };
 
 export function setOption(dir: string, key: string, value: string, env: Env = process.env): Result {
-  const check = OPTIONS[key];
+  const check = Object.hasOwn(OPTIONS, key) ? OPTIONS[key] : undefined;
   if (!check) return { ok: false, message: `The options are ${Object.keys(OPTIONS).join(", ")}.` };
   const v = check(value);
   if (v === undefined) return { ok: false, message: `${value} is not a value ${key} takes.` };

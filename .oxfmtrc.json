@@ -1,7 +1,3 @@
 {
-  "ignorePatterns": [
-    "apps/companion/server.ts",
-    "apps/companion/ACCESS.md",
-    "apps/companion/package.json"
-  ]
+  "ignorePatterns": ["apps/companion/server.ts", "apps/companion/ACCESS.md"]
 }

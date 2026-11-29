@@ -6,7 +6,7 @@ A **Claude Code plugin** (`ss`) published through the `shipshape` marketplace. T
 
 ```
 .claude-plugin/marketplace.json        # lists `ss`
-.oxfmtrc.json                          # formatter skips the companion files kept in upstream's format (server.ts, ACCESS.md, package.json), so upstream diffs apply
+.oxfmtrc.json                          # formatter skips the companion files kept in upstream's format (server.ts, ACCESS.md), so upstream diffs apply
 plugins/ss/
 ├── .claude-plugin/plugin.json
 ├── agents/                            # read-only roles dispatched as ss:ss-<name>

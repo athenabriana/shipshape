@@ -6,6 +6,9 @@ on:
       - "**/SKILL.md"
       - "plugins/**"
       - "apps/**"
+      - "package.json"
+      - "bun.lock"
+      - ".oxfmtrc.json"
       - ".github/scripts/**"
       - ".github/workflows/validate.yml"
 

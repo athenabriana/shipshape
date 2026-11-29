@@ -80,9 +80,12 @@ its description, or the gate refuses it.
 
 ## Install
 
-You need [Bun](https://bun.sh) (1.4 or later) and Claude Code on the machine, and `gh`,
-`python3` and `git` for the watch, the merge gate and the agent's reads. There is nothing
-else to install: every command below runs the companion straight from this repository.
+You need [Bun](https://bun.sh) (1.4 or later); Claude Code for `configure claude
+--setup-token` (the service itself runs the Agent SDK's own Claude Code, unless
+`COMPANION_CLAUDE_PATH` names another); and `gh`, `python3` and `git` for the watch, the
+merge gate and the agent's reads. Merging also needs Ship Shape's `patch_id.py`: install the
+`ss@shipshape` plugin, or set `COMPANION_SS_ROOT` to a clone's `plugins/ss`. Nothing else
+to install: every command below runs the companion straight from this repository.
 
 ```bash
 bunx github:athenabriana/shipshape --help
@@ -103,6 +106,10 @@ To run one exact version, name its commit (`bunx github:athenabriana/shipshape#<
 each spec gets a folder of its own. Nothing secret is ever written into that folder: the
 tokens and the access list live in `~/.local/state/companion-telegram/`, and the agent's
 files in `~/.local/share/companion/`.
+
+On a machine other people log in to, that `/tmp` folder's name is predictable, and the
+commands that handle tokens (`configure`, `start`) would run whatever sits in it: there, run
+from a clone instead.
 
 From a clone, the same commands run with `bun run companion`:
 
@@ -214,8 +221,9 @@ journalctl --user -u companion -f
 
 `enable-linger` keeps your user's services running after you log out and starts them at
 boot; without it the service stops with your session. Under systemd, stop it with
-`systemctl --user stop companion` (`stop` would be undone by `Restart=always`). Each restart
-runs the newest commit, as above. On macOS there
+`systemctl --user stop companion` (`stop` would be undone by `Restart=always`). A restart
+reuses the cached install: to move to the newest commit, clear it first
+(`rm -rf /tmp/bunx-$(id -u)-shipshape@github@*`), then `systemctl --user restart companion`. On macOS there
 is no systemd: run it in the foreground, or under a launchd agent of your own.
 
 ### Stop and remove
@@ -253,6 +261,7 @@ Set these in the `.env` (or in the unit's environment):
 | `COMPANION_MODEL`             | the model, by default Claude Code's                                                                                                                       |
 | `COMPANION_ASK_TIMEOUT_SEC`   | how long a permission button waits before it denies, by default 600, between 30 and 86400; the turn's 15-minute limit stops counting while a button waits |
 | `COMPANION_CLAUDE_PATH`       | the Claude Code executable, by default the Agent SDK's own                                                                                                |
+| `COMPANION_SS_ROOT`           | Ship Shape's `plugins/ss` folder, for the merge gate's `patch_id.py`; by default the newest installed `ss` plugin                                         |
 | `COMPANION_WATCH`             | `off` turns the watch off                                                                                                                                 |
 | `COMPANION_DATA_DIR`          | the agent's working folder, by default `${XDG_DATA_HOME:-~/.local/share}/companion`                                                                       |
 | `TELEGRAM_STATE_DIR`          | the state folder, by default `${XDG_STATE_HOME:-~/.local/state}/companion-telegram`                                                                       |

@@ -24,6 +24,8 @@ test("an unknown command or option says so and exits 2", () => {
   expect(run(["launch"]).code).toBe(2);
   expect(run(["start", "--daemon"]).code).toBe(2);
   expect(run(["access", "nuke"]).code).toBe(2);
+  expect(run(["stop", "now"]).code).toBe(2);
+  expect(run(["status", "--verbose"]).code).toBe(2);
 });
 
 test("pair and access run on the state folder; stop finds nothing running", () => {

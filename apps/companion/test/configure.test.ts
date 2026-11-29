@@ -30,10 +30,16 @@ test("configure bot keeps other keys, writes mode 600 and never prints the token
     "TELEGRAM_ACCESS_MODE=static\nTELEGRAM_BOT_TOKEN=123456:AAH_secret-x\n",
   );
   expect(statSync(join(state, ".env")).mode & 0o777).toBe(0o600);
-  expect(statSync(state).mode & 0o777).toBe(0o700);
   const status = run(state, ["status"]).out;
   expect(status).toContain("Bot token: set");
   expect(status).not.toContain("AAH_secret");
+});
+
+test("a folder configure makes is 0700; an existing one keeps its mode", () => {
+  const state = join(mkdtempSync(join(tmpdir(), "companion-token-")), "new");
+  expect(run(state, ["configure", "bot"], "123456:AAH_x-y\n").code).toBe(0);
+  expect(statSync(state).mode & 0o777).toBe(0o700);
+  expect(statSync(join(state, ".env")).mode & 0o777).toBe(0o600);
 });
 
 test("configure refuses an empty or malformed token and writes nothing", () => {

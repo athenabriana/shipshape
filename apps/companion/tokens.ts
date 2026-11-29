@@ -56,9 +56,12 @@ function linesWithout(dir: string, key: string): string[] {
 }
 
 function writeEnv(dir: string, lines: string[]): void {
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  chmodSync(dir, 0o700);
-  const tmp = `${envFile(dir)}.tmp`;
+  // A folder this command makes is 0700; an existing one (TELEGRAM_STATE_DIR) keeps its
+  // mode, since it may be shared: the file itself is always 0600.
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true, mode: 0o700 });
+  else if ((statSync(dir).mode & 0o077) !== 0)
+    process.stderr.write(`note: ${dir} is readable by others; the token file is 600\n`);
+  const tmp = `${envFile(dir)}.${process.pid}.tmp`;
   writeFileSync(tmp, lines.map((l) => `${l}\n`).join(""), { mode: 0o600 });
   chmodSync(tmp, 0o600);
   renameSync(tmp, envFile(dir));
@@ -82,8 +85,8 @@ export function clearToken(dir: string, kind: TokenKind, env: Env = process.env)
   const t = TOKENS[kind];
   const legacy = join(legacyStateDir(env), ".env");
   const legacyNote =
-    kind === "bot" && !env.TELEGRAM_STATE_DIR && holdsKey(legacy, t.key)
-      ? `\n${t.label}: a 0.2.0 copy is still in ${legacy}, and the service copies it back when its own .env is missing. Delete that file, and revoke the token with BotFather's /revoke.`
+    !env.TELEGRAM_STATE_DIR && holdsKey(legacy, t.key)
+      ? `\n${t.label}: a 0.2.0 copy is still in ${legacy}, and the service copies it back when its own .env is missing. Delete that file, and revoke the token (BotFather's /revoke, or Claude's account settings).`
       : "";
   if (!existsSync(envFile(dir))) return `${t.label}: already missing${legacyNote}`;
   const rest = linesWithout(dir, t.key);
@@ -110,7 +113,7 @@ export function tokenStatus(dir: string, kind: TokenKind, env: Env = process.env
   const t = TOKENS[kind];
   if (!existsSync(envFile(dir))) {
     const legacy = join(legacyStateDir(env), ".env");
-    if (kind === "bot" && !env.TELEGRAM_STATE_DIR && holdsKey(legacy, t.key))
+    if (!env.TELEGRAM_STATE_DIR && holdsKey(legacy, t.key))
       return `set in ${legacy}, copied to ${envFile(dir)} when the service next starts`;
     return "missing";
   }

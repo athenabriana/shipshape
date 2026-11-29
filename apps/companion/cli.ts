@@ -71,8 +71,10 @@ allowlist, pending codes, and whether the service runs.`,
                                 runs \`claude setup-token\` first, then asks for its token
   ${CMD} configure bot --clear     removes a token (the same for claude)
 
-A token typed at a terminal is not shown. From a pipe, the first line is read
-(\`printf '%s\\n' "$TOKEN" | ${CMD} configure bot\`). Saved to the state folder's .env, mode 600.`,
+A token typed at a terminal is not shown: prefer that, in a real terminal of your own. From
+a pipe, the first line is read (\`${CMD} configure bot < token-file\`, a file of mode 600 you
+delete after); never type a token on the command line, where it lands in your shell's
+history. Saved to the state folder's .env, mode 600.`,
   pair: `Usage: ${CMD} pair <code>
 
 Approves the code the bot sent to someone who DMed it: they join the allowlist, and the bot
@@ -268,7 +270,7 @@ export async function main(argv: string[]): Promise<void> {
   if (command === "" || command === "--help" || command === "-h" || command === "help")
     return out(HELP[""]);
   if (!(command in HELP)) fail(`Unknown command: ${command}\n\n${HELP[""]}`, 2);
-  if (args.includes("--help") || args.includes("-h")) return out(HELP[command]);
+  if (args[0] === "--help" || args[0] === "-h") return out(HELP[command]);
   const dir = stateDir();
   switch (command) {
     case "start":
@@ -276,8 +278,10 @@ export async function main(argv: string[]): Promise<void> {
       await import("./server.ts");
       return;
     case "stop":
+      if (args.length) fail(HELP.stop, 2);
       return stop(dir);
     case "status":
+      if (args.length) fail(HELP.status, 2);
       return status(dir);
     case "configure":
       return configure(args, dir);
