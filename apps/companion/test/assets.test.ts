@@ -15,7 +15,7 @@ test("the persona and the scripts are written out, private, and their text kept"
     expect(readFileSync(p, "utf8")).toBe(f.text);
     expect([f.path, statSync(p).mode & 0o777]).toEqual([f.path, f.exec ? 0o700 : 0o600]);
   }
-  expect(readFileSync(join(root, "persona.md"), "utf8")).toContain("<runtime>");
+  expect(readFileSync(join(root, "persona.md"), "utf8")).toContain("<memory-dir>");
   // A second start leaves equal files alone and finds the same folder.
   expect(unpackRuntime(data, "9.9.9")).toBe(root);
 });
