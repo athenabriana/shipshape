@@ -166,8 +166,8 @@ Every brief repeats these, whatever the task:
 - **Review your own PR before reporting done**, by
   `<plugin-root>/references/review-gate.md`. Once CI is green, run `/ss:review` (the loop)
   on the PR's latest head, at deep depth (`/ss:review deep`) when the change touches
-  tokens, secrets, auth, permissions, servers or money and standard otherwise, said in one
-  line. Fix or refuse what the judge
+  code that reads, stores, sends or checks a secret or a permission, or handles money, and
+  standard otherwise, said in one line. Fix or refuse what the judge
   finds, follow CI to green again, and let the loop write its verdict line into the PR
   description. A commit after the loop makes the verdict stale: run the loop again on the
   delta. On a UI change the design loop runs too, and its `Design:` line goes in the PR

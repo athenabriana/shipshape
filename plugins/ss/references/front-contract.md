@@ -89,8 +89,9 @@ and relays it from there, and its answer reaches the work session as a new messa
 
 A work session whose endpoint is a PR never reports it done, or ready to merge, on green CI
 alone. Once CI is green, it runs the `/ss:review` loop on its own PR, at the depth
-`<plugin-root>/references/review-gate.md` picks (deep for tokens, secrets, auth,
-permissions, servers or money, standard otherwise, said in one line). It fixes or refuses
+`<plugin-root>/references/review-gate.md` picks (deep when the change touches code that
+reads, stores, sends or checks a secret or a permission, or handles money; standard
+otherwise; said in one line). It fixes or refuses
 what the judge finds, pushes, follows CI to green again, and lets the loop write its
 verdict line into the PR description. On a PR that changes UI, the design loop on
 screenshots of the built screen runs too, until the critic is pleased and the goals are

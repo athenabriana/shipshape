@@ -90,11 +90,11 @@ three free sources of real ui references, with no account and no api key. ss pul
 
 ## telegram companion
 
-`companion` is a second, optional plugin in the same marketplace: a telegram assistant that runs as a service on your machine and answers through the claude agent sdk, with no claude code session to keep open. it reads what your sessions are doing, relays their questions, watches your prs and merges on your word behind the review gate, with its permissions in code. it is adapted from the official telegram channel plugin (apache-2.0), so it needs no plugin from outside this repo.
+the companion is an optional program in this repo, not a plugin: a telegram assistant that runs as a service on your machine and answers through the claude agent sdk, with no claude code session to keep open. it reads what your sessions are doing, relays their questions, watches your prs and merges on your word behind the review gate, with its permissions in code. it runs straight from github with no clone, `bunx github:athenabriana/shipshape start` (and `configure`, `pair`, `access`, `status`, `stop`), and it is adapted from the official telegram channel plugin (apache-2.0).
 
-it serves one person, in a direct chat. replies render markdown on the phone, the agent can send drawn diagrams as images, and voice notes arrive as text once whisper.cpp is installed. you start it with `scripts/run-service.sh` (a systemd user unit is in its readme), and a behavior harness (`plugins/companion/behavior/`) replays scripted conversations against the real agent, for `/ss:iterate`'s conversation judge.
+it serves one person, in a direct chat. replies render markdown on the phone, the agent can send drawn diagrams as images, and voice notes arrive as text once whisper.cpp is installed. you start it with `bunx github:athenabriana/shipshape start` (a systemd user unit is in its readme), and a behavior harness (`apps/companion/behavior/`) replays scripted conversations against the real agent, for `/ss:iterate`'s conversation judge.
 
-its login is a token from `claude setup-token`, each person with their own claude account; an `ANTHROPIC_API_KEY` works instead. anthropic's agent sdk overview says: "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK. Use the API key authentication methods described in the Quickstart instead." you decide how that applies to you. `plugins/companion/README.md` has the setup, and `plugins/companion/UPSTREAM.md` says what changed from upstream and how to pull its fixes.
+its login is a token from `claude setup-token`, each person with their own claude account; an `ANTHROPIC_API_KEY` works instead. anthropic's agent sdk overview says: "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK. Use the API key authentication methods described in the Quickstart instead." you decide how that applies to you. `apps/companion/README.md` has the setup, and `apps/companion/UPSTREAM.md` says what changed from upstream and how to pull its fixes.
 
 ## develop locally
 
@@ -103,4 +103,4 @@ git clone https://github.com/athenabriana/shipshape.git
 claude --plugin-dir ./shipshape/plugins/ss    # load the plugin from disk to test
 ```
 
-<sub>parts of `/ss:review` are adapted from Claude Code's `/simplify` and `/code-review` (Anthropic, Apache-2.0), and `companion` from the official telegram channel plugin (Anthropic, Apache-2.0). individual components retain their original licenses.</sub>
+<sub>parts of `/ss:review` are adapted from Claude Code's `/simplify` and `/code-review` (Anthropic, Apache-2.0), and the companion from the official telegram channel plugin (Anthropic, Apache-2.0). individual components retain their original licenses.</sub>

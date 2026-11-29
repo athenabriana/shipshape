@@ -5,6 +5,10 @@ on:
     paths:
       - "**/SKILL.md"
       - "plugins/**"
+      - "apps/**"
+      - "package.json"
+      - "bun.lock"
+      - ".oxfmtrc.json"
       - ".github/scripts/**"
       - ".github/workflows/validate.yml"
 
@@ -46,12 +50,13 @@ jobs:
       - name: Unit tests
         run: python3 -m unittest discover -s plugins/ss/scripts -p 'test_*.py' -v
 
-      - name: Companion plugin tests
-        working-directory: plugins/companion
-        run: bun install && bun test
+      # Its dependencies are the root package's (bunx installs those), installed above.
+      - name: Companion tests
+        working-directory: apps/companion
+        run: bun test
 
       - name: Companion script tests
-        run: python3 -m unittest discover -s plugins/companion/scripts -p 'test_*.py' -v
+        run: python3 -m unittest discover -s apps/companion/scripts -p 'test_*.py' -v
 
       - name: Check formatting
         id: fmt

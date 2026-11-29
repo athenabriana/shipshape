@@ -8,8 +8,9 @@ open PR endpoint, the goals and the goal loop, the overrides, and the mechanical
 
 On the open PR endpoint, every route ends with the `/ss:review` loop on the PR's latest
 head, once CI is green, before the handoff: a PR never goes up for merge without it
-(`<plugin-root>/references/review-gate.md`). Deep depth when the change touches tokens,
-secrets, auth, permissions, servers or money, standard otherwise, said in one line.
+(`<plugin-root>/references/review-gate.md`). Deep depth when the change touches code that
+reads, stores, sends or checks a secret or a permission, or handles money; standard
+otherwise; said in one line.
 
 ## Goals on the standard and intensive routes
 
