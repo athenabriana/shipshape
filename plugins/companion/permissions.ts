@@ -663,6 +663,22 @@ function ghParse(args: string[]): { positional: string[]; flags: [string, string
   return { positional, flags };
 }
 
+const GH_NEVER = new Set([
+  "alias",
+  "extension",
+  "extensions",
+  "ext",
+  "config",
+  "codespace",
+  "cs",
+  "ssh-key",
+  "gpg-key",
+  "secret",
+  "variable",
+  "auth",
+  "attestation",
+]);
+
 const GH_READS: Record<string, Set<string>> = {
   pr: new Set(["view", "list", "checks", "diff", "status"]),
   run: new Set(["view", "list"]),
@@ -690,6 +706,9 @@ function decideGhApi(args: string[]): Decision {
   for (const [flag, value] of flags) {
     if (GH_FILTER_FLAGS.has(flag)) return deny(GH_FILTER);
     if (flag === "--hostname") return deny("gh api reaches only GitHub");
+    // Request headers and debug output can carry the login.
+    if (flag === "--verbose" || flag === "-i" || flag === "--include")
+      return deny("gh api with its headers or debug output");
     if (flag === "--input") return deny(GH_MUTATION);
     if ((flag === "-X" || flag === "--method") && (value ?? "").toUpperCase() !== "GET")
       return deny(GH_MUTATION);
@@ -713,7 +732,11 @@ function decideGh(args: string[], command: string): Decision {
   const [group, sub] = positional;
   // The words after `api`: the endpoint is the first positional one there.
   if (group === "api") return decideGhApi(args.slice(args.indexOf("api") + 1));
-  if (group === "pr" && positional.includes("merge")) return mergeDecision(command);
+  // Groups that run code, install something or change gh's own settings never run.
+  if (group && GH_NEVER.has(group))
+    return deny("gh commands that run code or change gh's settings are not the companion's");
+  if (group === "pr" && positional.includes("merge"))
+    return deny("a merge goes through the merge tool, with the gate's exact merge_command");
   if (flags.some(([f]) => f === "--hostname")) return deny("gh reaches only GitHub");
   if (flags.some(([f]) => GH_FILTER_FLAGS.has(f)) || rawFilter(args)) return deny(GH_FILTER);
   // A read runs on its own only as written plainly: the group and the subcommand first
@@ -727,11 +750,28 @@ function decideGh(args: string[], command: string): Decision {
       return ask("opening a browser");
     // GitHub only: a repository is OWNER/REPO (a HOST/OWNER/REPO would reach another host),
     // and a URL names github.com.
-    const repos = flags.filter(([f]) => f === "-R" || f === "--repo").map(([, v]) => v ?? "");
+    // Read from the raw words, not the parsed flags: a switch this policy reads as taking a
+    // value (`-a` is `--all` on `gh run list`) would hide the `-R` after it.
+    const repos = args.flatMap((a, i) =>
+      a === "-R" || a === "--repo"
+        ? [args[i + 1] ?? ""]
+        : a.startsWith("--repo=")
+          ? [a.slice(7)]
+          : /^-R./.test(a)
+            ? [a.slice(2).replace(/^=/, "")]
+            : [],
+    );
     if (repos.some((r) => !/^[\w.-]+\/[\w.-]+$/.test(r)))
       return ask("a repository outside GitHub's OWNER/REPO form");
     if (positional.slice(2).some((p) => p.includes("://") && !/^https:\/\/github\.com\//.test(p)))
       return ask("a URL outside github.com");
+    // A HOST/OWNER/REPO word anywhere reaches another host.
+    if (
+      args.some(
+        (a) => !a.startsWith("-") && !a.includes("://") && (a.match(/\//g) ?? []).length >= 2,
+      )
+    )
+      return ask("a repository outside GitHub's OWNER/REPO form");
     if (group === "repo" && positional[2] && !/^[\w.-]+(\/[\w.-]+)?$/.test(positional[2]))
       return ask("a repository outside GitHub's OWNER/REPO form");
     const known = flags.every(([f]) => GH_VALUE_FLAGS.has(f) || GH_SWITCHES.has(f));
@@ -823,7 +863,13 @@ function decideBashWords(text: string): Decision | null {
 /** Longer than any plain read: the text checks below never run on more. */
 const BASH_MAX = 2000;
 
-export function decideBash(raw: string, paths: Paths): Decision {
+/** Where a command comes from: the agent's shell, or the service's own `github` tool. */
+type BashOrigin = { githubTool?: boolean };
+
+const GH_IN_SHELL =
+  "gh runs through the github tool: the service runs it, and the agent's shell has no GitHub login";
+
+export function decideBash(raw: string, paths: Paths, origin: BashOrigin = {}): Decision {
   const command = raw.trim();
   if (!command) return deny("an empty command");
   // The text checks are regular expressions over the whole line; a line this long is
@@ -843,10 +889,10 @@ export function decideBash(raw: string, paths: Paths): Decision {
       again?.kind === "deny" &&
       again.reason !== SECRET &&
       decideBashText(command, paths) === null &&
-      decideBashShape(command, paths).kind === "allow";
+      decideBashShape(command, paths, origin).kind === "allow";
     if (again && again.kind === "deny" && !plainRead) return again;
   }
-  return decideBashText(command, paths) ?? decideBashShape(command, paths);
+  return decideBashText(command, paths) ?? decideBashShape(command, paths, origin);
 }
 
 /** The refusals that read the command as text, whatever its shape. Null when none applies. */
@@ -868,8 +914,9 @@ function decideBashText(command: string, paths: Paths): Decision | null {
   if (/\bgh\b[\s\S]*\bpr\b[\s\S]*\bmerge\b/.test(bare)) {
     if (/--admin\b|--auto\b/.test(command))
       return deny("a merge never goes around the rules: no --admin, no --auto");
-    // Nothing chained, piped, quoted or added: the whole command is the gate's merge_command.
-    return mergeDecision(command);
+    // A merge runs only through the merge tool (mergeToolCommand), in the gate's exact form:
+    // neither the shell nor the github tool merges.
+    return deny("a merge goes through the merge tool, with the gate's exact merge_command");
   }
   if (/\bgh\b[\s\S]*\bapi\b[\s\S]*\bmutation\b/i.test(command)) return deny(GH_MUTATION);
   if (
@@ -894,7 +941,7 @@ function decideBashText(command: string, paths: Paths): Decision | null {
 }
 
 /** What the command's shape decides once no text refusal applied. */
-function decideBashShape(command: string, paths: Paths): Decision {
+function decideBashShape(command: string, paths: Paths, origin: BashOrigin = {}): Decision {
   const bare = unquoted(command);
   const stripped = command.replace(HARMLESS_REDIRECTS, " ").trim();
   if (/>/.test(unquoted(stripped)))
@@ -933,33 +980,27 @@ function decideBashShape(command: string, paths: Paths): Decision {
     return deny("the companion writes only its memory folder, with Write and Edit");
 
   if (cmd === "git") return decideGit(args, paths);
-  if (cmd === "gh") return decideGh(args, stripped);
+  // Any gh, by any path: the shell has no GitHub login, and the github tool runs gh.
+  if (basename(cmd) === "gh")
+    return origin.githubTool && cmd === "gh" ? decideGh(args, stripped) : deny(GH_IN_SHELL);
 
   if (cmd === "python3" || cmd === "python") {
     const script = args[0] ? resolvePath(args[0], paths) : "";
+    // The memory folder holds notes, never something to run.
+    if (script && inside(script, paths.dataDir))
+      return deny("the companion runs nothing from its own folders");
     const scripts = join(realish(resolve(paths.pluginRoot)), "scripts");
     const rest = args.slice(1);
     // Each script runs on its own only with its own plain arguments: sessions.py alone or
     // `show REF [--turns N]`, merge_gate.py `OWNER/REPO NUMBER` (never `--repo-dir`, which
     // could point git at a repository planted in the memory folder).
-    if (
-      script === join(scripts, "sessions.py") &&
-      (rest.length === 0 ||
-        (rest[0] === "show" &&
-          /^[A-Za-z0-9]{1,12}$/.test(rest[1] ?? "") &&
-          (rest.length === 2 ||
-            (rest.length === 4 && rest[2] === "--turns" && /^\d{1,2}$/.test(rest[3])))))
-    )
-      return allow;
-    if (
-      script === join(scripts, "merge_gate.py") &&
-      rest.length === 2 &&
-      /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(rest[0]) &&
-      /^\d{1,7}$/.test(rest[1])
-    )
-      return allow;
-    if (script === join(scripts, "sessions.py") || script === join(scripts, "merge_gate.py"))
-      return ask("the plugin's script with arguments it does not take plainly");
+    // The service runs these for the agent: in the agent's shell the sessions' processes are
+    // out of sight and gh has no login.
+    if (script === join(scripts, "sessions.py"))
+      return deny("read the sessions with the sessions tool: the shell cannot see them");
+    if (script === join(scripts, "merge_gate.py"))
+      return deny("run the review gate with the review_gate tool: the shell has no GitHub login");
+    void rest;
     if (script === join(scripts, "watch.py")) return deny("the service runs the watch itself");
     return ask("a script");
   }
@@ -986,6 +1027,47 @@ function stringValues(v: unknown): string[] {
   return [];
 }
 
+/**
+ * The `github` tool's words after `gh`, judged as the shell policy judges a plain `gh`
+ * command, so every refusal the deep review closed for `gh` holds here too: only what that
+ * policy allows runs on its own, an ask sends her a button, a deny stays a deny. The words
+ * must survive a plain split unchanged, so the words checked are the words run.
+ */
+export function decideGithubArgs(args: unknown, paths: Paths): Decision {
+  if (!Array.isArray(args) || args.length === 0 || args.length > 40)
+    return deny("the github tool takes gh's words after `gh`, as a list");
+  const words = args.map((a) => (typeof a === "string" ? a : ""));
+  if (words.some((w) => !w || w.length > 500 || /['\0\r\n\\]/.test(w)))
+    return deny("a github word with a quote, a backslash or a line break");
+  const command = ["gh", ...words]
+    .map((w) => (/^[\w@%+=:,./~-]+$/.test(w) ? w : `'${w}'`))
+    .join(" ");
+  const split = shellWords(command);
+  if (
+    !split ||
+    split.length !== words.length + 1 ||
+    split.some((w, i) => w !== ["gh", ...words][i])
+  )
+    return deny("the github tool's words do not split back to themselves");
+  if (words[0] === "pr" && words.includes("merge"))
+    return deny("a merge goes through the merge tool");
+  return decideBash(command, paths, { githubTool: true });
+}
+
+const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+/** The `merge` tool's input as the one command the gate prints, judged as a merge. */
+export function mergeToolCommand(input: Record<string, unknown>): string | undefined {
+  const { repo, number, method, head } = input;
+  if (typeof repo !== "string" || !REPO.test(repo)) return undefined;
+  if (typeof number !== "number" || !Number.isInteger(number) || number < 1 || number > 9_999_999)
+    return undefined;
+  if (typeof method !== "string" || !["--squash", "--merge", "--rebase"].includes(method))
+    return undefined;
+  if (typeof head !== "string" || !/^[0-9a-f]{40}$/.test(head)) return undefined;
+  return `gh pr merge ${number} --repo ${repo} ${method} --match-head-commit ${head}`;
+}
+
 /** What the policy knows about the turn: whether every message in it was one she typed. */
 export type TurnContext = { typed: boolean; watch?: boolean };
 
@@ -1000,7 +1082,28 @@ export function decide(
   turn: TurnContext = { typed: false },
 ): Decision {
   if (toolName.startsWith(TELEGRAM_TOOL_PREFIX)) {
-    // A watch turn reaches her only through notify: its text can come from a PR or a session.
+    // Her other Telegram tools: a watch turn reaches her only through notify, since its text
+    // can come from a PR or a session.
+    // Reading the sessions, a gh read and the review gate run in any turn; each is the
+    // service's own, so the agent's shell never holds a GitHub login.
+    if (toolName === `${TELEGRAM_TOOL_PREFIX}sessions`) return allow;
+    if (toolName === `${TELEGRAM_TOOL_PREFIX}github`) {
+      const d = decideGithubArgs(input.args, paths);
+      // A watch turn's text can come from a PR or a session: there gh runs only a plain read.
+      return turn.watch && d.kind !== "allow" ? deny("a watch turn runs only plain gh reads") : d;
+    }
+    if (toolName === `${TELEGRAM_TOOL_PREFIX}review_gate`)
+      return typeof input.repo === "string" &&
+        REPO.test(input.repo) &&
+        Number.isInteger(input.number) &&
+        (input.number as number) > 0
+        ? allow
+        : deny("the review gate takes OWNER/REPO and a PR number");
+    if (toolName === `${TELEGRAM_TOOL_PREFIX}merge`) {
+      if (turn.watch) return deny("a watch turn never merges");
+      const command = mergeToolCommand(input);
+      return command ? mergeDecision(command) : deny(MERGE_FORM);
+    }
     if (turn.watch && toolName !== `${TELEGRAM_TOOL_PREFIX}notify`)
       return deny("a watch turn pings her with notify, and nothing else");
     // A file goes out from where the agent may read; from anywhere else it asks, and a
