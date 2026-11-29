@@ -87,7 +87,7 @@ The critic pass runs whenever the diff touches UI, by
 The report carries the critic's two verdicts, `pleased` and `goals_achieved`, with each
 goal's status. A Design canvas mockup under review is judged the same way: against the
 screenshot of the app it rebuilds when it changes an existing screen, then on its own
-craft. The full loop until both verdicts are true, with no default round limit, belongs to
+craft. The full loop until both verdicts are true, within its round cap, belongs to
 the build (`<plugin-root>/references/design-loop.md`); inside `/ss:review` the critic runs
 within the review loop's budget.
 

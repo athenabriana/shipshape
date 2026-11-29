@@ -103,8 +103,8 @@ When Athena sets a limit on the run, copy it into the brief word for word: "at m
 review rounds", "stop after the PR is green", "one PR only". The work session stops at a
 clean step when the cap is reached, or earlier when the plan's usage window runs low, by
 `<plugin-root>/references/long-run.md`. A cap is a limit she chose, never a time: ss gives
-no time estimates and asks her for no deadline. With no cap, write "no cap: the endpoint
-and the usage window bound the run".
+no time estimates and asks her for no deadline. With no cap, write "no cap: the endpoint,
+the usage window and each loop's round cap bound the run".
 
 ## The endpoint
 
@@ -159,7 +159,8 @@ Every brief repeats these, whatever the task:
 - **No rebase on a shared branch.** Bring the base in with a merge.
 - **Done means the goals are achieved**, by `<plugin-root>/references/goal-loop.md`: the
   loop runs until every goal of the brief is achieved and the judge is pleased, or the
-  usage window or Athena's cap stops it, and the report says which.
+  round cap (2 scoped rounds after round 1), the usage window or Athena's cap stops it,
+  and the report says which, with each open goal and finding.
 - **Review your own PR before reporting done**, by
   `<plugin-root>/references/review-gate.md`. Once CI is green, run `/ss:review` (the loop)
   on the PR's latest head, at deep depth (`/ss:review deep`) when the change touches
@@ -187,8 +188,8 @@ Every brief repeats these, whatever the task:
   built-in browser, the `run` skill, or the app's own screenshots), never only by reading
   code. Run the design-review loop of `<plugin-root>/references/design-loop.md` (build,
   screenshot, the `ss-design-critic` agent, fix, repeat) until the critic is pleased and
-  the brief's goals are achieved. It has no default round limit: only the usage window or
-  a cap Athena set in the brief stops it sooner. Copy the goals and acceptance criteria
+  the brief's goals are achieved. It runs round 1 and at most 2 scoped rounds, unless Athena
+  set another cap in the brief, and the usage window can stop it sooner. Copy the goals and acceptance criteria
   into the brief, because the critic judges them one by one.
 - **Every review or approval ask carries a visual**, a page, a canvas or a rendered file built
   before the question, by `<plugin-root>/references/show-for-review.md`.

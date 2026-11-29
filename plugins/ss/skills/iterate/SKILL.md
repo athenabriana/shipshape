@@ -24,7 +24,7 @@ reads writes `<plugin-root>`.
 
 This skill is the door to the goal loop of `<plugin-root>/references/goal-loop.md`, the one
 loop engine of ss. `goal-loop.md` holds the rule (goals approved once, a fresh judge each
-round, fixes in batches, scoped rounds then a full pass, the loop folder, when it stops);
+round, fixes in batches, round 1 then at most 2 scoped rounds, the loop folder, when it stops);
 this skill adds the target, the judge and the measurement. Other doors run the same engine
 with their judge fixed: `/ss:ui-critique` with the design critic and the a11y auditor, and
 `/ss:review` with the code reviewer.
@@ -82,7 +82,7 @@ Build the check before the first change and run it once as the **baseline**, int
 Read `references/round.md` before round 1: how a measured round runs on `goal-loop.md`
 sections 4 to 10. Each round improves the target, measures it, sends a fresh
 `ss:ss-iterate-judge`, decides every finding and shows the measured trend; scoped after
-round 1, then a full pass. Read `<plugin-root>/references/triggers.md` once before round 1,
+round 1, at most 2 of them. Read `<plugin-root>/references/triggers.md` once before round 1,
 since a measured loop fires its rows. The loop stops only by `goal-loop.md` section 10.
 
 ## 5. Review the diff, then report

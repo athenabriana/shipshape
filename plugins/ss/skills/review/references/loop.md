@@ -5,10 +5,10 @@ the goal loop, `<plugin-root>/references/goal-loop.md`. The main context is the 
 it wrote or now holds the code, and it decides every verified finding alone, fixing it or
 refusing it with a ground. A **judge** that did not write the code, the `ss-review-judge`
 agent on Sonnet, checks every goal of the change and judges the findings, in round 1 and in
-every round after. The loop ends when every goal is achieved and the judge is pleased on a
-full pass, or when the usage window or the person's cap stops it. There is no default round
-limit. The round structure (round 1 full, scoped rounds, a full pass, fixes in batches,
-convergence, the loop folder, when it stops) is the one loop engine of `goal-loop.md`, the
+every round after. The loop ends on the first round that leaves every goal achieved and
+the judge pleased, or when the round cap (2 scoped rounds after round 1), the usage window
+or the person's own cap stops it. The round structure (round 1 on the whole change, at most
+2 scoped rounds, fixes in batches, convergence, the loop folder, when it stops) is the one loop engine of `goal-loop.md`, the
 same one `/ss:iterate` opens; this file is the review's contract on top of it, and
 `SKILL.md` routes here.
 
@@ -17,9 +17,9 @@ same one `/ss:iterate` opens; this file is the review's contract on top of it, a
 In the loop, round 1 is steps 3 and 4's work, and then the rest of this file runs: the main
 context decides every verified item, fix or refuse with a ground, with no curation
 question, and closes every goal the judge marked not achieved; scoped rounds send the judge
-the delta, the goals, the open findings and the refusals; a full pass follows a pleased
-scoped round; the loop stops when every goal is achieved and the judge is pleased on a full
-pass, or when the usage window or the person's cap stops it; then
+the delta, the goals, the open findings and the refusals, at most 2 of them; the loop
+stops on the first round that leaves every goal achieved and the judge pleased, or when the
+round cap, the usage window or the person's cap stops it; then
 the push, the thread replies, step 6, CI followed to the end with its fixes, and the
 verdict line on the PR ("After the last round", below). A playbook run ends the same
 way. The report opens with the `Loop` block defined below, and the gate (step 8)
@@ -57,7 +57,7 @@ the restricted fronts for that check (`references/front-rules.md`, section 6).
 
 The lightweight route also runs without goals of its own: it reads them when a source
 below has them, and otherwise proposes none and asks nothing. With no goals, it ends on
-the first round that brings no Bloqueante, or at the usage window or the person's cap, and
+the first round that brings no Bloqueante, or at the round cap, the usage window or the person's cap, and
 its verdict line carries `goals none`, so a gate can tell it from a loop that skipped its
 goals.
 
@@ -121,7 +121,7 @@ In this order:
    in one, never its link), each with its check and the output of every check the
    owner ran this round (a test, a command), and the deferred ones with their grounds.
 4. The work of the round: every candidate labeled `[0]`, `[1]`, … with its `file:line` and
-   front (round 1 and a full pass), or the delta range, the open findings and the refusals
+   front (round 1), or the delta range, the open findings and the refusals
    (a scoped round), and which kind of round it is, with the round's cost line
    (`<plugin-root>/references/goal-loop.md` section 7): which goals' checks the owner ran
    again and which it carried, with the round and head each carried result is from.
@@ -143,7 +143,7 @@ out. Dispatch the verifiers for that round with the same work and say in the rou
 which reader judged it and why. The next round tries the judge again. An index nobody judged
 is `no verdict`, as `verify.md` §2 handles it.
 
-## Round 1: the first full pass
+## Round 1: the whole change
 
 1. **Every available front runs.** The step 2 question is not asked: the probe's available
    fronts are the scope, `threads` and `ci` included when the probe finds them (except when
@@ -159,8 +159,9 @@ is `no verdict`, as `verify.md` §2 handles it.
 5. **Close every goal not achieved**, from what the judge says is missing: the work it
    lacks is built in this round like a fix.
 
-No round budget is set. A cap the person gave ("at most 3 review rounds") is copied word
-for word and said in one line; with none, say "no round limit" in that line.
+The round cap is 2 scoped rounds after round 1, by `goal-loop.md` section 7. A cap the
+person gave ("at most 3 review rounds", "up to 6 rounds") replaces it, higher or lower, and
+is copied word for word. Say in one line which cap holds.
 
 ## Scoped rounds: the delta
 
@@ -178,19 +179,15 @@ It returns the goals and three lists:
 - **per open finding**: `closed` (the fix holds, quote the line) or `open` (say what is
   still wrong);
 - **per refusal**: `accepted` or `contested` (say why the ground fails);
-- **new findings**, only on lines the delta changed, in the finding shape of the front that
-  would own them, each with its verdict and evidence.
+- **new findings**, on lines the delta changed and on the callers and callees of what it
+  changed (the `cross-file` angle of `references/front-correctness.md`, applied to the
+  delta), in the finding shape of the front that would own them, each with its verdict and
+  evidence.
 
-A new finding outside the delta is not this scoped round's: it waits for the full pass.
-
-## The full pass
-
-When a scoped round leaves no finding open other than disputed ones, no new Bloqueante,
-every goal achieved or deferred, and the judge `pleased`, the next round is a **full pass**, by `goal-loop.md`
-section 7: the finders fan out again over the whole diff from the merge-base to the head,
-as in round 1, and the judge checks every goal and judges every candidate. Only a full pass
-can end the loop. A full pass that verifies a Bloqueante, or leaves a goal not achieved,
-goes back to scoped rounds; its Sugestões are decided in that round (below).
+There is no final full pass, by `goal-loop.md` section 7: a pleased scoped round with every
+goal achieved or deferred ends the loop. A finding outside the delta and its callers is not
+read again after round 1. That is the loop's trade-off, and the delta's `cross-file` read
+and the "could touch" ground for goals, read wide, are what guard against it.
 
 When round 1 ran the design front's critic pass (`references/front-design.md`, "The
 critic pass"), the critic's findings are not the judge's: each later round takes new
@@ -214,23 +211,26 @@ round.
 ## When the loop stops
 
 The judge is **pleased** by the rule in its own file: in a scoped round, every open finding
-closed or its refusal accepted and no new Bloqueante; in a full pass, no verified
-Bloqueante. The Sugestões a full pass verifies (nits, comments, docs) are decided in that
-same round, fixed or refused, and open no further round. A refusal the judge contested and
+closed or its refusal accepted and no new Bloqueante; in round 1, no verified Bloqueante.
+The Sugestões a round verifies (nits, comments, docs) are decided in that same round, fixed or refused, and open no further round. A refusal the judge contested and
 the owner kept is **disputed**: it is listed in the report and holds back neither
 `pleased` nor the end.
 
-- **Every goal is achieved and the judge is pleased, on a full pass.** Round 1 is one: a
+- **Every goal is achieved and the judge is pleased**, in round 1 or a scoped round. A
   round 1 with every goal achieved and no verified finding ends the loop there, nothing
   committed. Verdict `clean`, or `disputed` when a refusal stayed contested.
+- **The round cap is reached**: the 2nd scoped round ran and a goal or a finding is still
+  open. Stop at a clean step, the fixes committed and pushed. Verdict `open`, and the
+  report lists each open goal and each open finding plainly, with what is missing, so the
+  person decides; the merge ask lists them too, by `<plugin-root>/references/review-gate.md`.
 - **The usage window runs low.** Stop at a clean step, by
   `<plugin-root>/references/long-run.md`: the fixes committed and pushed, the loop folder
   written. Verdict `open` when a goal is not achieved or a finding is open, and the report
   says the reset time.
-- **The person's cap is reached.** Verdict `open` on the same terms.
+- **The person's cap is reached.** It replaces the round cap. Verdict `open` on the same
+  terms.
 
-Nothing else stops the loop: a long trend is shown by `goal-loop.md` section 8, never cut
-short.
+Nothing else stops the loop: the trend is shown by `goal-loop.md` section 8.
 
 ## After the last round
 
@@ -262,12 +262,12 @@ The record has two audiences, and only one of them sees the judge's name.
 **In the session report**, a `Loop` block before the items:
 
 ```
-Loop: 3 rounds, no cap, judge: ss-review-judge (Sonnet), verdict: clean, goals 4 of 4 achieved, patch-id: <patch-id>
+Loop: 3 rounds, cap 2 scoped rounds, judge: ss-review-judge (Sonnet), verdict: clean, goals 4 of 4 achieved, patch-id: <patch-id>
 | round | kind   | judge           | goals achieved | in | fixed | refused | new Bloqueantes |
 | ----- | ------ | --------------- | -------------- | -- | ----- | ------- | --------------- |
 | 1     | full   | ss-review-judge | 2 of 4         | 9  | 6     | 2       | 4               |
 | 2     | scoped | ss-review-judge | 4 of 4         | 3  | 1     | 0       | 0               |
-| 3     | full   | ss-review-judge | 4 of 4         | 0  | 0     | 0       | 0               |
+| 3     | scoped | ss-review-judge | 4 of 4         | 1  | 1     | 0       | 0               |
 ```
 
 Then the `Goals:` line of `goal-loop.md` section 11, each goal not achieved named with what

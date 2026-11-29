@@ -42,8 +42,8 @@ message. There is no cap: every failure found is reported, since a cap would hid
 pass is for.
 
 After round 1, a scoped round walks again what the last fixes touched and every finding
-still open; the full pass before "pleased" walks everything, by `design-loop.md` "Scoped
-rounds and the full pass".
+still open, plus what a changed token or shared component reaches, by `design-loop.md`
+"Scoped rounds". There is no final full pass.
 
 ## 3. With the page rendered, settle what source cannot
 
