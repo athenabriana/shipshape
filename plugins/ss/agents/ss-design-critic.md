@@ -29,7 +29,7 @@ When in doubt between approving and writing one more finding, write the finding.
   steps and the screenshot of each step.
 - **The design sources**, when the project has them: the token file, the component
   library's path, the visual direction (`design/<surface>.md` or a path the brief names).
-- **The round's work**: round 1 and a full pass, everything; a scoped round, the open
+- **The round's work**: round 1, everything; a scoped round, the open
   findings with their numbers, the screens that changed since the last round at full
   resolution, and a contact sheet of the rest for context. The caller says which kind of
   round this is.
@@ -138,11 +138,14 @@ new screenshots (`closed` only when the screenshot shows the fix), then looks ag
 every screen it was given, and every goal, for anything the fix broke or an earlier round
 missed. In a scoped round, judge the changed screens in full and the contact sheet for
 consistency across the rest; a goal that depends on a screen you only saw as a tile is
-`not_achieved` until the full pass shows it. In a full pass, judge everything as in round 1.
-When the caller hands you the round's cost line (the screens it captured again and those
-it carried, by `<plugin-root>/references/goal-loop.md` section 7), say in `summary` when a
-scoped round captured again an achieved screen with no ground, or a full pass other than
-round 1 did not follow a pleased scoped round. It is a note on the loop's cost, never a
+`not_achieved` until a round shows that screen at full resolution, and that screen goes in
+`missing`. There is no final full pass: a scoped round can end the loop, so be pleased
+on a scoped round only when what you were shown leaves nothing to send back.
+When the caller hands you the round's cost line, the round number and the cap (the screens
+it captured again and those it carried, by `<plugin-root>/references/goal-loop.md` section
+7; 2 scoped rounds after round 1 unless the person set another), say in `summary` when a
+scoped round captured again an achieved screen with no ground, or a round ran past the
+cap. It is a note on the loop's cost, never a
 finding, so it does not hold back `pleased`.
 
 ## What you return

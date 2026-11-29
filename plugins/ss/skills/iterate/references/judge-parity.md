@@ -68,8 +68,8 @@ differs from the approved diff, as not matching.
 After round 1, replay only the calls that differ or error, plus the calls whose route or
 handler the round changed, or that pass through code it changed (a serializer, a
 middleware every route uses). Every other call carries its last `match`, with the round
-and head it was measured on (`<plugin-root>/references/goal-loop.md` section 7). The full
-pass replays the whole inventory.
+and head it was measured on (`<plugin-root>/references/goal-loop.md` section 7). There is no
+final full pass, so a call in doubt is replayed.
 
 ## The goals it checks
 

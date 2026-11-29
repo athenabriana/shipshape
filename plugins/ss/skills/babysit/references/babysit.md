@@ -237,8 +237,10 @@ last change: given at patch-id RECORDED, the branch is now at PATCH_ID.` sits ri
    `<plugin-root>/references/goal-loop.md`: `unchanged: true` with verdict `clean` or
    `disputed`, every goal on the verdict line achieved or deferred (`goals none`, a lightweight
    run with no goals, or no goal status, a loop from before 5.13.0, passes on its verdict
-   alone), and on a UI PR the `Design:` line in the description. Otherwise
-   say the PR is not ready, and why: no review verdict, a verdict made stale by this
+   alone), and on a UI PR the `Design:` line in the description. An `open` verdict from a
+   loop the round cap stopped, current on the head, is ready only for a merge ask that
+   lists every open finding and goal (review gate item 4): say so, with the list, never
+   "clean". Otherwise say the PR is not ready, and why: no review verdict, a verdict made stale by this
    watcher's own fix pushes, an `open` verdict with its findings, or a goal still open by
    its number. The next step is
    `/ss:review` on the PR's head, run by the session that holds the branch. When a removal

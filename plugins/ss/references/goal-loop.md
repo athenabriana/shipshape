@@ -3,8 +3,8 @@
 Work that runs long runs against goals the person approved before the first edit.
 `/ss:clarify` maps the problem and the code, proposes verifiable goals and has them approved
 once; the session builds, and then a fresh judge checks every goal and the quality of the result, round after
-round, until every goal is achieved and the judge is pleased. There is no default round
-limit. This page is the single source of that loop: what a goal is, when goals are
+round, until every goal is achieved and the judge is pleased, within round 1 and at most
+2 scoped rounds after it, unless the person sets another cap or asks for no limit. This page is the single source of that loop: what a goal is, when goals are
 approved, how a round runs, how the loop survives a restart, and when it stops.
 
 This page is the rule, and `/ss:iterate` is its door: improve an existing target, measure
@@ -110,6 +110,12 @@ for the run, and the session asks again only on a real blocker, such as a findin
 goal itself is wrong. The one change that needs no ask is an edit the person makes in the
 goals doc themselves, by "Goals that live in a doc" above.
 
+The same sheet asks the round cap, unless the request or the brief already set one: "How
+many scoped rounds after round 1?", with "2 rounds (default)" first, then "No limit", then
+a number the person types. A request that already says "no limit", "sem limite", "until
+it's done" or "no cap" is the no-limit answer, and a number it names is the cap; neither
+asks again. When nobody can answer, the default holds.
+
 - **In a work session**, the block travels in the opening `ss.ask` JSON to the
   orchestrator, by `<plugin-root>/references/front-contract.md`. A brief that already
   carries approved goals needs no block: they are the goals, copied as written.
@@ -158,10 +164,26 @@ the output; the judge reads the output, never the session's word for it.
   refused finding goes to the next round with its ground.
 - **End the round at a clean step**: the change committed, and the loop folder written.
 
-## 7. Scoped rounds, then a full pass
+## 7. Round 1, then at most 2 scoped rounds
 
-Round 1 judges everything. Each round after it is **scoped**: it measures again only what
-the round's change can have moved, and carries the rest.
+Round 1 judges everything: the whole change or target, every check run whole, every goal.
+Each round after it is **scoped**: it measures again only what the round's change can have
+moved, and carries the rest.
+
+**The round cap** counts scoped rounds, round 1 never among them. It is one of:
+
+- **2 scoped rounds**, the default: the loop runs round 1 and at most 2 scoped rounds.
+- **A number the person set**, higher or lower than 2. A cap written in total rounds ("at
+  most 3 review rounds") counts round 1 among them, so it is that number less one in
+  scoped rounds, and the line records the scoped count.
+- **No limit**, when the person asked for it ("sem limite", "until it's done", "no cap",
+  or "No limit" in the opening sheet): scoped rounds run until every goal is achieved and
+  the judge is pleased, and only the usage window stops the loop sooner. It still has no
+  final full pass.
+
+The cap that applies is said in one line before round 1, kept in `state.json`, handed to
+the judge every round with the round's number, and recorded in the verdict line (`cap 2`,
+`cap 4`, `cap none`).
 
 - **What a scoped round reruns.** When a goal's check runs something (scenarios, a
   benchmark, test reruns, parity calls, rubric grading), the round reruns the check of
@@ -183,23 +205,26 @@ For a diff or a screen, a scoped round has the judge read what changed since the
 round, every open finding and every goal the change could touch, with the rest given for
 context only.
 
-When a scoped round comes back pleased, with every goal achieved or deferred, the next
-round is a **full pass**: every check run whole, every goal, as in round 1. Exactly one
-full pass follows each stretch of clean scoped rounds. Only a pleased full pass ends the
-loop, so nothing regresses unseen. A full pass that leaves a goal not achieved, or that
-the judge is not pleased with, sends the loop back to scoped rounds. Those rounds are
-scoped to the goals it left short and to what their fixes touch. The next full pass runs
-only after a scoped round comes back pleased again. When a round's change reaches every
-check (a system prompt every scenario loads), make that round the full pass: run every
-check whole and send the judge the whole work, so the loop never runs everything twice in
-a row. What the judge's own rule lets it be pleased with despite (the review judge's
-Sugestões) is decided in that same round and opens no further round.
+There is no final full pass. The loop ends on the first round, round 1 or a scoped one,
+that leaves every goal achieved or deferred and the judge pleased. When a round's change
+reaches every check (a system prompt every scenario loads), that round reruns every check
+whole, with that ground in its cost line, and it still counts as a scoped round. What the
+judge's own rule lets it be pleased with despite (the review judge's Sugestões) is decided
+in that same round and opens no further round.
+
+**The trade-off.** Without a final full pass, a regression outside what the scoped rounds
+reran can slip through: a fix that breaks a goal, or a line, nobody named as affected. Two
+things guard against it. The "could plausibly affect" ground is read wide: a shared helper,
+a config or a prompt the check loads counts, and a goal in doubt is rerun. And the judge of
+a scoped round reads the callers and callees of what the round changed, the review's
+`cross-file` angle applied to the delta, so a break one call away from a fix is a finding
+of that round.
 
 **The cost line.** Each round's line says how many checks it ran and how many it carried,
-with the ground for each achieved goal it reran: "round 4, scoped: ran 9 of 81 scenarios
-(B4's 6, plus 3 that load `reply.py`), carried 72 from round 3 at `a1b2c3d`". The judge
+with the ground for each achieved goal it reran: "round 3, scoped: ran 9 of 81 scenarios
+(B4's 6, plus 3 that load `reply.py`), carried 72 from round 2 at `a1b2c3d`". The judge
 gets that line and flags a scoped round that reran an achieved goal with no ground, and a
-full pass, other than round 1, that did not follow a pleased scoped round. The iterate and
+round past the cap (a 4th round under the default cap; never under no limit). The iterate and
 review judges flag it as a `sugestao` finding of that round alone, and the design critic
 in its summary. The flag is about cost already spent: it never joins the next round's open
 findings, so it never holds back `pleased`.
@@ -235,18 +260,29 @@ run again before anything is judged.
 
 ## 10. When the loop stops
 
-- **Every goal is achieved and the judge is pleased**, in the same round, and that round is
-  a full pass. Done.
+- **Every goal is achieved and the judge is pleased**, in the same round, round 1 or a
+  scoped one. Done.
+- **The round cap is reached**: the last scoped round the cap allows (the 2nd by default)
+  has run and a goal or a finding is still open. What that round's judge returned is not
+  fixed: a fix nobody judged would leave a head the verdict does not cover. The loop
+  stops at a clean step and reports each open goal and each open finding plainly, with
+  what is missing, so the person decides. The review gate's verdict says `open`, and the
+  merge ask lists them. Under no limit this stop does not apply.
 - **The usage window runs low**: stop at a clean step (committed, pushed, the loop folder
   written, reported), by `long-run.md`, and say where the loop stands and the reset time.
-- **The person's cap is reached**: a cap they set in the request or the brief ("at most 3
-  rounds"), copied word for word.
+- **The person's cap is reached**: a cap they set in the request, the brief or the opening
+  sheet ("at most 3 rounds", "up to 6 review rounds"), copied word for word. It is the
+  round cap of section 7, higher or lower than the default, and stops the loop the same
+  way.
 
-Nothing else stops it. The one standing cap is `/ss:research`'s, which runs with nobody
-to ask: its three verify rounds stop it, and the questions still open go to its report's
-open section. Without a cap the loop keeps going, round after round, however many
-rounds that takes. A loop that stops short reports the goals not achieved and the open
-findings as they are, and never calls the work done.
+When the person asks for more rounds after the round cap stopped the loop, it resumes from
+`state.json`, never from a new round 1: the rounds they name are added to the cap (2 more
+scoped rounds when they name none), or the cap becomes none when they ask for no limit.
+
+Nothing else stops it. `/ss:research` keeps its own cap, since it runs with nobody to ask:
+its three verify rounds stop it, and the questions still open go to its report's open
+section. A loop that stops short reports the goals not achieved and the open findings as
+they are, and never calls the work done.
 
 ## 11. Report
 
@@ -254,8 +290,8 @@ findings as they are, and never calls the work done.
   for the person by `<plugin-root>/references/show-for-review.md`.
 - **The goals line**, one per run: `Goals: 5 of 6 achieved, G4 deferred (needs production
 data), none open.` Each goal not achieved is named with what is missing.
-- **The judge's last verdict** and how many rounds ran, the last one a full pass when the
-  loop ended pleased.
+- **The judge's last verdict** and how many rounds ran, and the round cap or the usage
+  window when one stopped the loop.
 - **The fix groups** of each round, with the findings each one closed.
 - **The trend**: what was open per round, first to last.
 - **Carried forward**: each deferred goal with its ground.
@@ -270,7 +306,7 @@ data), none open.` Each goal not achieved is named with what is missing.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | `/ss:go`          | standard and intensive routes: `/ss:clarify` first, its blocks in the opening sheet                                | the playbook's own judge; the endpoint waits for every goal achieved                                       |
 | `/ss:iterate`     | `/ss:clarify`'s goals, each bar with its check, approved once with the check and the baseline                      | the judge kind picked for the target; `ss-iterate-judge` for a measured bar, then `/ss:review` on the diff |
-| `/ss:review`      | the change's goals, from the PR description, the brief, the linked spec or acceptance criteria; else proposed once | `ss-review-judge`, every goal plus the findings, no default round limit                                    |
+| `/ss:review`      | the change's goals, from the PR description, the brief, the linked spec or acceptance criteria; else proposed once | `ss-review-judge`, every goal plus the findings, round 1 and at most 2 scoped rounds                       |
 | design loop       | the brief's goals, WCAG AA always one of them                                                                      | iterate's design judge: `ss-design-critic`, `goals_achieved` and `pleased`, by `design-loop.md`            |
 | `/ss:ui-critique` | asked once in its opening sheet, through `design-loop.md`                                                          | iterate's door for a screen: the critic and the `ss-a11y-auditor` each round                               |
 | `/ss:clarify`     | it defines them, approved once; big work gets a goals doc the loop reads and updates each round                    | none of its own: the caller's loop, or on its own the build that follows                                   |

@@ -10,7 +10,7 @@ Judge a screen on real screenshots, a page, an app, a mockup or a folder of UI c
 
 ## Route
 
-The route never shortens the loop: it runs until both verdicts hold, a cap the person set, or the usage window. It decides what follows the fixes:
+The route never shortens the loop: it runs until both verdicts hold, the round cap (2 scoped rounds by default, a number the person set, or none when they asked for no limit), or the usage window. It decides what follows the fixes:
 
 | Route       | After the loop                                        |
 | ----------- | ----------------------------------------------------- |

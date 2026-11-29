@@ -46,7 +46,7 @@ scenarios that exercise what the round changed: the prompt section, the tool or 
 path the fix touched, or one every scenario loads (the system prompt, a shared handler),
 which reruns them all. Each runs the approved count, held-out ones included. Every other
 behavior carries its last transcripts, with the round and head they came from
-(`<plugin-root>/references/goal-loop.md` section 7). The full pass replays every scenario.
+(`<plugin-root>/references/goal-loop.md` section 7). There is no final full pass, so a scenario in doubt is replayed.
 
 ## The goals it checks
 

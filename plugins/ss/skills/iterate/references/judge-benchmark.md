@@ -50,7 +50,7 @@ workload runs through what the round changed, with the same warmups and repeats.
 other bar carries its last statistic and spread, with the round and head it was measured
 on (`<plugin-root>/references/goal-loop.md` section 7). A size or a count that a change
 can move (bundle bytes after any source edit) is rerun, and so is every carried result
-when the environment changed (a new machine, a dependency bump), named in the round's line. The full pass reruns every benchmark.
+when the environment changed (a new machine, a dependency bump), named in the round's line. There is no final full pass, so a benchmark in doubt is rerun.
 
 ## The goals it checks
 

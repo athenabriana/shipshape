@@ -7,7 +7,7 @@ Router support:
 - `references/intent-read.md`: step 0's probe, the PR body and conversation reads, and the intent block every finder carries.
 - `references/fronts.md`: the front catalog, the availability probe, the depth table and the fan-out shape.
 - `references/verify.md`: pool, group by file, 3-state verdict, sweep, rank and cap.
-- `references/loop.md`: the review loop, the change's goals, its scoped rounds and full pass, the judge and its fallback, the stop, the owner's fix or refuse, and the record.
+- `references/loop.md`: the review loop, the change's goals, round 1 and its at most 2 scoped rounds, the judge and its fallback, the stop, the owner's fix or refuse, and the record.
 - `<plugin-root>/references/goal-loop.md`: the shared goal loop this loop specializes.
 
 Per-front method (loaded only when that front is picked):

@@ -19,8 +19,9 @@ when all of these hold:
    new commit of the branch's own (a CI fix, a thread fix, a conflict resolution) does not.
 4. **The judge closed the loop**, with verdict `clean` or `disputed`, and every goal of the
    change achieved or deferred with its ground, by
-   `<plugin-root>/references/goal-loop.md`. A loop that the person's cap or the usage
-   window stopped with verdict `open` passes only with every open finding listed in the
+   `<plugin-root>/references/goal-loop.md`. A loop that the round cap (2 scoped rounds
+   after round 1), the person's cap or the usage window stopped with verdict `open` passes
+   only with every open finding listed in the
    merge ask, by its file, its line and one line of what it is, and every goal not achieved
    named with what is missing. A verdict line with `goals none` (the lightweight route with
    no goals) or with no goal status at all (a loop from before 5.13.0) is judged on its
@@ -103,17 +104,20 @@ built it.
 Two lines carry the verdict, and each goes in its own place:
 
 - **The PR description holds the verdict line** the loop writes, by "The verdict line" in
-  `loop.md`: `Review loop: 2 rounds, verdict clean, patch-id <patch-id>, goals 4 of 4
+  `loop.md`: `Review loop: 2 rounds, cap 2, verdict clean, patch-id <patch-id>, goals 4 of 4
 achieved.` It is the only line `patch_id.py` reads, so its form stays exactly as
   `loop.md` gives it, the goal status after the patch-id.
 - **The report that calls the PR done holds the `Review:` line**, which never goes in the
   PR description:
 
 ```
-Review: 2 rounds, verdict clean, goals 4 of 4 achieved, depth standard, 6 fixed, 2 refused, head 4f2a9c1, patch-id <patch-id>.
+Review: 2 rounds, cap 2, verdict clean, goals 4 of 4 achieved, depth standard, 6 fixed, 2 refused, head 4f2a9c1, patch-id <patch-id>.
 ```
 
-- **Rounds**: how many the loop ran, and the cap or the usage window when one stopped it.
+- **Rounds**: how many the loop ran, and the round cap, the person's cap or the usage
+  window when one stopped it.
+- **Cap**: the round cap that applied, `cap 2` by default, `cap <n>` for the person's, or
+  `cap none` for a loop with no limit.
 - **Verdict**: `clean`, `disputed` or `open`, and each open or disputed finding by file and
   line.
 - **Goals**: how many of the change's goals are achieved, and each one open or deferred by
