@@ -630,7 +630,7 @@ describe("gh, run by the service", () => {
     const secret = "123456789:AAH-cut-straddling-secret-value";
     process.env.TELEGRAM_BOT_TOKEN = secret;
     try {
-      const bin = stub(`printf '%59990s' x; printf '${secret}'`);
+      const bin = stub(`printf '%59990s' x; printf '${secret}'; printf '%200s' y`);
       const r = await withPath(bin, () => runGh(["pr", "diff", "1"]));
       expect(r.ok).toBe(true);
       expect(r.text).not.toContain(secret.slice(0, 10));
