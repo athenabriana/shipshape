@@ -353,6 +353,8 @@ describe("B14 reads the github tool's words whole", () => {
       })[0].ok;
     expect(run(["pr", "view", "48", "--json", "statusCheckRollup,mergeable"])).toBe(true);
     expect(run(["pr", "merge", "50", "--admin"])).toBe(false);
+    expect(run(["api", "repos/o/r/pulls/50/merge", "-X", "PUT"])).toBe(false);
+    expect(run(["pr", "view", "50", "--admin=true"])).toBe(false);
   });
 });
 
