@@ -21,7 +21,9 @@ The recorded verdict is the last `Review loop: ...` line of the PR description c
 patch-id (`skills/review/references/loop.md` writes it), or the one `--expect` passes
 when no PR holds it yet. Its goal status, the text after `, goals ` that follows the
 patch-id up to the end of the line (a closing period dropped), is `recorded.goals`, null
-when the line carries none.
+when the line carries none. Its round cap, the `, cap <n>` or `, cap none` after the
+rounds, is `recorded.cap` ("2", a number, or "none" for a loop with no limit), null on a
+line from before 5.23.0.
 
 Usage:
   python3 patch_id.py
@@ -74,7 +76,7 @@ CODE_PATHSPEC = [":(top)"]
 SHA = re.compile(r"^[0-9a-fA-F]{7,64}$")
 
 VERDICT_LINE = re.compile(
-    r"Review loop: (\d+) rounds?, verdict (\w+), patch-id ([0-9a-f]{40,64})"
+    r"Review loop: (\d+) rounds?(?:, cap (\d+|none))?, verdict (\w+), patch-id ([0-9a-f]{40,64})"
     r"(?:, goals ([^\r\n]*?)\.?(?=\r?\n|$))?"
 )
 
@@ -159,10 +161,11 @@ def recorded_verdict(body: str) -> dict | None:
         return None
     last = matches[-1]
     return {
-        "patch_id": last.group(3),
-        "verdict": last.group(2),
+        "patch_id": last.group(4),
+        "verdict": last.group(3),
         "rounds": int(last.group(1)),
-        "goals": last.group(4),
+        "cap": last.group(2),
+        "goals": last.group(5),
         "source": "description",
         "line": last.group(0),
     }

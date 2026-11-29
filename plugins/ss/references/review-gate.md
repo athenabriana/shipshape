@@ -104,18 +104,20 @@ built it.
 Two lines carry the verdict, and each goes in its own place:
 
 - **The PR description holds the verdict line** the loop writes, by "The verdict line" in
-  `loop.md`: `Review loop: 2 rounds, verdict clean, patch-id <patch-id>, goals 4 of 4
+  `loop.md`: `Review loop: 2 rounds, cap 2, verdict clean, patch-id <patch-id>, goals 4 of 4
 achieved.` It is the only line `patch_id.py` reads, so its form stays exactly as
   `loop.md` gives it, the goal status after the patch-id.
 - **The report that calls the PR done holds the `Review:` line**, which never goes in the
   PR description:
 
 ```
-Review: 2 rounds, verdict clean, goals 4 of 4 achieved, depth standard, 6 fixed, 2 refused, head 4f2a9c1, patch-id <patch-id>.
+Review: 2 rounds, cap 2, verdict clean, goals 4 of 4 achieved, depth standard, 6 fixed, 2 refused, head 4f2a9c1, patch-id <patch-id>.
 ```
 
 - **Rounds**: how many the loop ran, and the round cap, the person's cap or the usage
   window when one stopped it.
+- **Cap**: the round cap that applied, `cap 2` by default, `cap <n>` for the person's, or
+  `cap none` for a loop with no limit.
 - **Verdict**: `clean`, `disputed` or `open`, and each open or disputed finding by file and
   line.
 - **Goals**: how many of the change's goals are achieved, and each one open or deferred by

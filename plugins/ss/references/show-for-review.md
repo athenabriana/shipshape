@@ -134,8 +134,9 @@ Capture each task a user does, step by step, with the states it passes by, at a 
 and a phone width. Then run the design-review loop of
 `<plugin-root>/references/design-loop.md`: the `ss-design-critic` agent judges the
 screenshots, the session fixes what it finds, and the loop repeats until the critic is
-pleased and the goals are achieved. Only the usage window or a cap the person set stops it
-sooner.
+pleased and the goals are achieved, within the round cap of
+`<plugin-root>/references/goal-loop.md` section 7 (2 scoped rounds after round 1 by
+default, or none when the person asked for no limit). The usage window can stop it sooner.
 
 The review ask for a UI change shows those screenshots: a board of the final screens, the
 "Before" next to each changed one, and the critic's last verdict. When no tool could

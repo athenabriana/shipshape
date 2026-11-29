@@ -159,9 +159,10 @@ is `no verdict`, as `verify.md` §2 handles it.
 5. **Close every goal not achieved**, from what the judge says is missing: the work it
    lacks is built in this round like a fix.
 
-The round cap is 2 scoped rounds after round 1, by `goal-loop.md` section 7. A cap the
-person gave ("at most 3 review rounds", "up to 6 rounds") replaces it, higher or lower, and
-is copied word for word. Say in one line which cap holds.
+The round cap is 2 scoped rounds after round 1 by default, a number the person gave ("at
+most 3 review rounds", "up to 6 rounds", copied word for word), or none when they asked
+for no limit, by `goal-loop.md` sections 3 and 7. When the goals are asked in a sheet here,
+the cap question rides in the same sheet. Say in one line which cap holds.
 
 ## Scoped rounds: the delta
 
@@ -219,16 +220,18 @@ the owner kept is **disputed**: it is listed in the report and holds back neithe
 - **Every goal is achieved and the judge is pleased**, in round 1 or a scoped round. A
   round 1 with every goal achieved and no verified finding ends the loop there, nothing
   committed. Verdict `clean`, or `disputed` when a refusal stayed contested.
-- **The round cap is reached**: the 2nd scoped round ran and a goal or a finding is still
-  open. Stop at a clean step, the fixes committed and pushed. Verdict `open`, and the
+- **The round cap is reached**: the last scoped round the cap allows ran and a goal or a
+  finding is still open. What that round's judge returned is left unfixed, so the verdict
+  covers the head it read; stop at a clean step, the earlier fixes committed and pushed.
+  Verdict `open`, and the
   report lists each open goal and each open finding plainly, with what is missing, so the
   person decides; the merge ask lists them too, by `<plugin-root>/references/review-gate.md`.
 - **The usage window runs low.** Stop at a clean step, by
   `<plugin-root>/references/long-run.md`: the fixes committed and pushed, the loop folder
   written. Verdict `open` when a goal is not achieved or a finding is open, and the report
   says the reset time.
-- **The person's cap is reached.** It replaces the round cap. Verdict `open` on the same
-  terms.
+- **No limit** drops the round cap stop: scoped rounds run until the first bullet holds or
+  the usage window runs low.
 
 Nothing else stops the loop: the trend is shown by `goal-loop.md` section 8.
 
@@ -262,12 +265,12 @@ The record has two audiences, and only one of them sees the judge's name.
 **In the session report**, a `Loop` block before the items:
 
 ```
-Loop: 3 rounds, cap 2 scoped rounds, judge: ss-review-judge (Sonnet), verdict: clean, goals 4 of 4 achieved, patch-id: <patch-id>
+Loop: 3 rounds, cap 2, judge: ss-review-judge (Sonnet), verdict: clean, goals 4 of 4 achieved, patch-id: <patch-id>
 | round | kind   | judge           | goals achieved | in | fixed | refused | new Bloqueantes |
 | ----- | ------ | --------------- | -------------- | -- | ----- | ------- | --------------- |
-| 1     | full   | ss-review-judge | 2 of 4         | 9  | 6     | 2       | 4               |
+| 1     | whole  | ss-review-judge | 2 of 4         | 9  | 6     | 2       | 4               |
 | 2     | scoped | ss-review-judge | 4 of 4         | 3  | 1     | 0       | 0               |
-| 3     | scoped | ss-review-judge | 4 of 4         | 1  | 1     | 0       | 0               |
+| 3     | scoped | ss-review-judge | 4 of 4         | 0  | 0     | 0       | 0               |
 ```
 
 Then the `Goals:` line of `goal-loop.md` section 11, each goal not achieved named with what
@@ -278,7 +281,7 @@ that fell back to `ss-review-verifier` names it in its row and says why in one l
 
 **Outward**, in commit bodies and anything posted to the PR, only the round, the verdict and
 its patch-id appear: `Review round 2.` in a fix commit body, the verdict line in the PR
-description, `Review loop: 3 rounds, verdict clean.` in a comment the user picks at the
+description, `Review loop: 3 rounds, cap 2, verdict clean.` in a comment the user picks at the
 gate. A judge, reviewer, model or harness name stays out of everything outward, which is
 how the repo's rule against AI attribution holds.
 
@@ -291,8 +294,12 @@ base into the branch later leaves it as it is; any new commit of the branch's ow
 it. The line reads:
 
 ```
-Review loop: 3 rounds, verdict clean, patch-id <patch-id>, goals 4 of 4 achieved.
+Review loop: 3 rounds, cap 2, verdict clean, patch-id <patch-id>, goals 4 of 4 achieved.
 ```
+
+The cap follows the rounds: `cap 2` by default, `cap <n>` for the scoped rounds a person's
+cap allowed, `cap none` for a loop with no limit. `patch_id.py` reads it as `recorded.cap`;
+it is null on a line from before 5.23.0.
 
 The goal status follows the patch-id: `goals 4 of 4 achieved`, `goals 3 of 4 achieved, G2
 open`, `goals 3 of 4 achieved, G4 deferred` when a deferred goal stands, or `goals none` on

@@ -139,8 +139,10 @@ screen it needs in full goes in `missing`.
 There is no final full pass: a scoped round that comes back pleased with every goal
 achieved and no checker finding open ends the loop. The trade-off is a regression on a
 screen nobody captured again, so a scoped round captures in full every screen a changed
-token, shared component or layout reaches, not only the screen a finding named. At most 2
-scoped rounds run after round 1, by `goal-loop.md` section 7.
+token, shared component or layout reaches, not only the screen a finding named, and every
+screen a goal not yet achieved depends on, so no goal waits on a tile. At most 2 scoped
+rounds run after round 1 unless the person set another cap or asked for no limit, by
+`goal-loop.md` section 7.
 
 ## Fix, then repeat
 

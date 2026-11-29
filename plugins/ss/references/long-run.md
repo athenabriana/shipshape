@@ -30,7 +30,8 @@ code and the repo's defaults leave open. Then ask them together:
 
 Work that runs the goal loop of `<plugin-root>/references/goal-loop.md` adds the blocks
 `/ss:clarify` proposes: the goals, numbered, each with its check, "Approve these goals" first,
-and what is out of scope. Their approval
+what is out of scope, and the round cap ("2 rounds (default)", "No limit", or a number, by
+`goal-loop.md` section 3). Their approval
 is the only time the goals are asked; after it they hold for the run.
 
 UI work adds one block when the person has not already said: "Start on a mockup, or go

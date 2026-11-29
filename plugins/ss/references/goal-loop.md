@@ -4,7 +4,7 @@ Work that runs long runs against goals the person approved before the first edit
 `/ss:clarify` maps the problem and the code, proposes verifiable goals and has them approved
 once; the session builds, and then a fresh judge checks every goal and the quality of the result, round after
 round, until every goal is achieved and the judge is pleased, within round 1 and at most
-2 scoped rounds after it unless the person sets another cap. This page is the single source of that loop: what a goal is, when goals are
+2 scoped rounds after it, unless the person sets another cap or asks for no limit. This page is the single source of that loop: what a goal is, when goals are
 approved, how a round runs, how the loop survives a restart, and when it stops.
 
 This page is the rule, and `/ss:iterate` is its door: improve an existing target, measure
@@ -110,6 +110,12 @@ for the run, and the session asks again only on a real blocker, such as a findin
 goal itself is wrong. The one change that needs no ask is an edit the person makes in the
 goals doc themselves, by "Goals that live in a doc" above.
 
+The same sheet asks the round cap, unless the request or the brief already set one: "How
+many scoped rounds after round 1?", with "2 rounds (default)" first, then "No limit", then
+a number the person types. A request that already says "no limit", "sem limite", "until
+it's done" or "no cap" is the no-limit answer, and a number it names is the cap; neither
+asks again. When nobody can answer, the default holds.
+
 - **In a work session**, the block travels in the opening `ss.ask` JSON to the
   orchestrator, by `<plugin-root>/references/front-contract.md`. A brief that already
   carries approved goals needs no block: they are the goals, copied as written.
@@ -162,8 +168,22 @@ the output; the judge reads the output, never the session's word for it.
 
 Round 1 judges everything: the whole change or target, every check run whole, every goal.
 Each round after it is **scoped**: it measures again only what the round's change can have
-moved, and carries the rest. The loop runs at most **2 scoped rounds** after round 1; a
-cap the person sets replaces that number, higher or lower (section 10).
+moved, and carries the rest.
+
+**The round cap** counts scoped rounds, round 1 never among them. It is one of:
+
+- **2 scoped rounds**, the default: the loop runs round 1 and at most 2 scoped rounds.
+- **A number the person set**, higher or lower than 2. A cap written in total rounds ("at
+  most 3 review rounds") counts round 1 among them, so it is that number less one in
+  scoped rounds, and the line records the scoped count.
+- **No limit**, when the person asked for it ("sem limite", "until it's done", "no cap",
+  or "No limit" in the opening sheet): scoped rounds run until every goal is achieved and
+  the judge is pleased, and only the usage window stops the loop sooner. It still has no
+  final full pass.
+
+The cap that applies is said in one line before round 1, kept in `state.json`, handed to
+the judge every round with the round's number, and recorded in the verdict line (`cap 2`,
+`cap 4`, `cap none`).
 
 - **What a scoped round reruns.** When a goal's check runs something (scenarios, a
   benchmark, test reruns, parity calls, rubric grading), the round reruns the check of
@@ -201,10 +221,10 @@ a scoped round reads the callers and callees of what the round changed, the revi
 of that round.
 
 **The cost line.** Each round's line says how many checks it ran and how many it carried,
-with the ground for each achieved goal it reran: "round 4, scoped: ran 9 of 81 scenarios
-(B4's 6, plus 3 that load `reply.py`), carried 72 from round 3 at `a1b2c3d`". The judge
+with the ground for each achieved goal it reran: "round 3, scoped: ran 9 of 81 scenarios
+(B4's 6, plus 3 that load `reply.py`), carried 72 from round 2 at `a1b2c3d`". The judge
 gets that line and flags a scoped round that reran an achieved goal with no ground, and a
-round past the cap (a 4th round with no cap from the person). The iterate and
+round past the cap (a 4th round under the default cap; never under no limit). The iterate and
 review judges flag it as a `sugestao` finding of that round alone, and the design critic
 in its summary. The flag is about cost already spent: it never joins the next round's open
 findings, so it never holds back `pleased`.
@@ -242,15 +262,22 @@ run again before anything is judged.
 
 - **Every goal is achieved and the judge is pleased**, in the same round, round 1 or a
   scoped one. Done.
-- **The round cap is reached**: 2 scoped rounds after round 1 have run and a goal or a
-  finding is still open. The loop stops at a clean step and reports each open goal and
-  each open finding plainly, with what is missing, so the person decides. The review
-  gate's verdict says `open`, and the merge ask lists them.
+- **The round cap is reached**: the last scoped round the cap allows (the 2nd by default)
+  has run and a goal or a finding is still open. What that round's judge returned is not
+  fixed: a fix nobody judged would leave a head the verdict does not cover. The loop
+  stops at a clean step and reports each open goal and each open finding plainly, with
+  what is missing, so the person decides. The review gate's verdict says `open`, and the
+  merge ask lists them. Under no limit this stop does not apply.
 - **The usage window runs low**: stop at a clean step (committed, pushed, the loop folder
   written, reported), by `long-run.md`, and say where the loop stands and the reset time.
-- **The person's cap is reached**: a cap they set in the request or the brief ("at most 3
-  rounds", "up to 6 review rounds"), copied word for word. It replaces the round cap above,
-  whether it is higher or lower, and counts rounds as the person wrote it.
+- **The person's cap is reached**: a cap they set in the request, the brief or the opening
+  sheet ("at most 3 rounds", "up to 6 review rounds"), copied word for word. It is the
+  round cap of section 7, higher or lower than the default, and stops the loop the same
+  way.
+
+When the person asks for more rounds after the round cap stopped the loop, it resumes from
+`state.json`, never from a new round 1: the rounds they name are added to the cap (2 more
+scoped rounds when they name none), or the cap becomes none when they ask for no limit.
 
 Nothing else stops it. `/ss:research` keeps its own cap, since it runs with nobody to ask:
 its three verify rounds stop it, and the questions still open go to its report's open
