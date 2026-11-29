@@ -20,7 +20,8 @@ the review gate on a PR.
 **Ask once.** For big work, write the doc first, by "What the doc holds" in `goals-doc.md` (when
 `/ss:orchestrate` calls, the front doc is the doc). One decision sheet carries the goals
 block ("Approve these goals" first, editable in the same answer), the out of scope
-block, and every gray area of what gets built that genuinely could go more than one
+block, the round cap block when the request set none ("2 rounds (default)", "No limit", or
+a number, by `goal-loop.md` section 3), and every gray area of what gets built that genuinely could go more than one
 way, each with concrete options and your pick first, by `goal-loop.md` section 3 and
 `<plugin-root>/references/long-run.md`. On the single call most expensive to get wrong, give the options without marking your
 pick, so the answer is the person's own. A technical detail is the builder's and is not

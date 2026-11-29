@@ -41,8 +41,8 @@ After round 1, grade again only the samples where a criterion is not yet met, pl
 samples the round's change could move: for a prompt or a generator, a change to the shared
 prompt moves every sample; for a document, the sections it edited. Each output runs the
 approved count. Every other sample carries its last scores, with the round and head they
-came from (`<plugin-root>/references/goal-loop.md` section 7). The full pass grades every
-sample, both sets.
+came from (`<plugin-root>/references/goal-loop.md` section 7). There is no final
+full pass, so a sample in doubt is graded again.
 
 ## The goals it checks
 

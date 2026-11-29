@@ -10,7 +10,7 @@ Improve something that already exists until a measurable bar is met: parity with
 
 ## Route
 
-The route never shortens the loop: it runs until every bar is met and the judge is pleased, a cap the person set, or the usage window. Its goals are `/ss:clarify`'s on every route, because a bar is the whole point. The route decides the review of the diff:
+The route never shortens the loop: it runs until every bar is met and the judge is pleased, the round cap (2 scoped rounds by default, a number the person set, or none when they asked for no limit), or the usage window. Its goals are `/ss:clarify`'s on every route, because a bar is the whole point. The route decides the review of the diff:
 
 | Route       | After the loop                                         |
 | ----------- | ------------------------------------------------------ |

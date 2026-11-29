@@ -48,12 +48,12 @@ Each round renders the artboards locally instead:
 `render_canvas.py sheet`, given a round's `shots.json`, lays every shot out as labelled
 tiles, twelve to a sheet.
 
-- **Round 1 and the full pass** get the full shots of every board, so nothing is judged
+- **Round 1** gets the full shots of every board, so nothing is judged
   from a tile alone, and the sheets beside them when the canvas has more than a dozen
   boards.
 - **Scoped rounds** get the full shots of every board changed since the last round and
   every board an open finding cites, plus the sheets of the rest, for consistency across
-  the whole canvas, by `design-loop.md` "Scoped rounds and the full pass".
+  the whole canvas, by `design-loop.md` "Scoped rounds".
 
 The critic may ask for any board in full through `missing`; that board's full shot goes
 into the next round. Coverage stays the whole canvas each round; only the resolution of

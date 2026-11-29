@@ -39,7 +39,7 @@ After round 1, rerun only the tests whose goals are not yet achieved, plus the t
 run through what the round changed (the module, the fixture, the shared setup), at the
 approved N and under the same conditions. Every other goal carries its last rate, with the
 round, head and N it was measured on (`<plugin-root>/references/goal-loop.md` section 7).
-The full pass reruns every goal's test at its N.
+There is no final full pass, so a test in doubt is rerun.
 
 ## The goals it checks
 

@@ -83,8 +83,9 @@ blocks, each only when it is open:
   on a mockup or go straight to the real screen?", the mockup first and recommended, by
   `<plugin-root>/references/show-for-review.md` "A mockup first, or the real screen". A
   target that is already a mockup or a canvas skips this block.
-- **A cap**, only when the request hints at a limit without naming it. Otherwise there is
-  none, and the loop runs until the verdicts hold or the usage window runs low.
+- **The round cap**, unless the request set one: "2 rounds (default)" first, then "No
+  limit", then a number, by `<plugin-root>/references/goal-loop.md` section 3. Under no
+  limit the loop runs until the verdicts hold or the usage window runs low.
 
 On a canvas, the sheet's header line also says that each round renders and screenshots the
 canvas: running this skill is the ask the Design type waits for before verifying.
