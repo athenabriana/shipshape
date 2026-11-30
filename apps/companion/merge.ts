@@ -83,6 +83,22 @@ export function checkMerge(req: MergeRequest, gate: GateResult, typed: boolean):
   };
 }
 
+const METHODS: Record<string, string> = {
+  "--squash": "squash",
+  "--merge": "commit de merge",
+  "--rebase": "rebase",
+};
+
+/**
+ * What the merge tool hands the agent once `gh pr merge` succeeded: one Portuguese line
+ * with the facts, never gh's own English output, so the reply she reads stays in her
+ * language.
+ */
+export function mergedLine(req: MergeRequest): string {
+  const method = METHODS[req.method] ?? req.method.replace(/^--/, "");
+  return `PR ${req.number} do ${req.repo} mesclado com ${method} no commit ${req.head.slice(0, 7)}.`;
+}
+
 /** Runs `scripts/merge_gate.py REPO NUMBER` with no tokens in its environment. */
 export function runMergeGate(
   pluginRoot: string,

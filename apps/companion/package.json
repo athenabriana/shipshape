@@ -1,6 +1,6 @@
 {
   "name": "companion",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Athena's Telegram companion. Its dependencies live in the repository's root package.json, so `bunx github:athenabriana/shipshape` installs them; this file names the version.",
   "license": "Apache-2.0",

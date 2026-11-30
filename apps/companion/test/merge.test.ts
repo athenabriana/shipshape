@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { checkMerge, type GateResult, type MergeRequest } from "../merge.ts";
+import { checkMerge, mergedLine, type GateResult, type MergeRequest } from "../merge.ts";
 
 const head = "4f2a9c1".padEnd(40, "0");
 const command = `gh pr merge 41 --repo athenabriana/shipshape --squash --match-head-commit ${head}`;
@@ -81,4 +81,13 @@ test("a moved head, another PR or another command refuses", () => {
     ok: false,
     reason: expect.stringContaining("exactly"),
   });
+});
+
+test("a merge that went through reaches the agent as one Portuguese line, not gh's English", () => {
+  expect(mergedLine(req)).toBe(
+    "PR 41 do athenabriana/shipshape mesclado com squash no commit 4f2a9c1.",
+  );
+  expect(mergedLine({ ...req, method: "--merge" })).toContain("com commit de merge");
+  expect(mergedLine({ ...req, method: "--rebase" })).toContain("com rebase");
+  expect(mergedLine(req)).not.toMatch(/merged|pull request/i);
 });
