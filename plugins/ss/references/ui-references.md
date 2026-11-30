@@ -3,16 +3,15 @@
 Before ss designs or judges an interface, it gathers real screens from shipped products
 that solve the same pattern, so the design is measured against real work and not against a
 default. This page says when to gather them, which source to use first, how to set a
-source up when it is missing, how to pick them, where to keep them, and how they are used. The mockup path of
-`<plugin-root>/references/show-for-review.md`, the critic's prompt in
-`<plugin-root>/references/design-loop.md`, `/ss:ui-critique`, `/ss:clarify` and
+source up when it is missing, how to pick them, where to keep them, and how they are used. `/ss:design` (its creation logic and its critique mode), the critic's prompt in
+`<plugin-root>/references/design-loop.md`, `/ss:clarify` and
 `/ss:research`'s visual front all follow it.
 
 ## When to gather them
 
 - **Before the first mockup**, on the mockup path, for any change that designs something
   new or reworks a screen.
-- **Before the first critic round** of `/ss:ui-critique` and of a real-screen change.
+- **Before the first critic round** of `/ss:design` critique and of a real-screen change.
 - **While shaping**, when the work has a UI, so the draft and its gray areas rest on how
   real products solve the pattern.
 
@@ -129,7 +128,7 @@ empty state guides the user) and build it from the project's own tokens and comp
 Store the screenshots and the links next to the work, never in the repo unless the person
 asks:
 
-- **On the mockup path**, on the Design canvas: a "References" artboard, or the canvas's
+- **On the mockup path**, on the mockup (a Design canvas or an HTML page): a "References" board, or its
   notes, with each reference's line and link.
 - **Otherwise**, in the session's notes folder (or the scratchpad when there is none), in
   a `references/` folder with a `README.md` of the lines above. The notes folder of a work

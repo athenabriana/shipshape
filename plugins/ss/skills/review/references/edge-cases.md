@@ -19,8 +19,8 @@ offered, which needs no row here. What this table covers is everything else:
 | every thread is already resolved             | the resolution pass reports zero, and nothing is sent to GitHub to announce a zero                                    |
 | a thread's point was answered but not fixed  | it stays open for whoever opened it; the code closes a thread, a reply does not                                       |
 | `gh` unauthenticated                         | `threads`/`ci` and the intent read unavailable; say so once with `gh auth login`, offer the diff fronts               |
-| a11y or design finding needs a rendered page | report it as out of static reach; the gate offers `/ss:ui-critique`                                                   |
-| accessibility audit asked outside a git repo | it names no diff, so it is `/ss:ui-critique`'s: say so and stop                                                       |
+| a11y or design finding needs a rendered page | report it as out of static reach; the gate offers `/ss:design critique`                                               |
+| accessibility audit asked outside a git repo | it names no diff, so it is `/ss:design critique`'s: say so and stop                                                   |
 | design front asked and no design source      | the critic pass runs on screenshots; with no way to render either, say what would create a source, stop               |
 | UI in the diff and no render tool            | the static finder runs alone; the report says no screenshot was taken, never calls it a visual check                  |
 | an external PR at the intent read            | skipped here; `mode-external-pr.md` reads that PR's own body, comments and diff                                       |

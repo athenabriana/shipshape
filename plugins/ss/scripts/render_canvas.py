@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Renders a Design canvas's artboards to screenshots with headless Chrome, for the canvas
-target of /ss:ui-critique (`skills/ui-critique/references/canvas-target.md` is the
+Renders a Design canvas's artboards, or an HTML mockup's boards, to screenshots with
+headless Chrome, for /ss:design (`skills/design/references/canvas-target.md` is the
 recipe). The canvas page itself needs a claude.ai sign-in, so the artboards are read with
 the Artifact tool into a local folder first, and this script renders that folder.
 

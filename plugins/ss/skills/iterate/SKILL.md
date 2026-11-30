@@ -4,7 +4,7 @@ description: Improves something that already exists until a measurable bar is me
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 # Iterate
@@ -26,7 +26,7 @@ This skill is the door to the goal loop of `<plugin-root>/references/goal-loop.m
 loop engine of ss. `goal-loop.md` holds the rule (goals approved once, a fresh judge each
 round, fixes in batches, round 1 then at most 2 scoped rounds, the loop folder, when it stops);
 this skill adds the target, the judge and the measurement. Other doors run the same engine
-with their judge fixed: `/ss:ui-critique` with the design critic and the a11y auditor, and
+with their judge fixed: `/ss:design` with the design critic and the a11y auditor, and
 `/ss:review` with the code reviewer.
 
 Hard limits: the check is fixed once the goals are approved, and changing it is a goal
@@ -37,7 +37,7 @@ Code's own recurring command and has nothing to do with this skill.
 
 Name what is being improved and where it lives: a service, an endpoint set, a test, a
 prompt, a bot, a document, a screen. When the request points at two candidates, ask which
-one through the question tool. A screen goes to `/ss:ui-critique`, which runs this loop with
+one through the question tool. A screen goes to `/ss:design`, which runs this loop with
 the design judges: say so in one line and hand it over. A target that does not exist yet is
 a feature: say so and offer `/ss:clarify`.
 
@@ -71,7 +71,7 @@ trustworthy check shares, and when a kind's check must be built first. Pick by t
 | a test passes, every time                  | test reruns    | `references/judge-tests.md`        |
 | a bot or agent behaves in conversation     | conversation   | `references/judge-conversation.md` |
 | output or text scored against a rubric     | rubric         | `references/judge-rubric.md`       |
-| a screen                                   | design         | `/ss:ui-critique`                  |
+| a screen                                   | design         | `/ss:design`                       |
 | code quality of a diff, nothing to measure | code reviewer  | `/ss:review`                       |
 
 Build the check before the first change and run it once as the **baseline**, into
@@ -115,4 +115,4 @@ In a work session `/ss:orchestrate` opened, the gate goes through
   `judge-conversation.md`, `judge-rubric.md`: one judge kind each.
 - `<plugin-root>/agents/ss-iterate-judge.md`: the judge of a measured round.
 - `<plugin-root>/references/goal-loop.md`: the loop engine every door runs.
-- `<plugin-root>/references/design-loop.md`: the design judge, run by `/ss:ui-critique`.
+- `<plugin-root>/references/design-loop.md`: the design judge, run by `/ss:design`.

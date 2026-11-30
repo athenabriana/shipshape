@@ -1,130 +1,157 @@
 ---
-name: ui-critique
-description: Gets a screen the critic is pleased with and that passes WCAG AA. Runs when a page, app, mockup, Design canvas or folder of UI code needs judging, with no diff; solves UI judged by reading code instead of looking at it. Renders the target, screenshots it, and has the ss-design-critic agent and an accessibility audit judge it each round, then fixes and loops until both verdicts hold, within round 1 and at most 2 scoped rounds or a cap you set, or until the usage window runs low. Outputs the screenshots, the findings, the fixes and the two verdicts; critique only on request or when the target cannot be edited. Use when the user says "ui critique", "critique this screen", "critica essa tela", "design review of this page", "is this UI good", "does this folder follow the design system", "accessibility audit", "a11y", "WCAG", "contrast", "just critique" or "don't change anything". Don't use it on a branch's diff (use /ss:review, whose design and a11y fronts run there).
+name: design
+description: Designs a screen and judges one, always on real visuals. Create mode, the default, reads the codebase, designs on a Claude Design canvas (an HTML mockup page when the account has no Design type), rebuilds an existing screen faithfully first, deals 2 or 3 directions for you to lock, then builds it and checks the build region by region against the locked mockup. Critique mode (/ss:design critique) judges a page, app, mockup, canvas or folder with no diff, the ss-design-critic and the accessibility auditor each round, and fixes nothing unless asked. Both loop round 1 plus at most 2 scoped rounds, WCAG AA always a goal. Use when the user says "design", "desenha essa tela", "mockup", "protótipo", "ui critique", "critica essa tela", "design review" or "design critique" of a screen, mockup or folder, "a11y", "accessibility audit", "WCAG" or "contrast". A design review of a diff, a branch or a PR is /ss:review's design front, not this skill.
 license: MIT
 metadata:
-  author: Athena Briana - github.com/athenabriana; the accessibility pass absorbed from /ss:review's a11y front, itself from rafael's ui-accessibility skill (loja inspira-skills, MIT)
-  version: 1.3.1
+  author: Athena Briana - github.com/athenabriana; the accessibility pass absorbed from /ss:review's a11y front, itself from rafael's ui-accessibility skill (loja inspira-skills, MIT); directions dealt as cards, the region comparison, the isolated critic, the verdict words and the degraded banner after pbakaus/impeccable (Apache-2.0); refusals kept with their reason after Leonxlnx/taste-skill; the design contract after google-labs-code/stitch-skills and ui-ux-pro-max; the codebase read after superdesign
+  version: 2.0.0
 ---
 
-# UI critique
+# Design
 
 `<plugin-root>` is `${CLAUDE_PLUGIN_ROOT}`: use that directory wherever this skill or a page it
 reads writes `<plugin-root>`.
 
-Point it at a screen and it judges what the user gets: screenshots of the running thing,
-read by the `ss-design-critic` agent and walked for accessibility. By default it then fixes
-what it found and judges again, in scoped rounds after round 1, until the critic is
-pleased, every goal is achieved and no accessibility finding is open, or the 2nd scoped
-round has run. This skill is `/ss:iterate`'s door for a
-screen that already exists, with no branch to review: it runs the one loop engine,
-`<plugin-root>/references/goal-loop.md`, with its judges fixed, the critic by
-`<plugin-root>/references/design-loop.md` (iterate's design judge) and the
-`ss-a11y-auditor` beside it. It keeps its own setup, rounds and report below.
+One skill for interface work, in two modes, always judged on what the user gets:
 
-A branch's diff is `/ss:review`'s: its design and a11y fronts judge the changed lines. This
-skill judges the whole screen, whatever changed it.
+- **Create** (the default): design a new screen or a change, on a Claude Design canvas when
+  the account has the Design type, else an HTML mockup published as an Artifact page, with
+  the same creation logic on both; then build it and check the build against the mockup.
+- **Critique** (`/ss:design critique`, or any critique trigger): judge a page, an app, a
+  mockup, a canvas or a folder of UI code with no diff, and fix nothing unless asked.
 
-Hard limits: code is never judged from its text alone; pushing and a PR are `/ss:ship`'s;
-a login is asked for once, and credentials are never invented or stored.
+Both run `<plugin-root>/references/goal-loop.md` with its judges fixed: the `ss-design-critic`
+by `<plugin-root>/references/design-loop.md`, the `ss-a11y-auditor` beside it and the checks
+script after it. This skill is `/ss:iterate`'s door for a screen.
 
-## 1. Resolve the target and the mode
+A design review of a screen, a mockup or a folder is this skill's; of a diff, a branch or a
+PR it is `/ss:review`'s design front.
 
-Read `references/setup.md` before this step: the target table, the mode, the design
-sources, the loop folder and the UI references, in full.
+Hard limits: code is never judged from its text alone; pushing and a PR are `/ss:ship`'s; a
+login is asked for once; credentials are never invented or stored.
 
-- **The target**: a URL or running app, a folder of UI code, a Design canvas, a mockup,
-  screenshots, or the current project's UI when nothing is named. A folder is rendered and
-  screenshotted first; a canvas follows `references/canvas-target.md`.
-- **The mode**: critique and fix by default. Critique only when the request says so ("just
-  critique", "only tell me", "don't change anything", "audit") or the target cannot be
-  edited from here; say in one line which reason put it there.
-- **The design sources**, by `<plugin-root>/skills/review/references/front-design.md` §1;
-  none is required.
-- **The loop folder**: a `state.json` there means a restart: resume, never start round 1 over.
-- **The UI references**: three to six real screens, by
-  `<plugin-root>/references/ui-references.md`, gathered once before round 1.
+## The degraded banner
 
-## 2. Ask once, then run
+Whenever part of the loop cannot run as written (no Design type, so the mockup is HTML; no
+subagents; a board that does not render; no renderer; the checks script failing), the sheet,
+every round's line and the report open with `⚠️ DEGRADED: <what is missing> (<what runs
+instead>)`, by `references/create.md` "The surface".
 
-Follow `<plugin-root>/references/long-run.md`: ask what is open in one decision sheet
+## 1. Resolve the mode, the target and the surface
+
+Read `references/setup.md` before this step, in full.
+
+- **The mode**: create unless the request says critique, review, audit, a11y, WCAG or
+  contrast, or names `critique`. In critique mode, fixes run only when asked ("and fix it",
+  "until it's good"); say in one line which reason set the mode.
+- **The target**: a URL or app, a folder of UI code, a canvas, a mockup, screenshots, the
+  project's UI when nothing is named, or nothing yet (a new screen).
+- **The surface** (create mode), by `references/create.md` "The surface". A `state.json` in
+  the loop folder means a restart: resume, never start over.
+
+## 2. Read the codebase and the design contract
+
+On an existing app, before any design: its components, layouts, routes and theme, into
+`<loop folder>/context.md`, by `references/setup.md` "Read the codebase". With no design
+system, offer the design contract by `references/design-contract.md`. Gather the UI
+references once, by `<plugin-root>/references/ui-references.md`.
+
+## 3. Ask once, then run
+
+Follow `<plugin-root>/references/long-run.md`: one decision sheet
 (`<plugin-root>/references/decision-sheet.md`), then run to the end, asking again only on a
-real blocker. Read `references/setup.md` "The decision sheet of step 2" for its blocks (the
-goals with WCAG AA always one of them, their contradictions, mockup or real screen, a cap),
-the canvas header line, the work session path and the branch rule. On code in critique and
-fix, work on `ui-critique/<slug>` when the tree is on the default branch.
+real blocker or the direction lock of step 4. Read `references/setup.md` "The decision
+sheet" for its blocks: the goals with WCAG AA always one of them, their contradictions,
+mockup first or straight to the real screen (mockup first, recommended), the design
+contract, a cap. On code, work on `design/<slug>` when the tree is on the default branch.
 
-## 3. A round
+## 4. Create: rebuild, deal directions, lock one
+
+Create mode only. Read `references/create.md` before the first artboard:
+
+1. **Faithful rebuild** of an existing screen: screenshot the running app, rebuild it on the
+   surface, and loop the critic until the match is faithful.
+2. **Deal 2 or 3 directions** as equal cards on top of the rebuild, built from the codebase
+   read and the contract.
+3. **The person locks one.** The locked mockup is the reference for everything after.
+4. **Design the change** on the locked direction, through the rounds of step 5, then ask
+   for approval with the surface open.
+
+On the real-screen path, steps 1 and 2 shrink to sketch cards, by `references/create.md`.
+
+## 5. A round
 
 Read `references/round.md` "A round" before round 1. Every round:
 
 1. **Screenshots** of every task and state the goals name, at a desktop width and 390 px,
-   into `shots/r<N>/`, scoped after round 1; the rendered checks of
-   `references/a11y-pass.md` §3 run here.
-2. **The critic and the auditor, in one message**: `ss:ss-design-critic` and
-   `ss:ss-a11y-auditor`, fresh and memoryless, plus the design system pass
+   into `shots/r<N>/`, scoped after round 1.
+2. **The critic first, isolated**: `ss:ss-design-critic`, fresh, given no automated finding.
+   Beside it, the `ss:ss-a11y-auditor`; after it, `<plugin-root>/scripts/design_checks.py`
+   (contrast, tiny text, skipped heading, design system drift) and the design system pass
    (`references/design-system-pass.md`) when a design source resolved on code.
-3. **Pool the findings** into one numbered list with source, severity and evidence.
-4. **Decide the round**: pleased only when the critic says `pleased: true` and
-   `goals_achieved: true` and no accessibility or design system finding is open; a pleased
-   round ends the loop, and the 2nd scoped round is the last unless you set a cap.
-5. **Show the convergence** as the round's line in the task list.
+3. **The verdict word**: `recapture`, `fix` or `ship`, by `references/round.md` "The
+   verdict words"; `recapture` sends the round back to step 1.
+4. **Pool the findings** into one numbered list with source, severity and evidence.
+5. **Decide the round**: `ship` with no accessibility, checks or design system finding open
+   ends the loop; the 2nd scoped round is the last unless the person set a cap.
 
-In critique only, round 1 ends here: go to the report.
+In critique mode without a fix ask, round 1 ends here: go to the report.
 
-## 4. Fix, then the next round
+## 6. Fix, then the next round
 
-Read `references/round.md` "Fix, then the next round" before the first fix. Fix every open
-finding in batches by cause, on the canvas, the mockup path or the real screen; refuse one
-only with a quoted ground. End each round at a clean step: commit or republish, then write
-`state.json`. The loop stops only by `design-loop.md` "When the loop stops".
+Read `references/round.md` "Fix, then the next round" before the first fix. At most 8 fix
+groups per round, by cause and severity; the rest ride to the next round. A finding refused
+on purpose goes into `<loop folder>/refusals.md` with its quoted reason, never gamed. End
+each round at a clean step: commit or republish, then write `state.json`.
 
-## 5. Report
+## 7. Build and compare
 
-Read `references/report-and-edges.md` "The report" before writing it: the verdicts with
-`WCAG AA: pass | fail | partial`, the trend, what is carried to the build, the board, what
-is still open, the UI references, the decisions taken alone, and the loop folder's path.
+Create mode on the mockup path, after the person approves: build the locked, approved
+version, then judge the built screen against it **region by region** (match, missing,
+contradicted), never from one full-page thumbnail, by `references/create.md` "Build and
+compare". The loop of steps 5 and 6 runs on the build with the mockup as the reference.
 
-## 6. Gate
+## 8. Report
 
-When this session is a work session `/ss:orchestrate` opened, the gate goes through
-`<plugin-root>/references/front-contract.md` instead of a local dialog.
+Read `references/report-and-edges.md` "The report": the banner when degraded, the verdicts
+with `WCAG AA: pass | fail | partial`, the region table, the trend, what rides to the build,
+the board, what is still open, the refusals, the UI references, the decisions taken alone,
+and the loop folder's path. On a UI PR, the `Design:` line of
+`<plugin-root>/references/review-gate.md` goes into its description.
 
-One question by `<plugin-root>/references/handoff-gate.md`, after the board, the first
-options that apply:
+## 9. Gate
 
-1. critique only, with findings and a target that can be edited → **"Fix it until
-   pleased (Recommended)"** (runs step 4 onward)
+In a work session of `/ss:orchestrate`, the gate goes through
+`<plugin-root>/references/front-contract.md`. Otherwise one question by
+`<plugin-root>/references/handoff-gate.md`, after the board, the first options that apply:
+
+1. critique with findings and a target that can be edited → **"Fix it until pleased
+   (Recommended)"** (runs step 6 onward)
 2. stopped at a cap or the usage window with findings open → **"Run more rounds"**
-3. fix commits on a branch → **"Ship it: I run /ss:ship"**
-4. always last → **"Stop here"** (what stays: the commits and the report; how to resume:
-   `/ss:ui-critique`)
+3. an approved mockup not built yet → **"Build it (Recommended)"** (runs step 7)
+4. fix or build commits on a branch → **"Ship it: I run /ss:ship"**
+5. always last → **"Stop here"** (what stays: the commits, the surface, the report; resume
+   with `/ss:design`)
 
 ## Edge cases
 
-When something goes off the path (no renderer, a login, a branch named, no git repo,
-someone else's site, an agent that cannot be dispatched, a fix that breaks a goal, the
-critic against the design source, a finding back after its second fix, the usage window
-low, a restart, a canvas board that is not static), read the table in
-`references/report-and-edges.md` "Edge cases".
+Off the path (no renderer, a login, a branch named, no git repo, someone else's site, an
+agent that cannot be dispatched, a fix that breaks a goal, a restart, no direction fits),
+read `references/report-and-edges.md` "Edge cases".
 
 ## Bundled resources
 
-- `references/setup.md`: steps 1 and 2, the target, the mode, the sources and the sheet.
-- `references/round.md`: steps 3 and 4, a round and its fixes.
-- `references/report-and-edges.md`: step 5's report and the edge cases table.
-- `references/a11y-pass.md`: the accessibility pass of every round, WCAG AA over the rendered target and its source.
-- `references/design-system-pass.md`: the design system pass, the target's code against the project's design sources.
-- `references/canvas-target.md`: a Design canvas turned into screenshots, the contact sheets, the republish, and what a canvas cannot show.
+- `references/setup.md`: steps 1 to 3, the mode, the target, the codebase read and the sheet.
+- `references/create.md`: the surface and the banner, the faithful rebuild, the directions, the lock, build and compare.
+- `references/design-contract.md`: `DESIGN.md` and its per-page overrides, for a project with no design system.
+- `references/round.md`: steps 5 and 6, a round, the verdict words, the fixes and the refusals.
+- `references/report-and-edges.md`: step 8's report and the edge cases table.
+- `references/a11y-pass.md`: the accessibility pass, WCAG AA over the rendered target and its source.
+- `references/design-system-pass.md`: the target's code against the project's design sources.
+- `references/canvas-target.md`: a canvas or an HTML mockup turned into screenshots, the contact sheets, the republish.
 
-Shared, at the plugin root:
-
-- `<plugin-root>/references/goal-loop.md`: the loop engine `/ss:iterate` opens, which this skill runs with its judges fixed.
-- `<plugin-root>/references/design-loop.md`: iterate's design judge: the screenshots, the critic's prompt, when it stops, the report.
-- `<plugin-root>/references/long-run.md`: ask once, then run; the cap and the usage window.
-- `<plugin-root>/references/show-for-review.md`: the mockup or the real screen, and the board.
-- `<plugin-root>/references/ui-references.md`: real screens for the pattern, Inspo first, given to the critic each round, and the setup of a missing source.
-- `<plugin-root>/agents/ss-design-critic.md`: the critic, very hard to please, and its two verdicts.
-- `<plugin-root>/agents/ss-a11y-auditor.md`: the accessibility auditor, WCAG AA with contrast computed from the tokens.
-- `<plugin-root>/scripts/render_canvas.py`: renders a canvas's artboards with headless Chrome, measures fill heights, and lays out contact sheets.
-- `<plugin-root>/skills/review/references/front-a11y.md` and `front-design.md`, `design-checklist.md` beside them: the criteria and finding shapes both passes share with `/ss:review`.
+Shared: `<plugin-root>/references/goal-loop.md` (the loop engine), `design-loop.md` beside it
+(the critic's prompt, when it stops), `show-for-review.md`, `ui-references.md`; the agents
+`ss-design-critic` and `ss-a11y-auditor`; `<plugin-root>/scripts/design_checks.py` and
+`<plugin-root>/scripts/render_canvas.py`; the criteria shared with `/ss:review`,
+`<plugin-root>/skills/review/references/front-a11y.md` and `front-design.md`.

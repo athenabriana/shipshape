@@ -2,8 +2,8 @@
 
 One finder over the UI the branch changed, static, judged against the design source the
 repo carries: what a code review can prove from the diff and the source together. A whole
-screen, a page or a folder with no diff is `/ss:ui-critique`'s, whose design system pass
-(`<plugin-root>/skills/ui-critique/references/design-system-pass.md`) applies this front's
+screen, a page or a folder with no diff is `/ss:design`'s, whose design system pass
+(`<plugin-root>/skills/design/references/design-system-pass.md`) applies this front's
 criteria and citation discipline to the whole target.
 
 The front adds **the critic pass** (`## The critic pass` below): screenshots of the
@@ -12,7 +12,7 @@ user does and the craft of every screen. A UI change is never reviewed from code
 the static finder reads the source, and the critic reads what the user gets.
 
 The criteria are `design-checklist.md`, sibling of this file, shared with
-`/ss:ui-critique`, so findings read the same either way. The discipline is the `rules` front's, applied to
+`/ss:design`, so findings read the same either way. The discipline is the `rules` front's, applied to
 design sources: **a finding is worth what its citation is worth**, so every finding
 names what it deviates from, and one that cannot is dropped, never reported as a guess.
 
@@ -24,7 +24,8 @@ resolves (they supplement each other):
 1. **A token source the project itself reads**: a `tokens.json`, a stylesheet of CSS
    custom properties, or a Tailwind theme config. The file the build consumes is the
    authority on what a token is; a brand package that nothing imports is not one.
-2. **The branch's visual direction**: `design/<surface>.md` plus its index, or a path
+2. **The branch's visual direction**: `design/DESIGN.md` (the design contract `/ss:design`
+   writes when the project has none), `design/<surface>.md` plus its index, or a path
    the brief names. It supplements the token source with the intended hierarchy, components, and states for the surfaces this
    branch builds.
 

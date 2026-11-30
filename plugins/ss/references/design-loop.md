@@ -8,26 +8,19 @@ the design judge of `/ss:iterate`. The loop itself is the one engine,
 fixing in batches, round 1 then at most 2 scoped rounds, convergence, the loop folder and resuming
 after a restart, and when the loop stops. This page adds only what an interface needs: when
 the loop runs, how to take the screenshots, how to dispatch the critic, and what its report
-shows. `/ss:ui-critique` is iterate's door for a screen that already exists, and runs this
-judge with the `ss-a11y-auditor` beside it; a work session, a `/ss:go` run,
-`/ss:review`'s design front and a plain session follow the same page.
+shows. `/ss:design` is iterate's door for a screen, in both its modes, and runs this judge
+with the `ss-a11y-auditor` and the design checks script beside it; a work session, a
+`/ss:go` run, `/ss:review`'s design front and a plain session follow the same page.
 
 ## When it runs
 
 On any change a person sees: a screen, a component, a page, a flow, a mockup, a design
 canvas, a print layout. It runs after the build and before the change is reported done,
-asked for review, or shipped. On the mockup path of
-`<plugin-root>/references/show-for-review.md` it runs three times over:
-
-- **The faithful rebuild**: the canvas rebuild of an existing screen, with the screenshot
-  of the running app as the reference, until the critic finds the match faithful. Only then
-  is a change designed on top.
-- **The design**: the changed canvas, before the person sees it and after each round of
-  their comments, until the critic is pleased and the goals are achieved.
-- **The build**: the screens built from the approved canvas, with that canvas as the
-  reference, until they match it and the critic is pleased.
-
-On the real-screen path it runs once, on the built screens.
+asked for review, or shipped. On the mockup path it runs three times over, on the faithful
+rebuild, on the design and on the build, each against its reference; on the real-screen
+path it runs once, on the built screens. How each of those is made (the surface, the
+rebuild, the directions, the lock, the region comparison) is `/ss:design`'s creation logic,
+`<plugin-root>/skills/design/references/create.md`.
 
 Before round 1, gather real references for the pattern, by
 `<plugin-root>/references/ui-references.md`, once for the whole loop. The critic gets them
@@ -85,8 +78,8 @@ tells you what was meant; the screenshot tells you what the user gets.
 - **Cover the tasks.** For each task a user comes to do, capture every step and the state
   after it. Add the states the tasks pass by: empty, loading, error, disabled, hover,
   focus, overflow. Capture a web UI at a desktop width and at a phone width (390 px).
-- **A Design canvas** is read into the loop folder and rendered locally, by
-  `<plugin-root>/skills/ui-critique/references/canvas-target.md`.
+- **A Design canvas or an HTML mockup** is read into the loop folder and rendered locally,
+  by `<plugin-root>/skills/design/references/canvas-target.md`.
 - **Name the files** by task and step (`checkout-1-cart.png`, `checkout-2-pay.png`) and
   keep them in the loop folder's `shots/r<N>/`.
 
@@ -118,13 +111,16 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
 8. The round number and the cap: 2 scoped rounds after round 1, or the one the person set
    in the brief.
 
-Never send the builder's own opinion, a self-score, the time spent or the history of the
-build. The critic judges what is on the screen.
+Never send the builder's own opinion, a self-score, the time spent, the history of the
+build, or any automated finding (the a11y auditor's, the checks script's, the design system
+pass's): those join the pool after the critic returns, by
+`<plugin-root>/skills/design/references/round.md`. The critic judges what is on the screen.
 
 When `Agent` cannot dispatch `ss:ss-design-critic`, run a `general-purpose` subagent whose
 prompt opens with the body of `<plugin-root>/agents/ss-design-critic.md` below its
 frontmatter, verbatim. Say so in one line. With no `Agent` tool at all, critique the
-screenshots yourself against that file, and mark the round "self-judged" in the report.
+screenshots yourself against that file, and mark the round "self-judged" in the report,
+under the degraded banner of `<plugin-root>/skills/design/references/create.md`.
 
 ## Scoped rounds
 
@@ -167,8 +163,8 @@ the critic's severities: "round 3: goals 4 of 5 achieved, 17 open (High 2, Mediu
 ## When the loop stops
 
 The loop stops by `goal-loop.md` section 10. On an interface, "the judge is pleased and
-every goal is achieved" means the critic returned `pleased` and `goals_achieved` both true
-in the same round, round 1 or a scoped one. Short of that, the round cap (2 scoped rounds
+every goal is achieved" means the critic returned the verdict `ship` (`pleased` and
+`goals_achieved` both true) in the same round, round 1 or a scoped one. Short of that, the round cap (2 scoped rounds
 after round 1), the usage window (stopped at a clean step, committed or republished,
 pushed, reported) or the person's cap ("at most 3 design rounds") ends it; the report lists
 each open goal and finding with what is missing, and the interface is never called done.

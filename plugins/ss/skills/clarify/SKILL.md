@@ -4,7 +4,7 @@ description: Clarifies the goals and settles open decisions before work starts, 
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
-  version: 6.2.0
+  version: 6.2.1
 ---
 
 # Clarify
@@ -36,7 +36,7 @@ settled while building with the code open. A technical risk you see is named in
 
 - **A caller that needs goals**: `/ss:go` on its standard and intensive routes, the
   `/ss:review` loop when no source holds the change's goals, `/ss:orchestrate` when it
-  settles a front's goal, `/ss:ui-critique` when none are given, `/ss:iterate` for the bars
+  settles a front's goal, `/ss:design` when none are given, `/ss:iterate` for the bars
   it measures. The caller names where
   the goals go and whether the approval rides its own opening sheet. Clarify returns the
   approved goals to the caller and has no exit gate: the caller's loop is what follows.

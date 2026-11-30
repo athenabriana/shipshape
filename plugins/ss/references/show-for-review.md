@@ -51,7 +51,7 @@ already reading, so use it for any review or decision unless one of the other ro
 | what is reviewed                           | form                                       | how to make it                              |
 | ------------------------------------------ | ------------------------------------------ | ------------------------------------------- |
 | anything that fits on one screen (default) | an inline visual in the chat               | `mcp__visualize__show_widget`               |
-| an interface                               | a mockup canvas, or screenshots of the app | `Artifact` `quickstart`, `intent: "design"` |
+| an interface                               | a mockup canvas, or screenshots of the app | `/ss:design`, by its `create.md`            |
 | goals and decisions to keep, for big work  | a private Claude Docs doc, opened for them | `/ss:clarify`, the only skill that makes it |
 | decisions bigger than one quick pick       | a decision sheet                           | `mcp__visualize__show_widget`               |
 | something too big to show inline           | an Artifact page                           | `Artifact` `quickstart`, `intent: "other"`  |
@@ -59,8 +59,8 @@ already reading, so use it for any review or decision unless one of the other ro
 - **Anything that fits on one screen** is a flow, an architecture, a diff summary, a
   choice between options, a line to write, a setting. Draw it inline, then ask.
 - **An interface** is a screen, a component, or a flow the person clicks through. It goes
-  on a mockup canvas or straight to the real screen, by the person's pick, as the next
-  section says.
+  on a mockup (a canvas, or an HTML page when there is none) or straight to the real
+  screen, by the person's pick, as the next section says.
 - **Goals and decisions to keep** are a plan, a spec or acceptance criteria for big work,
   by "When the goals get a doc" in
   `<plugin-root>/skills/clarify/references/goals-doc.md`. Clarify writes the doc, and an inline
@@ -76,54 +76,15 @@ already reading, so use it for any review or decision unless one of the other ro
 
 ## A mockup first, or the real screen
 
-UI work starts on a mockup or on the real screen, and the person picks which. When they
-have not said, ask it once, in the opening decision sheet of
-`<plugin-root>/references/long-run.md`: "Start on a mockup, or go straight to the real
-screen?", with the mockup first, recommended. When they already said, do not ask.
-
-### The mockup path
-
-The mockup is a Design canvas: the Artifact type for visual designs, which the person
-comments on artboard by artboard. It has to be close to the app, so it starts from the
-app itself.
-
-1. **Gather real references** for the pattern, Inspo first, by
-   `<plugin-root>/references/ui-references.md`, and put them on a "References" artboard.
-   Then take screenshots of the running app for an existing screen, through the browser or
-   app tools, by the next section.
-2. **Rebuild that screen on the canvas** as closely as you can: the app's real tokens,
-   type, spacing, components and copy. Create the canvas with the `Artifact` tool's
-   `quickstart` action, `intent: "design"`, and publish from the type it names. Put the
-   screenshot beside the rebuild, on an artboard labeled "Before".
-3. **Check the match first.** The `ss-design-critic` agent compares the rebuild against the
-   screenshot, by `<plugin-root>/references/design-loop.md`, and the rebuild is fixed until
-   the critic finds it faithful. Only then is a change designed on top. A new screen has no
-   screenshot: build it from the app's existing tokens and components, so it looks like it
-   belongs.
-4. **Design the change** next to the faithful rebuild: one variation per artboard, two
-   wherever there is a choice, labeled A and B, the recommended one A on the first
-   artboard with a label that says it is the pick.
-5. **Run the design-review loop on the canvas** until the critic is pleased and the goals
-   are achieved, then ask through the question tool, or a decision sheet by
-   `<plugin-root>/references/decision-sheet.md`, with the canvas link, what each artboard
-   shows and why A is the pick. Then wait.
-6. **Iterate on the same canvas** with each change the person asks for, from their
-   comments on the artboards, running the loop again on what changed. Republish to the same
-   URL and ask again.
-7. **Write the code only after the person approves a version**, and build that one. Then
-   take screenshots of the real result and run the loop once more with the approved canvas
-   as the reference: the critic checks the built screen matches it.
-
-In a work session, steps 5 and 6 run through the orchestrator by
-`<plugin-root>/references/front-contract.md`: send the URL with what each artboard shows,
-and each change comes back with Athena's comment quoted.
-
-### The real-screen path
-
-Gather real references first, by `<plugin-root>/references/ui-references.md`, then build
-the change in the app directly. It is still checked on screenshots of the running
-thing and goes through the design-review loop, by the next section, until the critic is
-pleased and the goals are achieved.
+UI work starts on a mockup or on the real screen, and the person picks which, the mockup
+first and recommended, asked once in the opening decision sheet when they have not said.
+Everything after that pick is `/ss:design`'s creation logic, in
+`<plugin-root>/skills/design/references/create.md`: the surface (a Design canvas when the
+account has the Design type, else an HTML mockup page, under a degraded banner), the
+codebase read, the faithful rebuild of an existing screen, the 2 or 3 directions dealt as
+equal cards and the one the person locks, the design on top, the approval, and the build
+compared with the locked mockup region by region. Any skill that designs an interface runs
+`/ss:design` for it rather than its own steps.
 
 ## Interface work is checked on screenshots
 

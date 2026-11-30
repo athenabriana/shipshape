@@ -11,7 +11,7 @@ This page is the rule, and `/ss:iterate` is its door: improve an existing target
 it, judge it, repeat until the bar is met, with the judge picked for the target
 (`<plugin-root>/skills/iterate/references/judges.md`). Every other loop runs this same
 engine with its judge fixed. `<plugin-root>/references/design-loop.md` is iterate's design
-judge (screenshots and the `ss-design-critic`), which `/ss:ui-critique` runs on a screen;
+judge (screenshots and the `ss-design-critic`), which `/ss:design` runs on a screen;
 `/ss:review`'s loop (`<plugin-root>/skills/review/references/loop.md`) is the code
 specialization (the `ss-review-judge`). The table at the end says what every other skill
 takes from here.
@@ -25,7 +25,7 @@ takes from here.
   benchmark, a pass rate, a bot's behavior, a rubric.
 - **`/ss:review`'s loop**, on the current branch, at every depth.
 - **The design-review loop** of `design-loop.md`, on every interface change, and
-  `/ss:ui-critique`.
+  `/ss:design` in both its modes.
 - **A work session of `/ss:orchestrate`**: the brief carries the goals, and the work is
   done when they are achieved.
 - **Any long run** of `<plugin-root>/references/long-run.md` whose goal is clear.
@@ -308,7 +308,7 @@ data), none open.` Each goal not achieved is named with what is missing.
 | `/ss:iterate`     | `/ss:clarify`'s goals, each bar with its check, approved once with the check and the baseline                      | the judge kind picked for the target; `ss-iterate-judge` for a measured bar, then `/ss:review` on the diff |
 | `/ss:review`      | the change's goals, from the PR description, the brief, the linked spec or acceptance criteria; else proposed once | `ss-review-judge`, every goal plus the findings, round 1 and at most 2 scoped rounds                       |
 | design loop       | the brief's goals, WCAG AA always one of them                                                                      | iterate's design judge: `ss-design-critic`, `goals_achieved` and `pleased`, by `design-loop.md`            |
-| `/ss:ui-critique` | asked once in its opening sheet, through `design-loop.md`                                                          | iterate's door for a screen: the critic and the `ss-a11y-auditor` each round                               |
+| `/ss:design`      | asked once in its opening sheet, through `design-loop.md`                                                          | iterate's door for a screen: the critic, then the `ss-a11y-auditor` and the checks script, each round      |
 | `/ss:clarify`     | it defines them, approved once; big work gets a goals doc the loop reads and updates each round                    | none of its own: the caller's loop, or on its own the build that follows                                   |
 | `/ss:bug-fix`     | the reproduction fails before the fix and passes after, plus the focused test                                      | the review loop on the fix, every goal checked                                                             |
 | `/ss:research`    | the plan's questions, each answered with verified evidence                                                         | the claim verifier, within its own cap                                                                     |

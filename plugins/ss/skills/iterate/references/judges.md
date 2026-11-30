@@ -19,7 +19,7 @@ its own page beside this one.
 When two measured kinds fit, take both: each goal names its own check, and one round runs
 every check before `ss-iterate-judge`. When a measured kind meets a screen goal or a pure
 code-quality goal, the measured goals stay on `ss-iterate-judge`, and the other goes to its
-own door (`/ss:ui-critique` or `/ss:review`) after the loop. A target with no measurable
+own door (`/ss:design critique` or `/ss:review`) after the loop. A target with no measurable
 bar at all is not this skill's: ask the person for a rubric (the rubric kind), or send it
 to `/ss:review`.
 

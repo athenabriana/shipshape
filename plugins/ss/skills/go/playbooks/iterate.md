@@ -18,7 +18,7 @@ The route never shortens the loop: it runs until every bar is met and the judge 
 | standard    | `/ss:review` in its default loop over the diff         |
 | intensive   | `/ss:review deep` with its `edges` front over the diff |
 
-A screen goes to the `ui-critique` playbook instead, which runs the same loop with the design judges.
+A screen goes to the `design` playbook instead, which runs the same loop with the design judges.
 
 ## Endpoint
 

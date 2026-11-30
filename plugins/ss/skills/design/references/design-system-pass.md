@@ -1,6 +1,6 @@
 # The design system pass: the target's code against its design sources
 
-When a design source resolves and the target is code, each round of `/ss:ui-critique` runs
+When a design source resolves and the target is code, each round of `/ss:design` runs
 this pass beside the critic. The critic judges the screens on their craft; this pass judges
 the code behind them against what the project says a token, a component and a state are.
 The method, the citation discipline and the finding shape are

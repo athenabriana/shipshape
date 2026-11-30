@@ -3,8 +3,8 @@
 One finder over the markup and styles the branch changed, static, no browser: what a
 code review can prove from the diff alone.
 
-A whole screen, a page or a folder with no diff is `/ss:ui-critique`'s, whose accessibility
-pass (`<plugin-root>/skills/ui-critique/references/a11y-pass.md`) applies the criteria and
+A whole screen, a page or a folder with no diff is `/ss:design critique`'s, whose accessibility
+pass (`<plugin-root>/skills/design/references/a11y-pass.md`) applies the criteria and
 the priority matrix below to the rendered target, so findings read the same either way.
 
 ## What's checkable from source
@@ -33,7 +33,7 @@ the priority matrix below to the rendered target, so findings read the same eith
 - **Contrast**: only when both colors are literal in the source or resolvable
   through the design tokens it uses. Compute the ratio and name it (4.5:1 for
   text, 3:1 for UI elements and large text). A color that resolves only at
-  runtime is reported as out of static reach; `/ss:ui-critique` settles it on the
+  runtime is reported as out of static reach; `/ss:design critique` settles it on the
   rendered page.
 - **Motion and media**: a new animation with no `prefers-reduced-motion`
   branch; autoplay without a control; video/audio added with no captions or

@@ -1,70 +1,133 @@
 # A round and its fixes
 
-Steps 3 and 4 of `/ss:ui-critique` read this page: what every round does, and how critique
-and fix lands the fixes before the next round. The round structure (round 1 full, at most 2
+Steps 5 and 6 of `/ss:design` read this page: what every round does, the verdict words, and
+how the fixes land before the next round. The round structure (round 1 full, at most 2
 scoped rounds, fixes in batches, when it stops) is the loop engine of
-`<plugin-root>/references/goal-loop.md`, the one `/ss:iterate` opens; this page says what a
-screen adds to it, with the critic and the auditor as the round's judges.
+`<plugin-root>/references/goal-loop.md`; this page says what a screen adds to it, with the
+critic, the auditor and the checks script as the round's judges.
 
 ## A round
 
-Every round is the same, from round 1 to the last:
+Every round is the same, from round 1 to the last, in create mode (the rebuild, the design,
+the build) and in critique mode:
 
 1. **Screenshots.** Render the target and capture every task the goals name, each step and
    the states it passes by (empty, loading, error, disabled, hover, focus, overflow), at a
-   desktop width and at 390 px, by `design-loop.md` "Real visuals, always", into the loop
-   folder's `shots/r<N>/`. A canvas is rendered by `references/canvas-target.md`. After
-   round 1 the round is scoped: capture again what the last fixes touched, plus anything a
-   finding asked for, and a contact sheet of the rest, by `design-loop.md` "Scoped rounds". With the browser in hand, run the rendered accessibility checks here too
-   (`references/a11y-pass.md` §3): the `Tab` walk, the accessibility tree, the live
-   regions.
-2. **The critic and the auditor, in one message.** One `Agent` call with
+   desktop width and at 390 px, by `design-loop.md` "Real visuals, always", into
+   `shots/r<N>/`. A canvas or a mockup is rendered by `canvas-target.md`. After round 1 the
+   round is scoped, by `design-loop.md` "Scoped rounds". With the browser in hand, run the
+   rendered accessibility checks (`a11y-pass.md` §3) and take the style snapshot the checks
+   script reads ("The checks script" below). On a build against its mockup, capture the
+   regions too, by `create.md` "Build and compare".
+2. **The critic first, isolated.** One `Agent` call with
    `subagent_type: "ss:ss-design-critic"`, fresh and memoryless, with the prompt
-   `design-loop.md` "Dispatch the critic" lists, the UI references included; beside it, one
-   with `subagent_type: "ss:ss-a11y-auditor"`, fresh and memoryless, given the screenshots,
-   the source, the tokens, the rendered checks of step 1, the round's open accessibility
-   findings, the target kind, the round's kind, number and cap, and the paths of `references/a11y-pass.md` and
-   `<plugin-root>/skills/review/references/front-a11y.md`. When a design source resolved
-   and the target is code, the design system pass (`references/design-system-pass.md`)
-   runs beside them. Record each agent's id in `state.json` as it is dispatched.
-3. **Pool the findings.** One numbered list across the three: each item with its source
-   (critic, accessibility, design system), its severity in its own words (High, Medium,
-   Low for the critic and the design system; Critical, Major, Minor, Enhancement for
-   accessibility) and its screenshot or `file:line`.
-4. **Decide the round.** It is **pleased** only when the critic returned
-   `pleased: true` and `goals_achieved: true` and no accessibility or design system
-   finding is open. Accessibility findings block like the critic's: a page the critic
-   loves and a keyboard cannot reach is not done. A check the auditor lists as "not
-   reachable on a canvas" blocks nothing: it is carried to the build. A pleased round, round 1
-   or a scoped one, ends the loop: there is no final full pass. After the 2nd scoped round
-   (or the person's cap) the loop stops with what is open listed, by `goal-loop.md`
-   section 10.
-5. **Show the convergence**, by `design-loop.md` "Convergence": the open findings by
-   severity and the trend so far, as the round's line in the task list.
+   `design-loop.md` "Dispatch the critic" lists. Its prompt carries **no automated
+   finding**: not the auditor's, not the checks script's, not the design system pass's,
+   this round's or an earlier one's. Only the critic's own open findings ride into its next
+   round, so a checklist never anchors its eye. Beside it, in the same message, one
+   `subagent_type: "ss:ss-a11y-auditor"`, fresh and memoryless, given the screenshots, the
+   source, the tokens, the rendered checks of step 1, the round's open accessibility
+   findings, the target kind, the round's kind, number and cap, and the paths of
+   `a11y-pass.md` and `<plugin-root>/skills/review/references/front-a11y.md`. Record each
+   agent's id in `state.json` as it is dispatched.
+3. **The checks, after the critic returned.** Run `<plugin-root>/scripts/design_checks.py`
+   on the snapshot, and the design system pass (`design-system-pass.md`) when a design
+   source resolved on code. Their findings join the pool; they never reach the critic.
+4. **The verdict word**, by "The verdict words" below. `recapture` sends the round back to
+   step 1 for the captures it names, before anything is pooled.
+5. **Pool the findings.** One numbered list across the sources: each item with its source
+   (critic, accessibility, checks, design system), its severity in its own words (High,
+   Medium, Low for the critic, the checks and the design system; Critical, Major, Minor,
+   Enhancement for accessibility) and its screenshot or `file:line`.
+6. **Decide the round.** It is **pleased** only when the critic's verdict is `ship` (which
+   means `pleased` and `goals_achieved` both true) and no accessibility, checks or design
+   system finding is open. A check the auditor lists as "not reachable on a canvas" blocks
+   nothing: it rides to the build. A pleased round, round 1 or a scoped one, ends the loop:
+   there is no final full pass. After the 2nd scoped round (or the person's cap) the loop
+   stops with what is open listed, by `goal-loop.md` section 10.
+7. **Show the convergence**, by `design-loop.md` "Convergence", as the round's line in the
+   task list, the banner first when degraded.
 
-In critique only, round 1 ends here: go to the report.
+In critique mode with no fix asked, round 1 ends here: go to the report.
+
+## The verdict words
+
+The critic returns exactly one `verdict`, and the round reads it before anything else:
+
+- **`recapture`**: the screenshots cannot be judged. A blank or half-loaded page, a spinner
+  where content should be, a login wall, a crop that cuts the region in question, the wrong
+  width, the wrong state, a cookie banner over the content, a canvas board that rendered
+  empty. The critic names each bad capture and why; nothing else is judged. The round
+  retakes those captures and dispatches a fresh critic. Two `recapture` verdicts on the same
+  capture make it a blocker: the banner names it and the report says the screen was not
+  judged.
+- **`fix`**: the screenshots are good and there is something to send back: any finding, any
+  goal not achieved, anything in `missing`.
+- **`ship`**: nothing to send back and every goal achieved or deferred to the build with its
+  ground.
 
 ## Fix, then the next round
 
-In critique and fix, by `design-loop.md` "Fix, then repeat":
+By `design-loop.md` "Fix, then repeat", on the surface the target lives on:
 
-- **On a canvas target**, the fixes are edited in the loop folder's copy of the
-  artboards, every fill board's height measured again, and the canvas republished to its
-  own URL, by `references/canvas-target.md`.
-- **On the mockup path** of a code target, the fixes land on the canvas first, through the loop
-  `show-for-review.md` describes (the faithful rebuild, the design, the person's approval),
-  and the code is written from the approved canvas.
-- **Fix in batches**, by `design-loop.md` "Fix, then repeat", and list the groups with the
-  findings each closes in the round's line.
-- **On the real screen**, fix every open finding, every severity, group by group.
-  An accessibility fix is the concrete fix its row names. A finding is refused only with
-  a ground the next round can check: it contradicts the person's request, the goals or
-  the design source, quoted. A refused finding rides into the next round with its ground.
+- **At most 8 fix groups per round.** Group the open findings by cause (the same token, the
+  same component, the same pattern across screens), rank the groups by their highest
+  severity (accessibility Critical and High first), and fix the first 8. The rest stay open
+  and ride to the next round as they are; the round's line names how many rode. A fix that
+  touches a shared token or component counts as one group, however many findings it closes.
+- **On a canvas or a mockup**, the fixes are edited in the loop folder's copy of the boards,
+  every fill board's height measured again, and the surface republished to its own URL, by
+  `canvas-target.md`.
+- **On the mockup path** of a code target, the fixes land on the mockup first, through
+  `create.md`, and the code is written from the approved mockup.
+- **On the real screen**, fix the chosen groups in the code. An accessibility fix is the
+  concrete fix its row names.
 - **End each round at a clean step**: commit the code that changed, in the repo's
-  conventional style, or republish the canvas; then write `state.json`. A stop at any
-  point is then a clean step. Pushing and a PR are `/ss:ship`'s, offered at the gate.
+  conventional style, or republish the surface; then write `state.json`. Pushing and a PR
+  are `/ss:ship`'s, offered at the gate.
 
-Then the next round, with the open findings and the refusals in the critic's prompt. The
-loop stops only as `design-loop.md` "When the loop stops" says: both verdicts true with no
-accessibility or design system finding open, the person's cap, or the usage window running
-low (read with `mcp__ccd_session_mgmt__get_usage` after each round, by `long-run.md`).
+## Refusals, written down
+
+A finding is refused only on purpose and only with a ground the next round can check: it
+contradicts the person's request, a goal or the design source (quoted), or it is a false
+positive of the checks script (the measured value quoted). Every refusal goes into
+`<loop folder>/refusals.md`, one row each, at the moment it is made:
+
+| finding | source | round | reason, quoted | by  |
+| ------- | ------ | ----- | -------------- | --- |
+
+A refusal is never a way to end the loop: the finding is not hidden, reworded or worked
+around so a judge stops seeing it, and a check is never edited to pass. A refused finding
+rides into the next round with its row; a judge that contests it reopens it. The report
+lists every row.
+
+## The checks script
+
+`<plugin-root>/scripts/design_checks.py` holds the rules a script can decide with no
+judgment, so they never depend on the critic's eye:
+
+- **contrast**: text below 4.5:1 against its background, 3:1 for large text (24 px, or
+  18.66 px bold);
+- **tiny-text**: any text under 12 px;
+- **heading-skip**: a heading level skipped going down (an `h2` followed by an `h4`);
+- **drift**: a painted color or font size that is not in the design sources' tokens, when
+  `--tokens` is given.
+
+It reads a style snapshot of the rendered page: a JSON list of the visible text elements
+with their tag, text, computed color, effective background, font size and weight. Take it
+in the browser with the snippet the script prints (`design_checks.py snippet`), run through
+`evaluate_script` (Chrome DevTools MCP) or `javascript_tool` (Claude in Chrome), and save
+the result as `shots/r<N>/<screen>-<width>.styles.json`. Then:
+
+```bash
+python3 <plugin-root>/scripts/design_checks.py check shots/r1/home-1440.styles.json --tokens design/DESIGN.md
+```
+
+It prints one JSON object: `findings` (each with `rule`, `severity`, `where`, `what`,
+`measured`) and `counts`. A canvas or a mockup board is snapshotted the same way, from its
+local file. A snapshot that cannot be taken is the banner's case, never a pass.
+
+Then the next round, with the critic's open findings and the refusals in its prompt. The
+loop stops only as `design-loop.md` "When the loop stops" says: the verdict `ship` with no
+other finding open, the person's cap, or the usage window running low (read with
+`mcp__ccd_session_mgmt__get_usage` after each round, by `long-run.md`).

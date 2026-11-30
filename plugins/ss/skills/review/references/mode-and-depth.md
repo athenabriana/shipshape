@@ -17,7 +17,7 @@ Step 1 of `/ss:review` reads this to pick the mode and the depth.
   "When a playbook runs the loop").
 - **A screen, not a diff**: the user named a folder, files, a URL or a running page
   instead of the branch ("accessibility audit of this page", "design review of this
-  folder"). That is `/ss:ui-critique`: say so in one line and stop. An a11y or design
+  folder"). That is `/ss:design critique`: say so in one line and stop. An a11y or design
   ask with no target stays here, as that front over the diff.
 - **Otherwise**: current branch, all fronts on the table, and the **review loop** runs
   (`references/loop.md`, which lists what sends a run to the manual flow instead:
