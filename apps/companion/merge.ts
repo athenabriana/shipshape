@@ -90,13 +90,18 @@ const METHODS: Record<string, string> = {
 };
 
 /**
- * What the merge tool hands the agent once `gh pr merge` succeeded: one Portuguese line
- * with the facts, never gh's own English output, so the reply she reads stays in her
- * language.
+ * What the merge tool hands the agent once `gh pr merge` exited 0: one Portuguese line with
+ * the facts, never gh's own English output, so the reply she reads stays in her language.
+ * gh also exits 0 when a merge queue only took the PR in, so its words decide which line:
+ * a queued PR is never called merged. The sha named is the head the merge was pinned to; a
+ * squash or a rebase lands another commit on the base.
  */
-export function mergedLine(req: MergeRequest): string {
+export function mergedLine(req: MergeRequest, ghOutput = ""): string {
   const method = METHODS[req.method] ?? req.method.replace(/^--/, "");
-  return `PR ${req.number} do ${req.repo} mesclado com ${method} no commit ${req.head.slice(0, 7)}.`;
+  const head = req.head.slice(0, 7);
+  if (/merge queue|auto-?merge|will be (added|merged)|queued/i.test(ghOutput))
+    return `PR ${req.number} do ${req.repo} entrou na fila de merge (${method}, head ${head}); ainda não está mesclado.`;
+  return `PR ${req.number} do ${req.repo} mesclado com ${method} (head ${head}).`;
 }
 
 /** Runs `scripts/merge_gate.py REPO NUMBER` with no tokens in its environment. */

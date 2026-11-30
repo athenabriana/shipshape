@@ -579,7 +579,7 @@ export class Companion {
               strict: true,
             });
             // gh says it in English; she reads Portuguese, so the result is the facts in hers.
-            return r.ok ? ok(mergedLine(req)) : fail("merge", new Error(r.text));
+            return r.ok ? ok(mergedLine(req, r.text)) : fail("merge", new Error(r.text));
           },
         ),
         tool(
