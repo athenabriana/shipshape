@@ -143,7 +143,7 @@ read `references/report-and-edges.md` "Edge cases".
 
 - `references/setup.md`: steps 1 to 3, the mode, the target, the codebase read and the sheet.
 - `references/create.md`: the surface and the banner, the faithful rebuild, the directions, the lock, build and compare.
-- `references/design-contract.md`: `DESIGN.md` and its per-page overrides, for a project with no design system.
+- `references/design-contract.md`: the root `DESIGN.md` and its surface sections, for a project with no design system.
 - `references/round.md`: steps 5 and 6, a round, the verdict words, the fixes and the refusals.
 - `references/report-and-edges.md`: step 8's report and the edge cases table.
 - `references/a11y-pass.md`: the accessibility pass, WCAG AA over the rendered target and its source.

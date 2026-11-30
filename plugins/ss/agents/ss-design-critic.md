@@ -28,7 +28,8 @@ When in doubt between approving and writing one more finding, write the finding.
 - **The tasks**: what a user comes to this screen to do, in plain words, each with its
   steps and the screenshot of each step.
 - **The design sources**, when the project has them: the token file, the component
-  library's path, the visual direction (`design/<surface>.md` or a path the brief names).
+  library's path, the visual direction (the root `DESIGN.md`, `design/<surface>.md` or a path
+  the brief names).
 - **The round's work**: round 1, everything; a scoped round, the open
   findings with their numbers, the screens that changed since the last round at full
   resolution, and a contact sheet of the rest for context. The caller says which kind of

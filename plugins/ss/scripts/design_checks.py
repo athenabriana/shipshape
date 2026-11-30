@@ -19,10 +19,12 @@ Rules:
   tiny-text     text under 12 px.
   heading-skip  a heading level skipped going down (h2 then h4). WCAG 1.3.1.
   drift         a painted color or font size missing from the tokens, when `--tokens` names
-                a token file (CSS, JSON, Tailwind config or DESIGN.md), repeated for a
-                per-page override: every hex or rgb() color in them is a token, and every
+                a token file (CSS, JSON, Tailwind config or the root DESIGN.md), repeated
+                for each source: every hex or rgb() color in them is a token, and every
                 px or rem size (rem at 16 px) on a line about type. hsl(), oklch() and named
-                colors are not read.
+                colors are not read. A `## Surface: <name>` section of a token file counts
+                only when `--surface <name>` names it, so one surface's override is never
+                a token on another screen.
 
 Output, on stdout: {"findings": [...], "counts": {...}, "skipped": [...], "checked": N}, each
 finding with `rule`, `severity`, `where`, `what` and `measured`. `skipped` names each element
@@ -32,7 +34,7 @@ that cannot be read, with {"error": ...}.
 
 Usage:
   python3 design_checks.py snippet
-  python3 design_checks.py check SNAPSHOT.json [--tokens FILE ...]
+  python3 design_checks.py check SNAPSHOT.json [--tokens FILE ...] [--surface NAME]
 """
 
 from __future__ import annotations
@@ -92,6 +94,8 @@ SIZE = re.compile(r"(?<![\w.-])(\d+(?:\.\d+)?)(px|rem)\b")
 # breakpoints in the same file are not allowed font sizes.
 TYPE_LINE = re.compile(r"font|text|type|heading|body|caption|label|display|title|size", re.I)
 HEADING = re.compile(r"h([1-6])")
+SURFACE = re.compile(r"^##\s+Surface:\s*(.+?)\s*$", re.I)
+SECTION = re.compile(r"^#{1,2}\s")
 
 Color = tuple[float, float, float, float]
 
@@ -145,6 +149,22 @@ def is_large(size: float, weight: int) -> bool:
 
 def key(c: Color) -> tuple[int, int, int, int]:
     return (round(c[0]), round(c[1]), round(c[2]), round(c[3] * 100))
+
+
+def for_surface(text: str, surface: str | None) -> str:
+    """The token text a screen reads: everything outside `## Surface:` sections, plus the
+    section of its own surface when it has one."""
+    keep, current = [], None
+    want = (surface or "").strip().lower()
+    for line in text.splitlines():
+        m = SURFACE.match(line)
+        if m:
+            current = m.group(1).strip().lower()
+        elif SECTION.match(line):
+            current = None
+        if current is None or current == want:
+            keep.append(line)
+    return "\n".join(keep)
 
 
 def read_tokens(text: str) -> tuple[set[tuple[int, int, int, int]], set[float]]:
@@ -262,6 +282,7 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="run the rules on a snapshot")
     c.add_argument("snapshot", type=Path)
     c.add_argument("--tokens", type=Path, action="append", help="a design source; repeat for each one")
+    c.add_argument("--surface", help="the screen's surface, to read its `## Surface:` section")
     args = parser.parse_args(argv)
 
     if args.cmd == "snippet":
@@ -273,7 +294,11 @@ def main(argv: list[str] | None = None) -> int:
             snapshot = json.loads(snapshot)
         if not isinstance(snapshot, list):
             raise ValueError("the snapshot is not a JSON list")
-        tokens = "\n".join(t.read_text() for t in args.tokens) if args.tokens else None
+        tokens = (
+            "\n".join(for_surface(t.read_text(), args.surface) for t in args.tokens)
+            if args.tokens
+            else None
+        )
     except (OSError, ValueError) as e:
         print(json.dumps({"error": str(e)}))
         return 2

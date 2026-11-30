@@ -97,7 +97,8 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
    rest, by "Scoped rounds" below.
 2. The tasks in plain words.
 3. The design sources the project has: the token file, the component library's path, the
-   visual direction (`design/<surface>.md` or a path the brief names). None is required.
+   visual direction (the root `DESIGN.md`, `design/<surface>.md` or a path the brief names). None
+   is required.
 4. The round's work: round 1, everything; a scoped round, the critic's own open
    findings with their numbers (never another checker's), the screens that changed, the fix groups applied, and the
    cost line of `goal-loop.md` section 7 (the screens captured again and carried).

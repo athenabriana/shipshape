@@ -13,7 +13,8 @@ with no diff.
 
 By `front-design.md` §1: the token source the build reads, then the visual direction. No
 source means no pass: say so in one line with what would create one (a token file the
-build reads, or a visual direction in `design/<surface>.md`), and the critic runs alone.
+build reads, or a visual direction in the root `DESIGN.md` or `design/<surface>.md`), and
+the critic runs alone.
 
 ## 2. Establish the scope
 

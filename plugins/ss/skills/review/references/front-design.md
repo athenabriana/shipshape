@@ -24,8 +24,9 @@ resolves (they supplement each other):
 1. **A token source the project itself reads**: a `tokens.json`, a stylesheet of CSS
    custom properties, or a Tailwind theme config. The file the build consumes is the
    authority on what a token is; a brand package that nothing imports is not one.
-2. **The branch's visual direction**: `design/DESIGN.md` (the design contract `/ss:design`
-   writes when the project has none), `design/<surface>.md` plus its index, or a path
+2. **The branch's visual direction**: `DESIGN.md` at the repo root (the design contract
+   `/ss:design` writes when the project has none, with a `## Surface: <name>` section per
+   surface that differs), `design/<surface>.md` plus its index, or a path
    the brief names. It supplements the token source with the intended hierarchy, components, and states for the surfaces this
    branch builds.
 

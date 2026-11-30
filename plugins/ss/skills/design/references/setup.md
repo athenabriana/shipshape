@@ -40,7 +40,7 @@ accessibility pass runs on the source alone, and no round is reported as a visua
 ## The design sources
 
 From `<plugin-root>/skills/review/references/front-design.md` §1: a token source the build
-reads, then the visual direction (`design/DESIGN.md` and `design/<surface>.md`, or a path
+reads, then the visual direction (the root `DESIGN.md`, `design/<surface>.md`, or a path
 the brief names). Keep every rung that resolves. None is required: with none, create mode
 offers the design contract (`design-contract.md`), the critic judges the screens on their
 own craft, and the design system pass is skipped, said in one line.

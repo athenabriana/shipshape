@@ -125,19 +125,39 @@ class CliTest(unittest.TestCase):
         self.assertIn("getComputedStyle", out.getvalue())
         self.assertIn("opacity", out.getvalue())
 
-    def test_tokens_repeat_for_a_page_override(self):
+    def run_check(self, snap_items, contract, *extra):
         import contextlib
         import io
 
         with tempfile.TemporaryDirectory() as d:
-            snap, base, page = Path(d) / "s.json", Path(d) / "DESIGN.md", Path(d) / "admin.md"
-            snap.write_text(json.dumps([el(color="#0A0A0A")]))
-            base.write_text("text `#1A1D21`, surface `#FFFFFF`, body font 16px")
-            page.write_text("dense text `#0A0A0A`")
+            snap, design = Path(d) / "s.json", Path(d) / "DESIGN.md"
+            snap.write_text(json.dumps(snap_items))
+            design.write_text(contract)
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                dc.main(["check", str(snap), "--tokens", str(base), "--tokens", str(page)])
-            self.assertEqual(json.loads(out.getvalue())["findings"], [])
+                dc.main(["check", str(snap), "--tokens", str(design), *extra])
+            return json.loads(out.getvalue())["findings"]
+
+    contract = """# Design
+text `#1A1D21`, surface `#FFFFFF`, body font 16px
+
+## Surface: admin
+dense text `#0A0A0A`
+
+## Spacing
+gap 8px
+"""
+
+    def test_a_surface_section_counts_on_its_own_surface(self):
+        self.assertEqual(self.run_check([el(color="#0A0A0A")], self.contract, "--surface", "Admin"), [])
+
+    def test_a_surface_section_is_not_a_token_elsewhere(self):
+        findings = self.run_check([el(color="#0A0A0A")], self.contract)
+        self.assertEqual([f["rule"] for f in findings], ["drift"])
+
+    def test_sections_after_a_surface_are_base_again(self):
+        self.assertIn("gap 8px", dc.for_surface(self.contract, None))
+        self.assertNotIn("#0A0A0A", dc.for_surface(self.contract, "marketing"))
 
     def test_check_reads_a_snapshot_string(self):
         with tempfile.TemporaryDirectory() as d:

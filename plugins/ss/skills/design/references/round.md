@@ -132,11 +132,12 @@ in the browser with the snippet the script prints (`design_checks.py snippet`), 
 the result as `shots/r<N>/<screen>-<width>.styles.json`. Then:
 
 ```bash
-python3 <plugin-root>/scripts/design_checks.py check shots/r1/home-1440.styles.json --tokens design/DESIGN.md --tokens design/home.md
+python3 <plugin-root>/scripts/design_checks.py check shots/r1/home-1440.styles.json --tokens DESIGN.md --surface admin
 ```
 
-Pass `--tokens` once per design source that speaks for the screen: the token file, the
-contract, and the screen's per-page override, so an override's values never read as drift.
+Pass `--tokens` once per design source that speaks for the screen (the token file the build
+reads, the root `DESIGN.md`), and `--surface <name>` when `DESIGN.md` has a
+`## Surface: <name>` section for it, so its override values never read as drift.
 
 It prints one JSON object: `findings` (each with `rule`, `severity`, `where`, `what`,
 `measured`), `counts`, and `skipped`: each element a rule could not judge (a background
