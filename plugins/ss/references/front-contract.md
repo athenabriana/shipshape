@@ -147,18 +147,24 @@ before changing anything.
 ## A mockup first, or the real screen
 
 UI work starts on a mockup or on the real screen, by Athena's pick, as "A mockup first, or
-the real screen" in `<plugin-root>/references/show-for-review.md` says. When the brief does
+the real screen" in `<plugin-root>/references/show-for-review.md` says, and runs
+`/ss:design` either way. When the brief does
 not say which, the question goes in the opening `ss.ask` sheet: "Start on a mockup, or go
 straight to the real screen?", the mockup first and recommended.
 
-- **On the mockup path**, take screenshots of the running app, rebuild the screen on a
-  Design canvas faithful to it, and have the critic confirm the match before designing the
-  change. Run the design-review loop on the canvas, then send the canvas URL to the
-  orchestrator with what each artboard shows and why A is the pick, and wait. Each change
-  comes back with Athena's comment quoted: apply it on the same canvas, republish to the
-  same URL, and send the URL again. Write the code only after she approves a version, then
-  screenshot the built screen and have the critic check it matches the approved canvas.
-- **On the real-screen path**, build in the app directly.
+- **On the mockup path**, run `/ss:design`'s creation logic,
+  `<plugin-root>/skills/design/references/create.md`: read the codebase, put the mockup on
+  a Design canvas or, with no Design type, an HTML mockup page under the degraded banner,
+  rebuild an existing screen faithfully until the critic confirms the match, then deal 2 or
+  3 directions as equal cards. Send the surface's URL to the orchestrator with one line per
+  card and the recommended one first in the question, and wait for the card she locks.
+  Design the change on the locked direction, run the design-review loop on it, and send the
+  URL again for her approval. Each change comes back with Athena's comment quoted: apply it
+  on the same surface, republish to the same URL, and send the URL again. Write the code
+  only after she approves a version, then check the built screen against the locked mockup
+  region by region.
+- **On the real-screen path**, build in the app directly, after sketch cards she locks one
+  of when the change designs something new, by `create.md` "The real-screen path".
 
 Either way, check the result on screenshots of the running thing and run the
 design-review loop of `<plugin-root>/references/design-loop.md` until the critic is pleased

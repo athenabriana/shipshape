@@ -7,7 +7,10 @@ design critic returned, so the critic never sees them.
 The input is a style snapshot of a rendered page: a JSON list of the visible text elements in
 document order, each with `tag`, `text`, `color`, `background` (the effective background, the
 first opaque one up the tree), `fontSize` (px) and `fontWeight`, plus an optional `selector`.
-`snippet` prints the browser script that takes it.
+An optional `opacity` (the element's and its ancestors' opacity multiplied) fades the text
+color; `background` is "image" when a background image sits under the text and
+"translucent" when the first background is see-through, both skipped for contrast. `snippet` prints
+the browser script that takes it.
 
 Rules:
 
@@ -16,16 +19,20 @@ Rules:
   tiny-text     text under 12 px.
   heading-skip  a heading level skipped going down (h2 then h4). WCAG 1.3.1.
   drift         a painted color or font size missing from the tokens, when `--tokens` names
-                a token file (CSS, JSON, Tailwind config or DESIGN.md): every hex or rgb()
-                color and every px or rem size in it is a token.
+                a token file (CSS, JSON, Tailwind config or DESIGN.md), repeated for a
+                per-page override: every hex or rgb() color in them is a token, and every
+                px or rem size (rem at 16 px) on a line about type. hsl(), oklch() and named
+                colors are not read.
 
-Output, on stdout: {"findings": [...], "counts": {...}, "checked": N}, each finding with
-`rule`, `severity`, `where`, `what` and `measured`. Exit 0 with findings; exit 2 on input
+Output, on stdout: {"findings": [...], "counts": {...}, "skipped": [...], "checked": N}, each
+finding with `rule`, `severity`, `where`, `what` and `measured`. `skipped` names each element
+a rule could not judge (a background image, a color format it cannot read, a field that is
+not a number) and why: those are checked by eye, never counted as a pass. Exit 0 with findings; exit 2 on input
 that cannot be read, with {"error": ...}.
 
 Usage:
   python3 design_checks.py snippet
-  python3 design_checks.py check SNAPSHOT.json [--tokens FILE]
+  python3 design_checks.py check SNAPSHOT.json [--tokens FILE ...]
 """
 
 from __future__ import annotations
@@ -37,18 +44,28 @@ import sys
 from pathlib import Path
 
 SNIPPET = r"""() => {
-  const opaque = (c) => c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
+  const clear = (c) => !c || c === "transparent" || /rgba\([^)]*,\s*0\)$/.test(c);
   const bgOf = (el) => {
     for (let n = el; n; n = n.parentElement) {
-      const b = getComputedStyle(n).backgroundColor;
-      if (opaque(b)) return b;
+      const st = getComputedStyle(n);
+      if (st.backgroundImage && st.backgroundImage !== "none") return "image";
+      const b = st.backgroundColor;
+      if (!clear(b)) return /rgba\([^)]*,\s*0?\.\d+\)$/.test(b) ? "translucent" : b;
     }
     return "rgb(255, 255, 255)";
+  };
+  const opacityOf = (el) => {
+    let o = 1;
+    for (let n = el; n; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity) || 1;
+    return Math.round(o * 1000) / 1000;
   };
   const out = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
   for (let el = walker.currentNode; el; el = walker.nextNode()) {
-    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    const own = [...el.childNodes]
+      .filter((n) => n.nodeType === 3 && n.textContent.trim())
+      .map((n) => n.textContent.trim())
+      .join(" ");
     const heading = /^H[1-6]$/.test(el.tagName);
     if (!own && !heading) continue;
     const s = getComputedStyle(el);
@@ -56,9 +73,10 @@ SNIPPET = r"""() => {
     if (s.visibility === "hidden" || s.display === "none" || r.width === 0 || r.height === 0) continue;
     out.push({
       tag: el.tagName.toLowerCase(),
-      text: el.textContent.trim().slice(0, 80),
+      text: (own || el.textContent.trim()).slice(0, 80),
       color: s.color,
       background: bgOf(el),
+      opacity: opacityOf(el),
       fontSize: parseFloat(s.fontSize),
       fontWeight: parseInt(s.fontWeight, 10) || 400,
       selector: el.id ? `#${el.id}` : el.tagName.toLowerCase() + (el.classList[0] ? `.${el.classList[0]}` : ""),
@@ -67,9 +85,13 @@ SNIPPET = r"""() => {
   return JSON.stringify(out);
 }"""
 
-HEX = re.compile(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b")
+HEX = re.compile(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b(?!\s*[{>+~\[])")
 RGB = re.compile(r"rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)")
 SIZE = re.compile(r"(?<![\w.-])(\d+(?:\.\d+)?)(px|rem)\b")
+# A size is a font size only on a line that talks about type: spacing, radii and
+# breakpoints in the same file are not allowed font sizes.
+TYPE_LINE = re.compile(r"font|text|type|heading|body|caption|label|display|title|size", re.I)
+HEADING = re.compile(r"h([1-6])")
 
 Color = tuple[float, float, float, float]
 
@@ -126,18 +148,18 @@ def key(c: Color) -> tuple[int, int, int, int]:
 
 
 def read_tokens(text: str) -> tuple[set[tuple[int, int, int, int]], set[float]]:
-    """Every color and every size a token file names."""
+    """Every color a token file names, and every size on a line about type."""
     colors = set()
-    for m in HEX.finditer(text):
-        c = parse_color(m.group(0))
-        if c:
-            colors.add(key(c))
-    for m in RGB.finditer(text):
-        c = parse_color(m.group(0))
-        if c:
-            colors.add(key(c))
+    for pattern in (HEX, RGB):
+        for m in pattern.finditer(text):
+            c = parse_color(m.group(0))
+            if c:
+                colors.add(key(c))
     sizes = {
-        round(float(n) * (16 if unit == "rem" else 1), 2) for n, unit in SIZE.findall(text)
+        round(float(n) * (16 if unit == "rem" else 1), 2)
+        for line in text.splitlines()
+        if TYPE_LINE.search(line)
+        for n, unit in SIZE.findall(line)
     }
     return colors, sizes
 
@@ -148,93 +170,89 @@ def where(el: dict) -> str:
     return f'{sel} "{text[:40]}"' if text else sel
 
 
+def finding(rule: str, severity: str, el: dict, what: str, measured: dict) -> dict:
+    return {"rule": rule, "severity": severity, "where": where(el), "what": what, "measured": measured}
+
+
+def number(value, default: float) -> float | None:
+    """A numeric field, or None when the snapshot holds something else ("16px", "bold")."""
+    if value is None or value == "":
+        return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def check(snapshot: list[dict], tokens: str | None = None) -> dict:
     findings: list[dict] = []
+    skipped: list[dict] = []
     token_colors, token_sizes = read_tokens(tokens) if tokens is not None else (set(), set())
-    drift_seen: set[str] = set()
+    drift_seen: set[tuple] = set()
     last_heading = 0
 
     for el in snapshot:
         if not isinstance(el, dict):
             continue
         tag = str(el.get("tag", "")).lower()
-        size = float(el.get("fontSize") or 0)
-        weight = int(el.get("fontWeight") or 400)
-        fg = parse_color(str(el.get("color", "")))
-        bg = parse_color(str(el.get("background", ""))) or (255, 255, 255, 1.0)
+        text = (el.get("text") or "").strip()
+        size = number(el.get("fontSize"), 0)
+        weight = number(el.get("fontWeight"), 400)
+        opacity = number(el.get("opacity"), 1)
+        if size is None or weight is None or opacity is None:
+            skipped.append({"where": where(el), "why": "fontSize, fontWeight or opacity is not a number"})
+            continue
 
-        if fg is not None and (el.get("text") or "").strip():
-            ratio = contrast(fg, bg)
-            need = 3.0 if is_large(size, weight) else 4.5
-            if ratio < need:
-                findings.append(
-                    {
-                        "rule": "contrast",
-                        "severity": "High",
-                        "where": where(el),
-                        "what": f"text contrast {ratio:.2f}:1 is under {need}:1 (WCAG 1.4.3)",
-                        "measured": {"ratio": round(ratio, 2), "color": el.get("color"), "background": el.get("background")},
-                    }
+        if text:
+            fg = parse_color(str(el.get("color", "")))
+            raw_bg = str(el.get("background") or "rgb(255, 255, 255)")
+            bg = parse_color(raw_bg)
+            if fg is None or bg is None:
+                why = {"image": "background image", "translucent": "translucent background"}.get(
+                    raw_bg, "a color the script cannot read"
                 )
+                skipped.append({"where": where(el), "why": f"contrast not computed: {why}"})
+            else:
+                fg = (fg[0], fg[1], fg[2], fg[3] * opacity)
+                ratio = contrast(fg, bg)
+                need = 3.0 if is_large(size, int(weight)) else 4.5
+                if ratio < need:
+                    measured = {"ratio": round(ratio, 2), "color": el.get("color"), "background": raw_bg}
+                    if opacity < 1:
+                        measured["opacity"] = opacity
+                    what = f"text contrast {ratio:.2f}:1 is under {need}:1 (WCAG 1.4.3)"
+                    findings.append(finding("contrast", "High", el, what, measured))
 
-        if size and size < 12 and (el.get("text") or "").strip():
-            findings.append(
-                {
-                    "rule": "tiny-text",
-                    "severity": "Medium",
-                    "where": where(el),
-                    "what": f"text at {size:g} px is under 12 px",
-                    "measured": {"fontSize": size},
-                }
-            )
+            if size and size < 12:
+                what = f"text at {size:g} px is under 12 px"
+                findings.append(finding("tiny-text", "Medium", el, what, {"fontSize": size}))
 
-        m = re.fullmatch(r"h([1-6])", tag)
+        m = HEADING.fullmatch(tag)
         if m:
             level = int(m.group(1))
             if last_heading and level > last_heading + 1:
-                findings.append(
-                    {
-                        "rule": "heading-skip",
-                        "severity": "Medium",
-                        "where": where(el),
-                        "what": f"h{last_heading} is followed by h{level}, skipping a level (WCAG 1.3.1)",
-                        "measured": {"from": last_heading, "to": level},
-                    }
-                )
+                what = f"h{last_heading} is followed by h{level}, skipping a level (WCAG 1.3.1)"
+                findings.append(finding("heading-skip", "Medium", el, what, {"from": last_heading, "to": level}))
             last_heading = level
 
-        if tokens is not None:
-            for label, value in (("color", el.get("color")), ("background", el.get("background"))):
-                c = parse_color(str(value or ""))
-                if c is None or c[3] == 0 or not token_colors:
-                    continue
-                if key(c) not in token_colors and f"c:{key(c)}" not in drift_seen:
-                    drift_seen.add(f"c:{key(c)}")
-                    findings.append(
-                        {
-                            "rule": "drift",
-                            "severity": "Medium",
-                            "where": where(el),
-                            "what": f"{label} {value} is not a token",
-                            "measured": {label: value},
-                        }
-                    )
-            if size and token_sizes and round(size, 2) not in token_sizes and f"s:{size}" not in drift_seen:
-                drift_seen.add(f"s:{size}")
-                findings.append(
-                    {
-                        "rule": "drift",
-                        "severity": "Medium",
-                        "where": where(el),
-                        "what": f"font size {size:g} px is not a token",
-                        "measured": {"fontSize": size},
-                    }
-                )
+        if tokens is None:
+            continue
+        for label in ("color", "background"):
+            value = el.get(label)
+            c = parse_color(str(value or ""))
+            if c is None or c[3] == 0 or not token_colors or ("c", key(c)) in drift_seen:
+                continue
+            if key(c) not in token_colors:
+                drift_seen.add(("c", key(c)))
+                findings.append(finding("drift", "Medium", el, f"{label} {value} is not a token", {label: value}))
+        if size and token_sizes and round(size, 2) not in token_sizes and ("s", size) not in drift_seen:
+            drift_seen.add(("s", size))
+            findings.append(finding("drift", "Medium", el, f"font size {size:g} px is not a token", {"fontSize": size}))
 
     counts: dict[str, int] = {}
     for f in findings:
         counts[f["rule"]] = counts.get(f["rule"], 0) + 1
-    return {"findings": findings, "counts": counts, "checked": len(snapshot)}
+    return {"findings": findings, "counts": counts, "skipped": skipped, "checked": len(snapshot)}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -243,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("snippet", help="print the browser script that takes the snapshot")
     c = sub.add_parser("check", help="run the rules on a snapshot")
     c.add_argument("snapshot", type=Path)
-    c.add_argument("--tokens", type=Path)
+    c.add_argument("--tokens", type=Path, action="append", help="a design source; repeat for each one")
     args = parser.parse_args(argv)
 
     if args.cmd == "snippet":
@@ -255,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
             snapshot = json.loads(snapshot)
         if not isinstance(snapshot, list):
             raise ValueError("the snapshot is not a JSON list")
-        tokens = args.tokens.read_text() if args.tokens else None
+        tokens = "\n".join(t.read_text() for t in args.tokens) if args.tokens else None
     except (OSError, ValueError) as e:
         print(json.dumps({"error": str(e)}))
         return 2

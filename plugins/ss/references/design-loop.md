@@ -98,8 +98,8 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
 2. The tasks in plain words.
 3. The design sources the project has: the token file, the component library's path, the
    visual direction (`design/<surface>.md` or a path the brief names). None is required.
-4. The round's work: round 1, everything; a scoped round, the open
-   findings with their numbers, the screens that changed, the fix groups applied, and the
+4. The round's work: round 1, everything; a scoped round, the critic's own open
+   findings with their numbers (never another checker's), the screens that changed, the fix groups applied, and the
    cost line of `goal-loop.md` section 7 (the screens captured again and carried).
 5. The goals: the brief's goals and acceptance criteria, numbered, copied as written, each
    build-only goal marked with its ground. The critic judges each one.
@@ -145,14 +145,17 @@ rounds run after round 1 unless the person set another cap or asked for no limit
 Fix by `goal-loop.md` section 6. On an interface, every severity is fixed (High, Medium
 and Low, since the critic is pleased only when it would send nothing back), a shared cause
 is the same token, the same component or the same pattern across screens, and a refusal's
-ground is the person's request or the design source, quoted. Then:
+ground is the person's request or the design source, quoted. A round fixes at most 8 groups,
+in the order of the critic's `material_fixes` with the other checkers' groups ranked beside
+them by severity; the rest stay open and ride to the next round, by
+`<plugin-root>/skills/design/references/round.md` "Fix, then the next round". Then:
 
 - **A finding that asks for a screenshot** you did not send, and every `missing` entry, is
   fixed by taking it.
 - **End the round at a clean step**: commit the code that changed, or republish a canvas
   to its own URL, and write `state.json`.
 - **Take new screenshots** of every task the fixes touched, then dispatch a fresh critic
-  with the open findings, scoped by the section above.
+  with its own open findings, scoped by the section above.
 
 ## Convergence
 

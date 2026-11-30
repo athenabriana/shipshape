@@ -16,11 +16,10 @@ HTML mockup.
    call its `quickstart` action with `intent: "design"`. When it names the Design type,
    create the canvas from that type and publish to it, as its result says.
 2. **No Design type:** build an HTML mockup and publish it as an Artifact page
-   (`quickstart` with `intent: "other"`, then the page guidance it loads). The banner opens
-   the sheet: `⚠️ DEGRADED: no Design canvas on this account (HTML mockup page instead)`.
+   (`quickstart` with `intent: "other"`, then the page guidance it loads), under the banner
+   of the first row below.
 3. **No `Artifact` tool at all:** write the mockup as local HTML files in the loop folder
-   and send the index with `SendUserFile`, `display: "render"`, under the banner
-   `⚠️ DEGRADED: no Artifact tool (local HTML mockup, sent as a file)`.
+   and send the index with `SendUserFile`, `display: "render"`, under its banner below.
 
 Both surfaces use the same layout in the loop folder, so one renderer screenshots both:
 
@@ -49,6 +48,9 @@ report, for as long as the case holds:
 | `Agent` cannot dispatch the critic or the auditor      | no subagents (`general-purpose` with the agent's body, or self-judged) |
 | no tool can render the target                          | no renderer (accessibility on the source only, no visual check)        |
 | `design_checks.py` fails or has no snapshot            | design checks did not run (`<the error>`)                              |
+| no `Artifact` tool at all                              | no Artifact tool (local HTML mockup, sent as a file)                   |
+| the critic says `recapture` twice on one capture       | screen `<name>` could not be captured (not judged)                     |
+| no `Agent` tool at all                                 | no subagents (self-judged)                                             |
 
 ## An existing screen: the faithful rebuild first
 
@@ -62,9 +64,13 @@ A change to a screen that exists starts from that screen, so the mockup is close
    spacing, components and copy. Put the screenshot beside the rebuild on a board labeled
    "Before".
 4. **Loop until the match is faithful.** The critic compares the rebuild with the
-   screenshot, region by region as "Build and compare" says, with the screenshot as its
-   reference, and the rebuild is fixed until every region is `match`. This loop has one
-   goal, the match, and the round cap of `goal-loop.md` section 7.
+   screenshot region by region, the method of "Build and compare" turned around: the
+   regions are named from the app's screenshot, the rebuild is what is judged, and
+   `missing` means the app has it and the rebuild does not. The rebuild is fixed until every
+   region is `match`. This loop has one goal, the match, and the round cap of `goal-loop.md`
+   section 7. When the cap stops it with a region still off, the directions are dealt on the
+   rebuild as it is, and the unmatched regions go in the direction question as one line
+   each, so the person locks a direction knowing what the base gets wrong.
 
 A new screen has no screenshot: its boards start from the app's tokens and components as
 `context.md` lists them, so it looks like it belongs.

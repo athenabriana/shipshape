@@ -41,8 +41,8 @@ instead>)`, by `references/create.md` "The surface".
 
 Read `references/setup.md` before this step, in full.
 
-- **The mode**: create unless the request says critique, review, audit, a11y, WCAG or
-  contrast, or names `critique`. In critique mode, fixes run only when asked ("and fix it",
+- **The mode**: create unless the request uses a critique word of the description, or
+  names `critique`. In critique mode, fixes run only when asked ("and fix it",
   "until it's good"); say in one line which reason set the mode.
 - **The target**: a URL or app, a folder of UI code, a canvas, a mockup, screenshots, the
   project's UI when nothing is named, or nothing yet (a new screen).

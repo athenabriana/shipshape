@@ -85,7 +85,60 @@ class DriftTest(unittest.TestCase):
         self.assertEqual(rules(dc.check([el(color="#141414")])), [])
 
 
+class SkippedTest(unittest.TestCase):
+    def test_background_image_is_skipped_not_judged(self):
+        r = dc.check([el(color="#EEEEEE", background="image")])
+        self.assertEqual(rules(r), [])
+        self.assertIn("background image", r["skipped"][0]["why"])
+
+    def test_translucent_and_unreadable_backgrounds_are_skipped(self):
+        r = dc.check([el(background="translucent"), el(color="oklch(0.5 0.1 200)")])
+        self.assertEqual(rules(r), [])
+        self.assertEqual(len(r["skipped"]), 2)
+
+    def test_a_field_that_is_not_a_number_is_skipped(self):
+        r = dc.check([el(fontSize="16px")])
+        self.assertEqual(r["skipped"][0]["why"], "fontSize, fontWeight or opacity is not a number")
+
+    def test_opacity_fades_the_text(self):
+        self.assertEqual(rules(dc.check([el(color="#333333", opacity=0.3)])), ["contrast"])
+
+
+class TokenReadingTest(unittest.TestCase):
+    def test_sizes_count_only_on_type_lines(self):
+        _, sizes = dc.read_tokens("--space-6: 24px;\n--font-xl: 20px;")
+        self.assertEqual(sizes, {20.0})
+
+    def test_a_hex_selector_is_not_a_color(self):
+        colors, _ = dc.read_tokens("#add { color: #112233; }")
+        self.assertEqual(colors, {(17, 34, 51, 100)})
+
+
 class CliTest(unittest.TestCase):
+    def test_snippet_prints_the_browser_script(self):
+        import contextlib
+        import io
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(dc.main(["snippet"]), 0)
+        self.assertIn("getComputedStyle", out.getvalue())
+        self.assertIn("opacity", out.getvalue())
+
+    def test_tokens_repeat_for_a_page_override(self):
+        import contextlib
+        import io
+
+        with tempfile.TemporaryDirectory() as d:
+            snap, base, page = Path(d) / "s.json", Path(d) / "DESIGN.md", Path(d) / "admin.md"
+            snap.write_text(json.dumps([el(color="#0A0A0A")]))
+            base.write_text("text `#1A1D21`, surface `#FFFFFF`, body font 16px")
+            page.write_text("dense text `#0A0A0A`")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                dc.main(["check", str(snap), "--tokens", str(base), "--tokens", str(page)])
+            self.assertEqual(json.loads(out.getvalue())["findings"], [])
+
     def test_check_reads_a_snapshot_string(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "s.json"

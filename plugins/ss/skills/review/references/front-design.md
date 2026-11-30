@@ -76,11 +76,15 @@ The critic pass runs whenever the diff touches UI, by
    the finders, with the screenshots, the tasks, the resolved design sources, the goals
    (the acceptance criteria from the brief or the PR body), the approved mockup as the
    reference when the change came from one, and the cap.
-3. **Its findings join the report** under Design system, each with the critic's severity
+3. **Read its verdict word first.** `recapture` means the screenshots could not be
+   judged: retake the captures it names and dispatch a fresh critic, once; a second
+   `recapture` leaves the critic pass unjudged, said in one line, never reported as clean
+   or as a visual check. `fix` and `ship` go on to the findings.
+4. **Its findings join the report** under Design system, each with the critic's severity
    (`High`, `Medium`, `Low`), mapped to a level like this front's priorities
    (`<plugin-root>/references/finding-levels.md`): `High` is a Bloqueante, `Medium` and
    `Low` are Sugestões. They carry the screenshot as their citation.
-4. **One judge per finding.** The critic judges its own findings: they skip the verify
+5. **One judge per finding.** The critic judges its own findings: they skip the verify
    pass and the loop's `ss-review-judge`. In the review loop, a later round re-runs a fresh
    critic on new screenshots of what the fixes touched, with the open critic findings,
    in the same message as the judge.

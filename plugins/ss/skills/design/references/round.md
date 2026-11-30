@@ -30,11 +30,12 @@ the build) and in critique mode:
    findings, the target kind, the round's kind, number and cap, and the paths of
    `a11y-pass.md` and `<plugin-root>/skills/review/references/front-a11y.md`. Record each
    agent's id in `state.json` as it is dispatched.
-3. **The checks, after the critic returned.** Run `<plugin-root>/scripts/design_checks.py`
+3. **The verdict word**, by "The verdict words" below, read as soon as the critic returns.
+   `recapture` sends the round back to step 1 for the captures it names: nothing is pooled
+   and the auditor's answer on the rejected captures is set aside.
+4. **The checks, after the critic's verdict.** Run `<plugin-root>/scripts/design_checks.py`
    on the snapshot, and the design system pass (`design-system-pass.md`) when a design
    source resolved on code. Their findings join the pool; they never reach the critic.
-4. **The verdict word**, by "The verdict words" below. `recapture` sends the round back to
-   step 1 for the captures it names, before anything is pooled.
 5. **Pool the findings.** One numbered list across the sources: each item with its source
    (critic, accessibility, checks, design system), its severity in its own words (High,
    Medium, Low for the critic, the checks and the design system; Critical, Major, Minor,
@@ -62,7 +63,8 @@ The critic returns exactly one `verdict`, and the round reads it before anything
   capture make it a blocker: the banner names it and the report says the screen was not
   judged.
 - **`fix`**: the screenshots are good and there is something to send back: any finding, any
-  goal not achieved, anything in `missing`.
+  goal not achieved, a capture the critic asks for in `missing` (a screenshot it was not
+  given, unlike a region scored `missing`, which the build lacks).
 - **`ship`**: nothing to send back and every goal achieved or deferred to the build with its
   ground.
 
@@ -70,9 +72,11 @@ The critic returns exactly one `verdict`, and the round reads it before anything
 
 By `design-loop.md` "Fix, then repeat", on the surface the target lives on:
 
-- **At most 8 fix groups per round.** Group the open findings by cause (the same token, the
-  same component, the same pattern across screens), rank the groups by their highest
-  severity (accessibility Critical and High first), and fix the first 8. The rest stay open
+- **At most 8 fix groups per round.** The critic's `material_fixes` are its groups, in its
+  order. Group the other sources' open findings by cause the same way (the same token, the
+  same component, the same pattern across screens), rank every group by its highest
+  severity (accessibility Critical and the critic's High first, the critic's own order kept
+  among its groups), and fix the first 8. The rest stay open
   and ride to the next round as they are; the round's line names how many rode. A fix that
   touches a shared token or component counts as one group, however many findings it closes.
 - **On a canvas or a mockup**, the fixes are edited in the loop folder's copy of the boards,
@@ -86,6 +90,11 @@ By `design-loop.md` "Fix, then repeat", on the surface the target lives on:
   conventional style, or republish the surface; then write `state.json`. Pushing and a PR
   are `/ss:ship`'s, offered at the gate.
 
+Then the next round, with the critic's own open findings and refusals in its prompt. The
+loop stops only as `design-loop.md` "When the loop stops" says: the verdict `ship` with no
+other finding open, the person's cap, or the usage window running low (read with
+`mcp__ccd_session_mgmt__get_usage` after each round, by `long-run.md`).
+
 ## Refusals, written down
 
 A finding is refused only on purpose and only with a ground the next round can check: it
@@ -98,8 +107,11 @@ positive of the checks script (the measured value quoted). Every refusal goes in
 
 A refusal is never a way to end the loop: the finding is not hidden, reworded or worked
 around so a judge stops seeing it, and a check is never edited to pass. A refused finding
-rides into the next round with its row; a judge that contests it reopens it. The report
-lists every row.
+rides into the next round with its row, to the judge that raised it: the critic gets its
+own refusals, the auditor its own, and one that contests it reopens it. A checks or design
+system refusal has no judge to contest it, so it carries the measured value and the quoted
+source, the checks run again each round and keep reporting it, and the report shows it
+beside the refusal for the person to weigh. The report lists every row.
 
 ## The checks script
 
@@ -120,14 +132,15 @@ in the browser with the snippet the script prints (`design_checks.py snippet`), 
 the result as `shots/r<N>/<screen>-<width>.styles.json`. Then:
 
 ```bash
-python3 <plugin-root>/scripts/design_checks.py check shots/r1/home-1440.styles.json --tokens design/DESIGN.md
+python3 <plugin-root>/scripts/design_checks.py check shots/r1/home-1440.styles.json --tokens design/DESIGN.md --tokens design/home.md
 ```
 
-It prints one JSON object: `findings` (each with `rule`, `severity`, `where`, `what`,
-`measured`) and `counts`. A canvas or a mockup board is snapshotted the same way, from its
-local file. A snapshot that cannot be taken is the banner's case, never a pass.
+Pass `--tokens` once per design source that speaks for the screen: the token file, the
+contract, and the screen's per-page override, so an override's values never read as drift.
 
-Then the next round, with the critic's open findings and the refusals in its prompt. The
-loop stops only as `design-loop.md` "When the loop stops" says: the verdict `ship` with no
-other finding open, the person's cap, or the usage window running low (read with
-`mcp__ccd_session_mgmt__get_usage` after each round, by `long-run.md`).
+It prints one JSON object: `findings` (each with `rule`, `severity`, `where`, `what`,
+`measured`), `counts`, and `skipped`: each element a rule could not judge (a background
+image, a color format it cannot read, a size that is not a number), with why. A skipped
+element is checked by eye and the auditor, never counted as a pass. A canvas or a mockup
+board is snapshotted the same way, from its local file. A snapshot that cannot be taken is
+the banner's case, never a pass.

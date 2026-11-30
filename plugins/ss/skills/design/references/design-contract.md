@@ -48,7 +48,8 @@ never invented when the app already decides it:
 
 - The directions and the design draw only from its values; a value the contract lacks is
   added to it first, with its role, never used raw.
-- `<plugin-root>/scripts/design_checks.py` takes it with `--tokens design/DESIGN.md`: every
+- `<plugin-root>/scripts/design_checks.py` takes it with `--tokens design/DESIGN.md`, plus
+  `--tokens design/<surface>.md` on an overridden page: every
   painted color or font size off it is a `drift` finding.
 - The critic gets it among the design sources, by `design-loop.md` "Dispatch the critic".
 - A change to it during the loop is a change to every screen that uses the value, so the
