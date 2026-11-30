@@ -180,11 +180,12 @@ Every brief repeats these, whatever the task:
 - **On an interface task, a mockup first or the real screen, by Athena's pick**, by "A
   mockup first, or the real screen" in `<plugin-root>/references/show-for-review.md`.
   Write her pick in the brief when she gave one. When she did not, the work session asks
-  it in its opening sheet, the mockup recommended. On the mockup path the canvas rebuilds
-  the existing screen from screenshots of the running app, faithful to its tokens, type,
-  spacing, components and copy, and the critic confirms the match before any change is
-  designed; code waits for her approval of a canvas version, and the built screen is
-  checked against it.
+  it in its opening sheet, the mockup recommended. The work session runs `/ss:design`: on
+  the mockup path the mockup (a canvas, or an HTML page with no Design type) rebuilds the
+  existing screen from screenshots of the running app until the critic confirms the match,
+  2 or 3 directions go to her as equal cards and she locks one, code waits for her
+  approval of a version, and the built screen is checked against the locked mockup region
+  by region.
 - **On an interface task, check every change on real visuals**: screenshots of the running
   thing, taken through the browser or app tools the session has (Claude in Chrome, the
   built-in browser, the `run` skill, or the app's own screenshots), never only by reading

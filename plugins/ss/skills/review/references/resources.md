@@ -17,8 +17,8 @@ Per-front method (loaded only when that front is picked):
 - `references/front-quality.md`: the cleanup lenses, one finder, behavior-preserving.
 - `references/front-rules.md`: `CODE_REVIEW_GUIDE.md` deviations, with the citation discipline, and the project facts growth check.
 - `references/front-contract.md`: the acceptance criteria from the brief or the PR body as the contract, and the project facts.
-- `references/front-a11y.md`: WCAG AA over the diff, static; its criteria are also `/ss:ui-critique`'s accessibility pass.
-- `references/front-design.md`: design-system deviations and the critic pass over screenshots: the source ladder, the citation discipline; its criteria are also `/ss:ui-critique`'s design system pass.
+- `references/front-a11y.md`: WCAG AA over the diff, static; its criteria are also `/ss:design`'s accessibility pass.
+- `references/front-design.md`: design-system deviations and the critic pass over screenshots: the source ladder, the citation discipline; its criteria are also `/ss:design`'s design system pass.
 - `references/front-threads.md`: PR review threads: fetch, triage, the resolve pass over what the code already satisfies, fix/answer, reply/resolve.
 - `references/front-ci.md`: CI failures: evidence → diagnosis → fix → verify.
 

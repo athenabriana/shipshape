@@ -57,7 +57,7 @@ call `/ss:ship` makes. What each field settles:
 - design source, resolved by the caller when `ui.hit` passed (preflight carries no
   field for it): a token source the project reads (a `tokens.json`, CSS custom
   properties, a Tailwind theme config or a
-  `styles.css`), or a visual direction in `design/<surface>.md` or a path the brief names.
+  `styles.css`), or a visual direction in the root `DESIGN.md`, `design/<surface>.md` or a path the brief names.
   One resolving makes the static finder available; the resolution order and what each rung is worth are `front-design.md`'s.
   The critic pass needs no source, only a UI the session can render and screenshot, so
   `design` is available when either holds.

@@ -1,10 +1,10 @@
 ---
 name: go
-description: Ship Shape's router, the first door for engineering work. Reach for it before editing code on any non trivial request (a feature, a bug, a refactor). It matches one playbook (investigate, bug-fix, review, ui-critique, iterate, ship, babysit, review-setup, learn), sizes the route with scripts/route.py and runs its steps from the todo list. It stays on for later turns. Three rules hold in every session, even one that skips it. Never estimate time or effort, even when asked, and say the scope instead (files, steps, PRs). Ask through the question tool (AskUserQuestion) or a decision sheet with a recommended default on each question, never a list of open questions in prose. Merge only on Athena's word, after the review loop. Use when the user types /ss:go, says "use ss", "do this properly", "add a feature", "fix this bug", "fix it and ship it", "how long will this take", "estimate this", or starts any non trivial engineering task. Not for a one-line change (just do it) or a question about Claude Code.
+description: Ship Shape's router, the first door for engineering work. Reach for it before editing code on any non trivial request (a feature, a bug, a refactor). It matches one playbook (investigate, bug-fix, review, design, iterate, ship, babysit, review-setup, learn), sizes the route with scripts/route.py and runs its steps from the todo list. It stays on for later turns. Three rules hold in every session, even one that skips it. Never estimate time or effort, even when asked, and say the scope instead (files, steps, PRs). Ask through the question tool (AskUserQuestion) or a decision sheet with a recommended default on each question, never a list of open questions in prose. Merge only on Athena's word, after the review loop. Use when the user types /ss:go, says "use ss", "do this properly", "add a feature", "fix this bug", "fix it and ship it", "how long will this take", "estimate this", or starts any non trivial engineering task. Not for a one-line change (just do it) or a question about Claude Code.
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
-  version: 1.8.0
+  version: 1.9.0
 ---
 
 # Go
@@ -29,7 +29,7 @@ stays the only source of the steps.
 | `investigate`  | a read only question about the code, a branch or its history: how, why, where, what changed          | `playbooks/investigate.md`  |
 | `bug-fix`      | a defect, an error, a stack trace, "this fails", "fix this bug"                                      | `playbooks/bug-fix.md`      |
 | `review`       | judge a diff: the current branch, or a PR by number; "what could break" runs its `edges` front       | `playbooks/review.md`       |
-| `ui-critique`  | judge a screen, not a diff: a page, an app, a mockup or a folder of UI; "critique this screen", a11y | `playbooks/ui-critique.md`  |
+| `design`       | design a screen or judge one with no diff: "mockup", "design review" of a screen, a11y, WCAG         | `playbooks/design.md`       |
 | `iterate`      | improve what exists until a bar is met: "until parity", "until it passes", "until it's fast enough"  | `playbooks/iterate.md`      |
 | `ship`         | land a branch: commit, push, open or finish a PR, green CI                                           | `playbooks/ship.md`         |
 | `babysit`      | "babysit PR 42", "watch PR 42", "fica de olho no PR 42": a watcher on any PR, by number              | `playbooks/babysit.md`      |

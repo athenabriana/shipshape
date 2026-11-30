@@ -1,6 +1,6 @@
 # The accessibility pass: WCAG AA over the target
 
-Every round of `/ss:ui-critique` runs this pass beside the critic. Its findings block the
+Every round of `/ss:design` runs this pass beside the critic. Its findings block the
 round's "pleased" like the critic's. The criteria, the finding shape and the four
 priorities are `<plugin-root>/skills/review/references/front-a11y.md`, the same ones
 `/ss:review`'s a11y front applies to a diff: read its "What's checkable from source" and

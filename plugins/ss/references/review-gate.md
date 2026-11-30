@@ -27,7 +27,7 @@ when all of these hold:
    no goals) or with no goal status at all (a loop from before 5.13.0) is judged on its
    verdict alone. On the standard and intensive routes the loop always records its goals.
 5. **On a PR that changes UI**, the design loop ran on screenshots of the built screen
-   (`<plugin-root>/references/design-loop.md`, or `/ss:ui-critique` on the screen), and the
+   (`<plugin-root>/references/design-loop.md`, or `/ss:design` on the screen), and the
    critic was pleased and the goals achieved, or the verdicts left open are listed in the
    merge ask the same way.
 
@@ -81,7 +81,7 @@ it before a merge Athena asks for. Each session's part:
   - A missing or stale verdict means no merge: a session that holds the branch runs
     `/ss:review` itself and asks her again with the new verdict, and a session that does
     not hold it tells her why and that `/ss:review` has to run on the branch. A UI PR with
-    no design loop goes the same way with the design loop or `/ss:ui-critique` on the
+    no design loop goes the same way with the design loop or `/ss:design` on the
     built screen, and its `Design:` line: the holder runs it, any other session tells her
     it has to run.
   - A script error means no merge: the session tells her the error and its fix, such as

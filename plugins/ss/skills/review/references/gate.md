@@ -14,7 +14,7 @@ priority order. Unfinished work on this report outranks the next skill:
 2. fronts left unrun → **"Run the fronts that were left out"** (loops to step 3)
 3. a11y or design findings that need a rendered page (runtime colors, real focus
    order, live regions, the value the cascade actually resolved) → **"Critique the
-   running UI: I run /ss:ui-critique"**
+   running UI: I run /ss:design critique"**
 4. guide drift or missing guide reported → **"Generate or update the guide: I run
    /ss:review-setup"**
 5. no open PR and everything clean/handled → **"Open the PR: I run /ss:ship"** (not

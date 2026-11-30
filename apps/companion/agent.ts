@@ -46,7 +46,7 @@ import { homedir } from "os";
 import { join } from "path";
 import { z } from "zod";
 import { ChatSessions } from "./chats.ts";
-import { checkMerge, type GateResult } from "./merge.ts";
+import { checkMerge, mergedLine, type GateResult } from "./merge.ts";
 import {
   AGENT_TOOLS,
   decide as decideTool,
@@ -578,7 +578,8 @@ export class Companion {
               cwd: this.cfg.paths.dataDir,
               strict: true,
             });
-            return r.ok ? ok(r.text || "merged") : fail("merge", new Error(r.text));
+            // gh says it in English; she reads Portuguese, so the result is the facts in hers.
+            return r.ok ? ok(mergedLine(req, r.text)) : fail("merge", new Error(r.text));
           },
         ),
         tool(

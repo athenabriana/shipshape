@@ -38,7 +38,7 @@ for most engineering work, type `/ss:go` and then your request. for example:
 
 `/ss:go` does three things:
 
-1. **picks a playbook.** a playbook is a short recipe for one kind of work: `investigate`, `bug-fix`, `review`, `ui-critique`, `iterate`, `ship`, `babysit`, `review-setup` or `learn`.
+1. **picks a playbook.** a playbook is a short recipe for one kind of work: `investigate`, `bug-fix`, `review`, `design`, `iterate`, `ship`, `babysit`, `review-setup` or `learn`.
 2. **sizes the process to the risk.** it picks a lightweight, standard or intensive route. a small, safe change gets a light check. a change that touches data or auth, or that is hard to undo, gets a deeper review.
 3. **runs the steps.** it copies the playbook's steps into the todo list and calls the skill for each step.
 
@@ -56,18 +56,18 @@ the orchestrator talks in warm first person, by `plugins/ss/references/voice.md`
 
 you can call any skill directly. `/ss:go` calls most of them for you.
 
-| command           | use it to                                                                                                         |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `/ss:clarify`     | define the goals before coding: verifiable WHEN/THEN lines, edges included, and what is out of scope              |
-| `/ss:bug-fix`     | take a bug from a pasted error or "fix this bug" to a proven fix                                                  |
-| `/ss:investigate` | answer a question about this repo, a branch, its history or your sessions, without editing                        |
-| `/ss:research`    | research what is outside this repo: other code, docs or visual references, checking every claim                   |
-| `/ss:review`      | review your branch against its goals, fix what it finds and review again; `/ss:review edges` for what could break |
-| `/ss:ui-critique` | judge a screen on real screenshots, design and accessibility, and fix it until it holds up                        |
-| `/ss:iterate`     | improve what exists until a measured bar is met: parity with an old API, a benchmark, a pass rate, a rubric       |
-| `/ss:ship`        | green the checks, commit, and push or open a PR                                                                   |
-| `/ss:babysit`     | watch a PR by number: answer review threads and fix red CI until it is done                                       |
-| `/ss:caretake`    | look after the PRs that are not yours: triage the repo, or adopt or modernize one PR, keeping its credit          |
+| command           | use it to                                                                                                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/ss:clarify`     | define the goals before coding: verifiable WHEN/THEN lines, edges included, and what is out of scope                                                                                                      |
+| `/ss:bug-fix`     | take a bug from a pasted error or "fix this bug" to a proven fix                                                                                                                                          |
+| `/ss:investigate` | answer a question about this repo, a branch, its history or your sessions, without editing                                                                                                                |
+| `/ss:research`    | research what is outside this repo: other code, docs or visual references, checking every claim                                                                                                           |
+| `/ss:review`      | review your branch against its goals, fix what it finds and review again; `/ss:review edges` for what could break                                                                                         |
+| `/ss:design`      | design a screen on a canvas or an html mockup, pick one of 2 or 3 directions, build it and check it region by region; `/ss:design critique` judges a screen on real screenshots, design and accessibility |
+| `/ss:iterate`     | improve what exists until a measured bar is met: parity with an old API, a benchmark, a pass rate, a rubric                                                                                               |
+| `/ss:ship`        | green the checks, commit, and push or open a PR                                                                                                                                                           |
+| `/ss:babysit`     | watch a PR by number: answer review threads and fix red CI until it is done                                                                                                                               |
+| `/ss:caretake`    | look after the PRs that are not yours: triage the repo, or adopt or modernize one PR, keeping its credit                                                                                                  |
 
 ## project memory
 
@@ -82,7 +82,7 @@ you can call any skill directly. `/ss:go` calls most of them for you.
 
 ss works without them, and uses them when they are there.
 
-three free sources of real ui references, with no account and no api key. ss pulls references from them before a mockup, in every design critique and in `/ss:research`, falls back to live sites in the browser without them, and offers to help set up the one that is missing.
+three free sources of real ui references, with no account and no api key. ss pulls references from them before a mockup, in every `/ss:design` round and in `/ss:research`, falls back to live sites in the browser without them, and offers to help set up the one that is missing.
 
 - **inspo**: real production websites with their palette and fonts. in claude's settings, connectors, add a custom connector named `Inspo` with the url `https://inspomcp.dev/api/mcp`, or in claude code run `claude mcp add --transport http --scope user inspo https://inspomcp.dev/api/mcp`.
 - **screenrove**: screens and flows of shipped web products, such as linear and stripe. in claude's settings, connectors, add a custom connector named `Screenrove` with the url `https://screenrove.com/mcp`, or in claude code run `claude mcp add --transport http --scope user screenrove https://screenrove.com/mcp`.

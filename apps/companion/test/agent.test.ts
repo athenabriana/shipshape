@@ -738,7 +738,7 @@ describe("gh, run by the service", () => {
       expect(allowed).toMatchObject({ behavior: "allow" });
       const ran = await handler(input, {});
       expect(ran.isError).toBeUndefined();
-      expect(ran.content[0].text).toContain("merged pr merge 41");
+      expect(ran.content[0].text).toBe("PR 41 do a/b mesclado com squash (head 4f2a9c1).");
       expect((await handler(input, {})).isError).toBe(true);
     });
   });

@@ -1,10 +1,10 @@
 ---
 name: review
-description: Judges a change against its goals until the judge is pleased. Runs after the build and before every merge ask, or on an external PR by number; solves shipping a diff nobody checked against what it promised. On the current branch it loops by default, every front in parallel (edges among them when deep or named), each finding verified, then fixed and re-reviewed with a judge on Sonnet until every goal is met, 2 scoped rounds at most. Outputs the verified findings, the fixes and the verdict line with the head sha. `/ss:review manual` lets you pick; `/ss:review deep` turns on every angle; `/ss:review edges` hunts the inputs a diff does not handle. Use when the user says "review my changes", "review the PR", "are there bugs here", "what could break", "edge cases", "o que pode quebrar", "answer the PR comments", "check it followed the project rules", or "review PR 42 in repo X". Don't use it on a screen with no diff (use /ss:ui-critique), to reach a measured bar (use /ss:iterate) or to land a branch (use /ss:ship).
+description: Judges a change against its goals until the judge is pleased. Runs before every merge ask, or on an external PR by number; solves shipping a diff nobody checked against its promise. On the current branch it loops by default, every front in parallel, each finding verified, then fixed and re-reviewed by a judge on Sonnet until every goal is met, 2 scoped rounds at most. Outputs the findings, the fixes and the verdict line with the head sha. `/ss:review manual` lets you pick; `/ss:review deep` turns on every angle; `/ss:review edges` hunts unhandled inputs. Use when the user says "review my changes", "review the PR", "are there bugs here", "what could break", "edge cases", "o que pode quebrar", "answer the PR comments", "check it followed the project rules", "review PR 42 in repo X", or "design review" of a diff, a branch or a PR (its design front). A design review of a screen, mockup or folder is /ss:design. Don't use it to reach a measured bar (use /ss:iterate) or to land a branch (use /ss:ship).
 license: Apache-2.0
 metadata:
   author: Athena Briana - github.com/athenabriana; quality-pass material adapted from Claude Code's /simplify, angle/verify architecture adapted from Claude Code's /code-review (Anthropic, Apache-2.0), a11y front absorbed from rafael's ui-accessibility skill (loja inspira-skills, MIT)
-  version: 3.2.2
+  version: 3.2.3
 ---
 
 # Review
@@ -55,7 +55,7 @@ loop mode.
 | -------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | External PR          | a repo and/or PR number that isn't the current branch's                 | `references/mode-external-pr.md`, then stop                                    |
 | Direct front ask     | the user named the front ("CI broke", "edge cases", `/ss:review edges`) | that front alone, step 2's question skipped, never the probe                   |
-| A screen, not a diff | a folder, files, a URL or a running page                                | `/ss:ui-critique`: say so in one line, stop                                    |
+| A screen, not a diff | a folder, files, a URL or a running page                                | `/ss:design critique`: say so in one line, stop                                |
 | Otherwise            | current branch                                                          | the **review loop** (`references/loop.md`), or the manual flow when it says so |
 
 The external PR mode is read-only over that PR; posting the review requires explicit

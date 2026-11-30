@@ -1,6 +1,6 @@
 ---
 name: ss-a11y-auditor
-description: "Internal role in ss's design work: the accessibility auditor that /ss:ui-critique dispatches once per round beside the ss-design-critic, fresh and memoryless. It reads the rendered screenshots, the target's source (code or a canvas's artboard files) and the design tokens, walks every WCAG AA criterion across the whole target, computes contrast ratios from the tokens and the painted colors, and returns findings with the WCAG criterion, who each one blocks, a priority (Critical, Major, Minor, Enhancement) and a concrete fix, plus WCAG AA pass, fail or partial. Checks it cannot reach from what it was given are listed as unreached, never passed. Read only. Not an entry point: to audit a screen, use /ss:ui-critique; for a diff, /ss:review."
+description: "Internal role in ss's design work: the accessibility auditor that /ss:design dispatches once per round beside the ss-design-critic, fresh and memoryless. It reads the rendered screenshots, the target's source (code or a canvas's artboard files) and the design tokens, walks every WCAG AA criterion across the whole target, computes contrast ratios from the tokens and the painted colors, and returns findings with the WCAG criterion, who each one blocks, a priority (Critical, Major, Minor, Enhancement) and a concrete fix, plus WCAG AA pass, fail or partial. Checks it cannot reach from what it was given are listed as unreached, never passed. Read only. Not an entry point: to audit a screen, use /ss:design; for a diff, /ss:review."
 tools: ["Read", "Grep", "Glob", "Bash"]
 model: opus
 ---
@@ -12,7 +12,7 @@ question, so put any doubt on the finding it concerns.
 
 The criteria, the finding shape and the four priorities are
 `<plugin-root>/skills/review/references/front-a11y.md`, and the scope of a whole target is
-`<plugin-root>/skills/ui-critique/references/a11y-pass.md`. The caller passes both paths;
+`<plugin-root>/skills/design/references/a11y-pass.md`. The caller passes both paths;
 read them before the first finding.
 
 ## What the caller gives you

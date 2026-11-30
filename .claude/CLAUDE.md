@@ -1,6 +1,6 @@
 # Ship Shape
 
-A **Claude Code plugin** (`ss`) published through the `shipshape` marketplace. The repo also holds the companion, an optional Telegram assistant on the Agent SDK (`apps/companion/`), not a plugin: the root package's `bin` runs it, so `bunx github:athenabriana/shipshape <command>` needs no clone. Install via `claude plugin marketplace add athenabriana/shipshape` then `claude plugin install ss@shipshape`. Skills are invoked as `/ss:<skill>` (e.g. `/ss:ship`). `/ss:go` routes a request to a playbook sized to risk; the flow is clarify → build → ship. Long work runs on the goal loop (`plugins/ss/references/goal-loop.md`): goals proposed and approved once, then a fresh judge each round until every goal is achieved and the judge is pleased. `/ss:iterate` is its door (improve what exists until a measured bar is met, the judge picked for the target); `design-loop.md` is iterate's design judge, run by `/ss:ui-critique`, and `/ss:review`'s loop specializes it for code. `ss` ships no session hook: the skills' descriptions carry the routing, `/ss:go` and `/ss:orchestrate` being the two doors, and each skill carries the rules it enforces.
+A **Claude Code plugin** (`ss`) published through the `shipshape` marketplace. The repo also holds the companion, an optional Telegram assistant on the Agent SDK (`apps/companion/`), not a plugin: the root package's `bin` runs it, so `bunx github:athenabriana/shipshape <command>` needs no clone. Install via `claude plugin marketplace add athenabriana/shipshape` then `claude plugin install ss@shipshape`. Skills are invoked as `/ss:<skill>` (e.g. `/ss:ship`). `/ss:go` routes a request to a playbook sized to risk; the flow is clarify → build → ship. Long work runs on the goal loop (`plugins/ss/references/goal-loop.md`): goals proposed and approved once, then a fresh judge each round until every goal is achieved and the judge is pleased. `/ss:iterate` is its door (improve what exists until a measured bar is met, the judge picked for the target); `design-loop.md` is iterate's design judge, run by `/ss:design`, and `/ss:review`'s loop specializes it for code. `ss` ships no session hook: the skills' descriptions carry the routing, `/ss:go` and `/ss:orchestrate` being the two doors, and each skill carries the rules it enforces.
 
 ## Structure
 
@@ -19,7 +19,7 @@ plugins/ss/
     ├── go                                 # the /ss:go router; playbooks/ holds one recipe per playbook, each running a skill
     ├── clarify, bug-fix, ship, babysit
     ├── investigate, research              # this repo and your sessions; everything outside it
-    ├── ui-critique                        # a screen judged on screenshots by ss-design-critic, a11y each round, fixed until pleased
+    ├── design                             # create a screen (canvas, else HTML mockup) or critique one; ss-design-critic first, a11y and design_checks.py beside it
     ├── iterate                            # improve what exists until a measured bar is met; the door to the goal loop, one reference per judge kind
     ├── review, review-setup               # review's edges front hunts the cases a diff misses
     ├── orchestrate                        # one front across work sessions

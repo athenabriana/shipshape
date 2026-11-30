@@ -1,6 +1,6 @@
 # The design system pass: the target's code against its design sources
 
-When a design source resolves and the target is code, each round of `/ss:ui-critique` runs
+When a design source resolves and the target is code, each round of `/ss:design` runs
 this pass beside the critic. The critic judges the screens on their craft; this pass judges
 the code behind them against what the project says a token, a component and a state are.
 The method, the citation discipline and the finding shape are
@@ -13,7 +13,8 @@ with no diff.
 
 By `front-design.md` §1: the token source the build reads, then the visual direction. No
 source means no pass: say so in one line with what would create one (a token file the
-build reads, or a visual direction in `design/<surface>.md`), and the critic runs alone.
+build reads, or a visual direction in the root `DESIGN.md` or `design/<surface>.md`), and
+the critic runs alone.
 
 ## 2. Establish the scope
 

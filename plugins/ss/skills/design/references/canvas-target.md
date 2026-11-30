@@ -1,14 +1,19 @@
-# The canvas target: a Design canvas turned into screenshots
+# The canvas target: a canvas or an HTML mockup turned into screenshots
 
-A Design canvas is its own path through `/ss:ui-critique`. The fixes land on the canvas
-itself: there is no faithful rebuild, no mockup-or-real-screen block and no build step.
-This page says how a round gets its screenshots from a canvas, what the clean step is, and
-what a canvas cannot show.
+A Design canvas, or the HTML mockup page `create.md` falls back to, reaches the round's
+screenshots the same way: its boards are read into the loop folder, rendered locally and
+republished. This page says how a round gets its screenshots from either surface, what the
+clean step is, and what a canvas or a mockup cannot show. As the target of critique mode,
+the fixes land on the surface itself: there is no faithful rebuild and no build step.
+
+On an HTML mockup the boards are the page's own files (one HTML file per board, plus the
+index that lays them out), listed in a `canvas.json` of the same shape, by `create.md` "The
+surface". Every step below runs on it unchanged; the not-static rule never fires there.
 
 ## Verifying is the ask
 
 The Design type tells a session not to render or screenshot a canvas unless the person
-asked. Running `/ss:ui-critique` on a canvas is that ask: every round renders and
+asked. Running `/ss:design` on a canvas is that ask: every round renders and
 screenshots it, and says so in one line in the opening sheet.
 
 ## Turn the canvas into screenshots
