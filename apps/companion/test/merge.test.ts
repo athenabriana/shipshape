@@ -93,7 +93,10 @@ test("a merge that went through reaches the agent as one Portuguese line, not gh
 });
 
 test("a PR a merge queue only took in is never called merged", () => {
-  const line = mergedLine(req, "! Pull request #41 will be added to the merge queue for main when ready");
+  const line = mergedLine(
+    req,
+    "! Pull request #41 will be added to the merge queue for main when ready",
+  );
   expect(line).toContain("fila de merge");
   expect(line).toContain("ainda não está mesclado");
   expect(line).not.toContain("mesclado com");
