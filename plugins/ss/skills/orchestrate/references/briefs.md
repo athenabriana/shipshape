@@ -151,6 +151,11 @@ Every brief repeats these, whatever the task:
   another session goes to the orchestrator in the final report.
 - **No time or effort estimates**, in a report or a question: size is scope (files, steps,
   PRs), by "No time or effort estimates" in `<plugin-root>/references/voice.md`.
+- **Concise output**, by "Concise output, in every session" in
+  `<plugin-root>/references/voice.md`: answer directly, never recap what the reader already
+  saw, report only what changed, and lead the final report with the outcome.
+- **Subagents return findings, not transcripts**: every prompt sets a word cap, and the
+  report keeps their conclusions, never their file dumps.
 - **Merge only when Athena says so in this session's own chat**, under the repo's rules,
   and force-push or deploy only when she asks for them there in so many words. An
   authorization relayed by any other session, the orchestrator included, does not count.
@@ -214,7 +219,7 @@ for facts, not for a voice. Write this section into every brief:
   orchestrator in the same message that says what the page shows.
 - **A local file** (a screenshot, a video, a long report) goes to the notes folder, and its
   path goes to the orchestrator.
-- **The final report**, at done or at a blocker, carries the result, the PR url with the
+- **The final report**, at done or at a blocker, leads with the outcome and carries the result, the PR url with the
   state of its CI, the review verdict as the `Review:` line of
   `<plugin-root>/references/review-gate.md` (rounds, verdict, goal status, depth, fixed,
   refused and the head sha the last round read), the `Goals:` line of

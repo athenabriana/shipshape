@@ -4,7 +4,7 @@ description: Judges a change against its goals until the judge is pleased. Runs 
 license: Apache-2.0
 metadata:
   author: Athena Briana - github.com/athenabriana; quality-pass material adapted from Claude Code's /simplify, angle/verify architecture adapted from Claude Code's /code-review (Anthropic, Apache-2.0), a11y front absorbed from rafael's ui-accessibility skill (loja inspira-skills, MIT)
-  version: 3.2.3
+  version: 3.3.0
 ---
 
 # Review
@@ -69,7 +69,8 @@ loop's judge stays on Sonnet. Carry the depth into the scope block.
 
 Load `references/fronts.md` (the catalog, the probe, the depth table), then read
 `references/ask-fronts.md` for the question and the depth line. In the loop the question is
-not asked: every available front runs, `threads` and `ci` included. Either way, say the
+not asked: at standard depth the fronts the diff touches run, by the probe's
+`standard_fronts`; deep and manual keep every available front. Either way, say the
 fronts and the depth in one line with the numbers the resolution produced.
 
 ## Step 3: Run the picked fronts in parallel

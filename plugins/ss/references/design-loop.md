@@ -101,7 +101,8 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
    is required.
 4. The round's work: round 1, everything; a scoped round, the critic's own open
    findings with their numbers (never another checker's), the screens that changed, the fix groups applied, and the
-   cost line of `goal-loop.md` section 7 (the screens captured again and carried).
+   cost line of `goal-loop.md` section 7 (the screens captured again and carried, the
+   agents dispatched and skipped with each reason).
 5. The goals: the brief's goals and acceptance criteria, numbered, copied as written, each
    build-only goal marked with its ground. The critic judges each one.
 6. The reference, when there is one: the screenshot of the app that a mockup rebuilds, or
@@ -111,6 +112,9 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
    why it fits and its link, and the source they came from. Every round gets the same set.
 8. The round number and the cap: 2 scoped rounds after round 1, or the one the person set
    in the brief.
+
+The critic's file caps its answer at 1,200 words, findings only. The builder keeps that
+object and reads the screenshots it cites, never a transcript of the critic's reading.
 
 Never send the builder's own opinion, a self-score, the time spent, the history of the
 build, or any automated finding (the a11y auditor's, the checks script's, the design system

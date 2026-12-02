@@ -115,3 +115,6 @@ marked `not executed` carries the mark on its line, as
 `[2] PLAUSIBLE, not executed: runnable is false. Would run: COMMAND`. If a
 candidate is too vague to judge, say that instead of guessing. A missing verdict is
 handled by the caller, an invented one is not.
+
+**At most 40 words of evidence per index and 300 words in all.** Cite `file:line` and quote
+at most 2 lines; no file contents, diffs or command output beyond the line that settles it.

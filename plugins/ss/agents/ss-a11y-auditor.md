@@ -99,3 +99,8 @@ kind could show; `partial` when no finding is open but checks went unreached; `f
 otherwise. `contrast` is filled for contrast findings and empty otherwise. Round 1 fills
 `findings`; later rounds fill `open_findings` and add new `findings` numbered after the
 last one.
+
+**At most 1,200 words in the whole object.** `summary` is at most two sentences; each `what`,
+`who`, `fix` and `evidence` takes at most 30 words, citing the token line or the screenshot.
+No pasted source, markup or token files. Every failure is still reported: past the cap,
+Minor and Enhancement findings keep only `wcag`, `where` and `what`.

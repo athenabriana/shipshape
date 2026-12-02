@@ -86,6 +86,25 @@ remedy. UI in the diff with no design source and no way to render it makes `desi
 unavailable. One line, naming what would create a source (a token file the build reads,
 or a visual direction the design reads) and which render tools were missing.
 
+## Standard runs the fronts the diff touches
+
+A standard run reads the probe's `standard_fronts`: for each diff front (`correctness`,
+`quality`, `edges`, `rules`, `a11y`, `design`) whether it runs and why, decided from the
+changed-file list the way the companion's `merge_gate.py` decides a UI change.
+
+- `a11y` and `design` run only when a UI file changed (a component, markup, a style, a
+  native view, by its path) and its hunks hold UI, or when a hunk elsewhere builds markup,
+  as a `.js` that builds a dialog. A `color:` in a Python script sends no agent.
+- `edges` never runs at standard depth; it runs when the run is deep or the front was named.
+- `correctness` and `quality` skip a diff of lockfiles only.
+- `rules` runs on a `CODE_REVIEW_GUIDE.md` or an edited facts file, as in the catalog.
+- `contract`, `threads` and `ci` are decided by their own probes, as in the catalog.
+
+Every front left out goes in the round's cost line with the reason the field gives
+(`<plugin-root>/references/goal-loop.md` section 7). The person can still name a skipped
+front: a direct front ask runs it. `deep` and `manual` keep the catalog's availability
+rules unchanged.
+
 ## Depth: two tiers by default, a third only when asked
 
 | Diff                             | Correctness angles                                | Edges, when on                  | Quality | Rules      | Contract | A11y    | Design  | Verify                                   | Sweep   | Report cap |
@@ -130,6 +149,10 @@ in parallel, and a finder that names a consequence with a line number does that 
 below the session's tier. The reason this is written down: with no `model:` at all,
 ten finders on a routine review inherit Opus, and the review costs more than the
 change it reviewed.
+
+Every agent file caps what it returns: 400 words for a finder, 300 for a verifier's
+verdicts, 600 for the judge's object, findings only and never file contents. The main
+context pools the conclusions; it never carries an agent's reading forward.
 
 ## Fan-out shape
 

@@ -133,3 +133,7 @@ One JSON object and nothing else:
 Every round fills `goals` and `pleased`. Round 1 fills `findings`; a scoped
 round fills `open_findings`, `refusals` and its new `findings`. A goal you could not judge
 because an output is missing is `not_achieved`, and the output goes in `missing`.
+
+**At most 600 words in the whole object.** Each `evidence`, `claim` and `reason` takes at most
+40 words: an output path with the number it holds, a `file:line`, a quote of at most 2 lines.
+No pasted outputs, transcripts or logs: the owner opens the cited path itself.

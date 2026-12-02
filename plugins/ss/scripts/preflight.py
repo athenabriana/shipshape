@@ -3,7 +3,7 @@
 One call for the probes a run does before it decides anything: the branch and its
 diff range, whether the tree is dirty, whether `gh` is authenticated, the PR for this
 branch and its check buckets, whether the repo has a `CODE_REVIEW_GUIDE.md`, and
-whether the diff's hunks contain UI.
+whether the diff's hunks contain UI, and which diff fronts a standard review runs.
 
 Consumed by /ss:ship (Prerequisites) and by /ss:review (the availability probe in
 `skills/review/references/fronts.md`), which read this one payload instead of
@@ -222,6 +222,84 @@ def probe_ui(cwd: str, diff_range: str) -> dict:
     return {"hit": bool(hits), "markers": sorted(hits), "examples": hits}
 
 
+# A file that draws an interface, by its path: the same rule as the companion's
+# `merge_gate.py`, so the review and the merge gate agree on what a UI change is.
+UI_EXT = re.compile(
+    r"\.(tsx|jsx|vue|svelte|astro|css|scss|sass|less|html?|mdx|hbs|ejs|pug|erb|swift|dart"
+    r"|storyboard|xib|xaml)$",
+    re.IGNORECASE,
+)
+UI_DIR_SCRIPT = re.compile(r"(^|/)(components|pages|screens|layouts)/.+\.(js|ts)$", re.IGNORECASE)
+ANDROID_LAYOUT = re.compile(r"(^|/)res/layout[^/]*/.+\.xml$")
+NOT_UI = re.compile(r"(^|/)(emails?|mail|templates/email)/.+\.(html?|hbs|ejs|mjml|txt)$", re.IGNORECASE)
+
+# Files no reviewer reads line by line: a lockfile changes when a dependency does, and the
+# dependency's own diff is where a finding would be.
+LOCKFILES = re.compile(
+    r"(^|/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?"
+    r"|Cargo\.lock|go\.sum|poetry\.lock|uv\.lock|Pipfile\.lock|composer\.lock|Gemfile\.lock"
+    r"|flake\.lock)$"
+)
+FACTS_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "AGENTS.md")
+# Markers that say a hunk builds an interface wherever it lives, as a `.js` that builds a
+# dialog. A style or template marker alone in a non-UI file is too weak to send an agent.
+STRONG_UI_MARKERS = ("markup", "semantics", "interaction")
+
+
+def ui_file(path: str) -> bool:
+    if NOT_UI.search(path):
+        return False
+    return bool(UI_EXT.search(path) or UI_DIR_SCRIPT.search(path) or ANDROID_LAYOUT.search(path))
+
+
+def standard_fronts(paths: list[str], ui: dict, guide: bool) -> dict:
+    """The diff fronts a standard review runs, decided from the changed-file list.
+
+    Each front gets `run` and a `reason` short enough for the round's cost line. `deep`
+    and `manual` runs ignore this and keep the catalog's availability rules; `contract`,
+    `threads` and `ci` rest on the brief, the PR and its checks, so their callers decide.
+    """
+    reviewable = [p for p in paths if not LOCKFILES.search(p)]
+    ui_paths = [p for p in paths if ui_file(p)]
+    strong = [m for m in ui.get("markers", []) if m in STRONG_UI_MARKERS]
+    facts = [p for p in paths if p in FACTS_FILES]
+
+    def front(run: bool, reason: str) -> dict:
+        return {"run": run, "reason": reason}
+
+    if not paths:
+        empty = front(False, "empty diff")
+        return {name: empty for name in ("correctness", "quality", "edges", "rules", "a11y", "design")}
+
+    code = (
+        front(True, f"{len(reviewable)} reviewable files")
+        if reviewable
+        else front(False, "only lockfiles changed")
+    )
+    if not ui.get("hit"):
+        ui_front = front(False, "no UI file changed")
+    elif ui_paths:
+        ui_front = front(True, f"UI files changed ({len(ui_paths)}), hunks hold UI")
+    elif strong:
+        ui_front = front(True, f"hunks build UI outside a UI file ({', '.join(strong)})")
+    else:
+        ui_front = front(False, "no UI file changed, only weak UI markers")
+    if guide:
+        rules = front(True, "CODE_REVIEW_GUIDE.md at the root")
+    elif facts:
+        rules = front(True, f"the diff edits {facts[0]}")
+    else:
+        rules = front(False, "no CODE_REVIEW_GUIDE.md and no facts file edited")
+    return {
+        "correctness": code,
+        "quality": code,
+        "edges": front(False, "standard depth: edges runs only when deep or named"),
+        "rules": rules,
+        "a11y": ui_front,
+        "design": dict(ui_front),
+    }
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Probe the ground a run stands on: branch, diff range, PR, checks, UI."
@@ -289,6 +367,14 @@ def main() -> None:
         "code_review_guide": (root / "CODE_REVIEW_GUIDE.md").is_file(),
         "ui": probe_ui(cwd, diff_range) if diff_range else {"hit": False, "markers": [], "examples": {}},
     }
+    paths = (
+        (run_ok(["git", "-c", "core.quotePath=false", "diff", diff_range, "--name-only"], cwd=cwd) or "")
+        if diff_range
+        else ""
+    )
+    result["standard_fronts"] = standard_fronts(
+        [p for p in paths.splitlines() if p], result["ui"], result["code_review_guide"]
+    )
 
     if not merge_base:
         result["warning"] = f"Could not find merge base between {base} and HEAD"

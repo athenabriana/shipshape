@@ -221,8 +221,13 @@ a scoped round reads the callers and callees of what the round changed, the revi
 of that round.
 
 **The cost line.** Each round's line says how many checks it ran and how many it carried,
-with the ground for each achieved goal it reran: "round 3, scoped: ran 9 of 81 scenarios
-(B4's 6, plus 3 that load `reply.py`), carried 72 from round 2 at `a1b2c3d`". The judge
+with the ground for each achieved goal it reran, then the agents the round dispatched and
+the ones it skipped, each skipped one with its reason: "round 3, scoped: ran 9 of 81
+scenarios (B4's 6, plus 3 that load `reply.py`), carried 72 from round 2 at `a1b2c3d`;
+agents 1 run (judge), skipped a11y and design (no UI file changed), edges (standard
+depth)". Round 1 of a review lists every finder and verifier it sent, by front, and every
+front left out by `standard_fronts`. An agent counts once per dispatch, so a reader sees
+what the round spent and what it chose not to spend. The judge
 gets that line and flags a scoped round that reran an achieved goal with no ground, and a
 round past the cap (a 4th round under the default cap; never under no limit). The iterate and
 review judges flag it as a `sugestao` finding of that round alone, and the design critic

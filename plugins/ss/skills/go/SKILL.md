@@ -4,7 +4,7 @@ description: Ship Shape's router, the first door for engineering work. Reach for
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
-  version: 1.9.0
+  version: 1.10.0
 ---
 
 # Go
@@ -111,6 +111,9 @@ Read `references/run.md` before the first step: it holds each rule below in full
   (`<plugin-root>/references/voice.md`).
 - **Merge on Athena's word in this chat**, and only once the review loop's verdict covers
   the head (`<plugin-root>/references/review-gate.md`). Green CI alone is not enough.
+- **Concise output**: answer directly, never recap what the person already saw, report only
+  what changed. A status is one or two lines; a final report leads with the outcome and
+  closes with no summary of earlier messages (`<plugin-root>/references/voice.md`).
 - **Be honest, not agreeable**: a decisive recommendation, the tension named. Prose follows
   `<plugin-root>/references/doc-style.md`, each thing called by its name in the code.
 - **After a compaction**, reread the todo list and the brief, and pick up at the first

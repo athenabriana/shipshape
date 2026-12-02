@@ -129,3 +129,7 @@ round fills the other three. A goal's `status` is `achieved`, `not_achieved` (it
 `sugestao`. When a candidate is too vague to judge, leave its index out of `verdicts`: the
 caller reports it as `no verdict`. A missing verdict is handled by the caller, an invented
 one is not.
+
+**At most 600 words in the whole object.** Each `evidence`, `claim` and `reason` takes at most
+40 words: a `file:line`, a quote of at most 2 lines, a test name. No file contents, diffs or
+logs: the owner opens the cited line itself.

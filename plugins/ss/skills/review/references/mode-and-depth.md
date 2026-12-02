@@ -29,7 +29,8 @@ Step 1 of `/ss:review` reads this to pick the mode and the depth.
 Then resolve the **depth**: a separate axis from the fronts and decided here, not by
 the size of the diff:
 
-- **standard**: the default, whatever the branch looks like. Three correctness
+- **standard**: the default, whatever the branch looks like. Only the fronts the diff
+  touches (`fronts.md`, "Standard runs the fronts the diff touches"), three correctness
   angles, one agent per other front, no sweep, and the whole fan-out on Sonnet.
 - **deep**: only when it was asked for, whether by the argument (`/ss:review deep`),
   the phrase ("review deeply", "deep review"), or the deep option picked at step 2's
