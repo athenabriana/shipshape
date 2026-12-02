@@ -99,6 +99,12 @@ class StandardFronts(unittest.TestCase):
         fronts = standard_fronts(["scripts/report.py", "src/Button.tsx"], ui, guide=False)
         self.assertFalse(fronts["a11y"]["run"])
 
+    def test_markup_elsewhere_runs_beside_a_quiet_component(self):
+        ui = marked(**{"lib/dialog.js": ["markup"]})
+        fronts = standard_fronts(["src/Button.tsx", "lib/dialog.js"], ui, guide=False)
+        self.assertTrue(fronts["a11y"]["run"])
+        self.assertIn("outside a UI file", fronts["a11y"]["reason"])
+
     def test_lockfile_diff_still_gets_correctness(self):
         fronts = standard_fronts(["bun.lock"], NO_UI, guide=False)
         self.assertTrue(fronts["correctness"]["run"])

@@ -265,15 +265,17 @@ def front(run: bool, reason: str) -> dict:
 def ui_front(paths: list[str], ui: dict) -> dict:
     marked = ui.get("files") or {}
     ui_paths = [p for p in paths if ui_file(p)]
-    if not ui_paths:
-        strong = sorted({m for p, names in marked.items() for m in names if m in STRONG_UI_MARKERS})
-        if strong:
-            return front(True, f"hunks build UI outside a UI file ({', '.join(strong)})")
-        return front(False, "no UI file changed")
     shown = [p for p in ui_paths if p in marked or STYLE_OR_MARKUP.search(p)]
     if shown:
         return front(True, f"{len(shown)} UI files changed with UI in their hunks")
-    return front(False, f"{len(ui_paths)} UI files changed, none of their hunks touch UI")
+    strong = sorted(
+        {m for p, names in marked.items() if not ui_file(p) for m in names if m in STRONG_UI_MARKERS}
+    )
+    if strong:
+        return front(True, f"hunks build UI outside a UI file ({', '.join(strong)})")
+    if ui_paths:
+        return front(False, f"{len(ui_paths)} UI files changed, none of their hunks touch UI")
+    return front(False, "no UI file changed")
 
 
 def standard_fronts(paths: list[str] | None, ui: dict, guide: bool) -> dict | None:
