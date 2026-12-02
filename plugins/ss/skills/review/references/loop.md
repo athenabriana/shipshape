@@ -151,7 +151,8 @@ is `no verdict`, as `verify.md` §2 handles it.
    `contract`, `threads` and `ci` when the probe finds them (except when a playbook runs the
    loop); each front left out goes in the round's cost line with its reason. A deep run
    takes every available front (`references/fronts.md`, "Standard runs the fronts the diff
-   touches"). Depth is standard unless `deep` was asked (`SKILL.md`, step 1, and `mode-and-depth.md`).
+   touches"). A scoped round reads `standard_fronts` again on the head: a front that turns
+   on (a fix added a UI file) sends its finder over the delta beside the judge. Depth is standard unless `deep` was asked (`SKILL.md`, step 1, and `mode-and-depth.md`).
 2. **The finders fan out** as `references/fronts.md` describes.
 3. **The judge checks every goal and judges the candidates.** It takes the verifier's seat in
    `references/verify.md` §2, with the same three verdicts and the same evidence rule, and

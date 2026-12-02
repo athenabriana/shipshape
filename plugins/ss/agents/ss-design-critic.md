@@ -226,4 +226,5 @@ gave none. Round 1 fills `findings`; later rounds fill
 **At most 1,200 words in the whole object.** `summary` is at most two sentences; each `what`,
 `fix` and `evidence` takes at most 30 words, pointing at the screenshot and the area rather
 than describing the whole screen. No pasted source, tokens or markup. Every failure you see
-is still reported: past the cap, Low findings keep only `where` and `what`.
+is still reported: past the cap, Low findings keep only `number`, `severity`, `where` and
+`what`, and their `fix` and `criterion` may be empty.

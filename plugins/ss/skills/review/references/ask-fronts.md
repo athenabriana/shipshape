@@ -4,7 +4,8 @@ Step 2 of `/ss:review` reads this after `fronts.md`'s probe, to ask the fronts q
 
 **In the loop this question is not asked**: at standard depth the fronts the diff touches
 run (`fronts.md`, "Standard runs the fronts the diff touches"), at deep every available
-front, `threads` and `ci` included either way. Say the fronts and the depth in the line below and
+front, `threads` and `ci` included either way. The manual question below offers every
+available front. Say the fronts and the depth in the line below and
 go to step 3.
 
 Step 0 already ran the probe, so read that payload here instead of probing again, and
@@ -15,7 +16,7 @@ front will look for and roughly what it costs:
 ```
 question: "I found <N> possible fronts on this branch. Which ones do I review?"
 options:
-  - "Everything that applies (Recommended)": runs the N fronts the diff touches in parallel, standard depth.
+  - "Everything that applies (Recommended)": runs the N available fronts in parallel, standard depth.
   - "Correctness plus Rules": bugs in the diff and deviations from CODE_REVIEW_GUIDE.md.
   - "Only <specific front>": <what it covers>.
   - "Everything, deep review": the same fronts with the whole angle set, the sweep, and agents on Opus; costs a lot more.

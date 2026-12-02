@@ -118,3 +118,5 @@ handled by the caller, an invented one is not.
 
 **At most 40 words of evidence per index and 300 words in all.** Cite `file:line` and quote
 at most 2 lines; no file contents, diffs or command output beyond the line that settles it.
+With more indices than 300 words fit, shorten each line to verdict and `file:line`; never
+leave an index out to fit.

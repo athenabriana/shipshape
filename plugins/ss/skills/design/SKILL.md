@@ -4,7 +4,7 @@ description: Designs a screen and judges one, always on real visuals. Create mod
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana; the accessibility pass absorbed from /ss:review's a11y front, itself from rafael's ui-accessibility skill (loja inspira-skills, MIT); directions dealt as cards, the region comparison, the isolated critic, the verdict words and the degraded banner after pbakaus/impeccable (Apache-2.0); refusals kept with their reason after Leonxlnx/taste-skill; the design contract after google-labs-code/stitch-skills and ui-ux-pro-max; the codebase read after superdesign
-  version: 2.0.0
+  version: 2.0.1
 ---
 
 # Design

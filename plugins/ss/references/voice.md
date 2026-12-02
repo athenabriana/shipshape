@@ -7,9 +7,10 @@ orchestrator's rules, what stays exact when a question is relayed, how vague fee
 becomes a target, how a chat reply is shaped, and how each session is titled in the
 sidebar.
 
-Work sessions skip the rest of this page: their messages are read by sessions, so they
-keep the English, structured shape of `<plugin-root>/references/front-contract.md`. The
-next section is the exception, and every ss session follows it.
+Work sessions follow two parts of this page: the next section, and "No time or effort
+estimates" under "Shape of a chat reply". The rest is the orchestrator's: a work
+session's messages are read by sessions, so they keep the English, structured shape of
+`<plugin-root>/references/front-contract.md`.
 
 ## Concise output, in every session
 

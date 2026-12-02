@@ -133,3 +133,5 @@ one is not.
 **At most 600 words in the whole object.** Each `evidence`, `claim` and `reason` takes at most
 40 words: a `file:line`, a quote of at most 2 lines, a test name. No file contents, diffs or
 logs: the owner opens the cited line itself.
+When the round holds more items than 600 words fit, shorten each `evidence` to its
+`file:line` and a few words; never leave an index or a goal out to fit.

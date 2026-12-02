@@ -93,12 +93,18 @@ A standard run reads the probe's `standard_fronts`: for each diff front (`correc
 changed-file list the way the companion's `merge_gate.py` decides a UI change.
 
 - `a11y` and `design` run only when a UI file changed (a component, markup, a style, a
-  native view, by its path) and its hunks hold UI, or when a hunk elsewhere builds markup,
-  as a `.js` that builds a dialog. A `color:` in a Python script sends no agent.
+  native view, by its path) and that file's own hunks hold UI, or the file is a stylesheet
+  or a markup file, whose every edit is visual. A hunk elsewhere that builds markup or
+  wires interaction, as a `.js` that builds a dialog, counts too. A `color:` or a `label=`
+  in a Python script sends no agent, and a component whose hunks only move handlers
+  sends none either.
+- A front marked `run` still meets its catalog row: `design` needs a design source or a
+  UI the session can render, and without either it is skipped with that reason.
 - `edges` never runs at standard depth; it runs when the run is deep or the front was named.
-- `correctness` and `quality` skip a diff of lockfiles only.
 - `rules` runs on a `CODE_REVIEW_GUIDE.md` or an edited facts file, as in the catalog.
 - `contract`, `threads` and `ci` are decided by their own probes, as in the catalog.
+- `standard_fronts` null means the changed-file list could not be read (no merge base, a
+  failed `git diff`): the run takes every available front, as before, and says why.
 
 Every front left out goes in the round's cost line with the reason the field gives
 (`<plugin-root>/references/goal-loop.md` section 7). The person can still name a skipped
@@ -150,8 +156,8 @@ below the session's tier. The reason this is written down: with no `model:` at a
 ten finders on a routine review inherit Opus, and the review costs more than the
 change it reviewed.
 
-Every agent file caps what it returns: 400 words for a finder, 300 for a verifier's
-verdicts, 600 for the judge's object, findings only and never file contents. The main
+Every agent file caps what it returns, findings only and never file contents; the number
+lives in the agent file. The main
 context pools the conclusions; it never carries an agent's reading forward.
 
 ## Fan-out shape

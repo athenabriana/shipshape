@@ -103,4 +103,5 @@ last one.
 **At most 1,200 words in the whole object.** `summary` is at most two sentences; each `what`,
 `who`, `fix` and `evidence` takes at most 30 words, citing the token line or the screenshot.
 No pasted source, markup or token files. Every failure is still reported: past the cap,
-Minor and Enhancement findings keep only `wcag`, `where` and `what`.
+Minor and Enhancement findings keep only `number`, `priority`, `wcag`, `where` and `what`,
+and their `who`, `fix` and `contrast` may be empty.
