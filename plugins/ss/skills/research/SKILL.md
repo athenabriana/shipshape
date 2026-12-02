@@ -4,7 +4,7 @@ description: Researches what lies outside this repo (other projects' code, docs,
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
-  version: 4.2.1
+  version: 4.3.0
 ---
 
 # Research
@@ -98,7 +98,9 @@ Use `TEMP/ss-research/SLUG/` as the work folder, with clones under
 
 ### 4. Fan out per front
 
-Run one agent per unit of work, all in parallel, with `general-purpose` agents. When
+Run one agent per unit of work, all in parallel, with `general-purpose` agents and
+`model: "sonnet"`: they read and cite, and the main context does the synthesis. Each prompt
+keeps its word cap, and the report keeps their findings, never their transcripts. When
 the session has no Agent tool, run the same prompts inline, one at a time, in the same
 order. Each finding carries its evidence, so the verify step has something concrete to
 re-check. Read `references/fronts.md` before this step for each front's entry paths,

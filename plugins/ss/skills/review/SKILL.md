@@ -1,10 +1,10 @@
 ---
 name: review
-description: Judges a change against its goals until the judge is pleased. Runs before every merge ask, or on an external PR by number; solves shipping a diff nobody checked against its promise. On the current branch it loops by default, every front in parallel, each finding verified, then fixed and re-reviewed by a judge on Sonnet until every goal is met, 2 scoped rounds at most. Outputs the findings, the fixes and the verdict line with the head sha. `/ss:review manual` lets you pick; `/ss:review deep` turns on every angle; `/ss:review edges` hunts unhandled inputs. Use when the user says "review my changes", "review the PR", "are there bugs here", "what could break", "edge cases", "o que pode quebrar", "answer the PR comments", "check it followed the project rules", "review PR 42 in repo X", or "design review" of a diff, a branch or a PR (its design front). A design review of a screen, mockup or folder is /ss:design. Don't use it to reach a measured bar (use /ss:iterate) or to land a branch (use /ss:ship).
+description: Judges a change against its goals until the judge is pleased. Runs before every merge ask, or on an external PR by number; solves shipping a diff nobody checked against its promise. On the current branch it loops by default, the fronts the diff touches in parallel, findings verified, then fixed and re-reviewed by a judge on Sonnet until every goal is met, at most 2 scoped rounds. Outputs the findings, the fixes and the verdict line with the head sha. `/ss:review manual` lets you pick; `/ss:review deep` turns on every angle; `/ss:review edges` hunts unhandled inputs. Use when the user says "review my changes", "review the PR", "are there bugs here", "what could break", "edge cases", "o que pode quebrar", "answer the PR comments", "check it followed the project rules", "review PR 42 in repo X", or "design review" of a diff, a branch or a PR (its design front). A design review of a screen, mockup or folder is /ss:design. Don't use it to reach a measured bar (use /ss:iterate) or to land a branch (use /ss:ship).
 license: Apache-2.0
 metadata:
   author: Athena Briana - github.com/athenabriana; quality-pass material adapted from Claude Code's /simplify, angle/verify architecture adapted from Claude Code's /code-review (Anthropic, Apache-2.0), a11y front absorbed from rafael's ui-accessibility skill (loja inspira-skills, MIT)
-  version: 3.2.3
+  version: 3.3.0
 ---
 
 # Review
@@ -69,7 +69,8 @@ loop's judge stays on Sonnet. Carry the depth into the scope block.
 
 Load `references/fronts.md` (the catalog, the probe, the depth table), then read
 `references/ask-fronts.md` for the question and the depth line. In the loop the question is
-not asked: every available front runs, `threads` and `ci` included. Either way, say the
+not asked: at standard depth the fronts the diff touches run, by the probe's
+`standard_fronts`; deep and manual keep every available front. Either way, say the
 fronts and the depth in one line with the numbers the resolution produced.
 
 ## Step 3: Run the picked fronts in parallel

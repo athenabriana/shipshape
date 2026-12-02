@@ -124,7 +124,8 @@ In this order:
    front (round 1), or the delta range, the open findings and the refusals
    (a scoped round), and which kind of round it is, with the round's cost line
    (`<plugin-root>/references/goal-loop.md` section 7): which goals' checks the owner ran
-   again and which it carried, with the round and head each carried result is from.
+   again and which it carried, with the round and head each carried result is from, and the
+   agents dispatched and skipped, each skipped one with its reason.
 
 Under the fallback above, the agent file's body goes first, before the scope block.
 
@@ -145,9 +146,13 @@ is `no verdict`, as `verify.md` §2 handles it.
 
 ## Round 1: the whole change
 
-1. **Every available front runs.** The step 2 question is not asked: the probe's available
-   fronts are the scope, `threads` and `ci` included when the probe finds them (except when
-   a playbook runs the loop). Depth is standard unless `deep` was asked (`SKILL.md`, step 1, and `mode-and-depth.md`).
+1. **The fronts the diff touches run.** The step 2 question is not asked. At standard depth
+   the diff fronts are the ones `preflight.py`'s `standard_fronts` marks `run`, plus
+   `contract`, `threads` and `ci` when the probe finds them (except when a playbook runs the
+   loop); each front left out goes in the round's cost line with its reason. A deep run
+   takes every available front (`references/fronts.md`, "Standard runs the fronts the diff
+   touches"). A scoped round reads `standard_fronts` again on the head: a front that turns
+   on (a fix added a UI file) sends its finder over the delta beside the judge. Depth is standard unless `deep` was asked (`SKILL.md`, step 1, and `mode-and-depth.md`).
 2. **The finders fan out** as `references/fronts.md` describes.
 3. **The judge checks every goal and judges the candidates.** It takes the verifier's seat in
    `references/verify.md` §2, with the same three verdicts and the same evidence rule, and

@@ -37,8 +37,8 @@ Close with what didn't make it and what actually ran:
   já ditos, 6 postable"). Every item was reported; the line is what makes a short
   posted review over a long report read as additive instead of as a review that lost
   items. All of them marked is still a line, and it says nothing will be posted;
-- one stats line: fronts run, finder agents, candidates, verified, refuted, left
-  with no verdict, reported. It's how the reader knows the depth that ran matches
+- one stats line: fronts run, fronts skipped with each reason, finder and verifier
+  agents, candidates, verified, refuted, left with no verdict, reported. It's how the reader knows the depth that ran matches
   the depth that was announced, and the candidate count has to add up.
 
 Clean everywhere → say so and jump to the gate (step 8).

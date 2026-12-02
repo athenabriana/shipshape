@@ -19,7 +19,8 @@ Step 1 of `/ss:review` reads this to pick the mode and the depth.
   instead of the branch ("accessibility audit of this page", "design review of this
   folder"). That is `/ss:design critique`: say so in one line and stop. An a11y or design
   ask with no target stays here, as that front over the diff.
-- **Otherwise**: current branch, all fronts on the table, and the **review loop** runs
+- **Otherwise**: current branch, the fronts the diff touches at standard depth (every
+  available front at deep), and the **review loop** runs
   (`references/loop.md`, which lists what sends a run to the manual flow instead:
   `/ss:review manual`, "manual review", "let me pick", or uncommitted changes in the tree).
   Read the change's goals here (`references/loop.md`, "The goals of the change"), proposing
@@ -29,7 +30,9 @@ Step 1 of `/ss:review` reads this to pick the mode and the depth.
 Then resolve the **depth**: a separate axis from the fronts and decided here, not by
 the size of the diff:
 
-- **standard**: the default, whatever the branch looks like. Three correctness
+- **standard**: the default, whatever the branch looks like. On the current branch's
+  loop, only the fronts the diff touches (`fronts.md`, "Standard runs the fronts the diff
+  touches"); an external PR and the manual flow keep every available front. Three correctness
   angles, one agent per other front, no sweep, and the whole fan-out on Sonnet.
 - **deep**: only when it was asked for, whether by the argument (`/ss:review deep`),
   the phrase ("review deeply", "deep review"), or the deep option picked at step 2's

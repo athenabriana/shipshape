@@ -40,12 +40,14 @@ The folder of `goal-loop.md` section 9, with what a measured loop keeps:
    when the kind has them; the round's work, round 1 or scoped by `goal-loop.md` section
    7, with the round number, the cap, the carried results and the cost line (below). Never
    the owner's opinion or the history of the build. Record the agent's id in `state.json`.
+   The judge's answer is capped at 600 words by its file; keep the object, never paste the
+   outputs it cites back into the task list.
 4. **Decide.** Fix or refuse each finding with a ground, by `goal-loop.md` section 6. A
    `missing` entry is fixed by running what the judge asked for and handing it over.
 5. **Show the trend**, by `goal-loop.md` section 8, with the measured values beside the
    bars and the cost line: "round 3, scoped: G1 138 of 142 calls match, G2 p95 212 ms (bar
    200 ms), 2 findings open; ran 12 of 142 calls (G1's 4 differing, 8 through `auth.py`),
-   carried 130 from round 2 at `a1b2c3d`; trend 9, 5, 2".
+   carried 130 from round 2 at `a1b2c3d`; agents 1 run (judge), 0 skipped; trend 9, 5, 2".
 
 There is no final full pass: the first round, round 1 or a scoped one, that comes back
 pleased with every goal achieved ends the loop. At most 2 scoped rounds run after round 1,

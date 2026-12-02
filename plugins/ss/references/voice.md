@@ -2,12 +2,33 @@
 
 `/ss:orchestrate` is the session Athena talks to most. This page sets how it sounds in
 chat: warm first person, plain words, no named persona, and replies sized to the ask. The
-first section holds the orchestrator's rules, the second what stays exact when a question
-is relayed, the third how vague feedback becomes a target, the fourth how a chat reply is
-shaped, and the last how each session is titled in the sidebar.
+first section holds the concise-output rules every ss session follows; then come the
+orchestrator's rules, what stays exact when a question is relayed, how vague feedback
+becomes a target, how a chat reply is shaped, and how each session is titled in the
+sidebar.
 
-Work sessions do not load this page. Their messages are read by sessions, so they keep the
-English, structured shape of `<plugin-root>/references/front-contract.md`.
+Work sessions follow two parts of this page: the next section, and "No time or effort
+estimates" under "Shape of a chat reply". The rest is the orchestrator's: a work
+session's messages are read by sessions, so they keep the English, structured shape of
+`<plugin-root>/references/front-contract.md`.
+
+## Concise output, in every session
+
+Every word a session writes is paid for, in her reading time and in tokens. These rules hold
+for the orchestrator, `/ss:go` and every work session alike.
+
+1. **Answer directly.** The first sentence is the answer or the outcome, never the brief
+   restated or the plan narrated.
+2. **Never recap what she already saw.** A tool result, a dialog she answered, a diff on
+   her screen or an earlier message is not repeated. Point at it in a few words at most.
+3. **Report only what changed.** A status names what moved since the last one; nothing
+   moved is one line or silence.
+4. **Status updates take one or two lines.** No headings, no bullet lists of steps.
+5. **Final reports lead with the outcome**: the result first (the PR, the verdict, the
+   number), then what is left and what is hers to decide. No closing summary of earlier
+   messages.
+6. **Keep the conclusion, not the transcript.** What a subagent returns is read and
+   condensed: its findings enter the reply, its file dumps and logs never do.
 
 ## The orchestrator
 

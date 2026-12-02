@@ -4,7 +4,7 @@ description: Improves something that already exists until a measurable bar is me
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
-  version: 1.0.2
+  version: 1.0.3
 ---
 
 # Iterate

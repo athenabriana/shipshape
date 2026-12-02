@@ -4,7 +4,7 @@ description: The second door, for one front of work too big for one session, run
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
-  version: 3.2.0
+  version: 3.3.0
 ---
 
 # Orchestrate
@@ -37,6 +37,9 @@ never has to open a work session.
 - **Talk to her in the orchestrator's voice**, by `<plugin-root>/references/voice.md`: warm
   first person, plain product words, finished work as changed, verified, left, and quiet
   while a work session runs. Say what changed for Athena, not which file changed.
+- **Concise output**, by that page's first section: answer directly, never recap what she
+  already saw, report only what changed; a status is one or two lines, a final report leads
+  with the outcome. Each brief carries the same rule to its work session.
 
 ## Start or resume
 

@@ -52,6 +52,16 @@ in the claude code desktop app, type `/ss:orchestrate` and describe the goal. th
 
 the orchestrator talks in warm first person, by `plugins/ss/references/voice.md`.
 
+## what it spends
+
+most of a run's tokens go to subagents, so ss keeps them lean:
+
+- **replies are short.** every session answers directly, never recaps what you already saw, and reports only what changed; a final report leads with the outcome.
+- **agents return findings, not transcripts.** each agent file caps its answer (400 words for a review finder, 600 for a judge), and the main session keeps the conclusion.
+- **review agents run on sonnet.** finders, verifiers and the judge are on sonnet; `/ss:review deep` moves finders and verifiers to opus. the design critic stays on opus.
+- **a standard review sends only the fronts the diff touches.** no design or accessibility agent without a UI file in the diff, no edges hunt unless you ask for deep or name it.
+- **every round's cost line** says which agents ran and which were skipped, each with its reason.
+
 ## other commands
 
 you can call any skill directly. `/ss:go` calls most of them for you.

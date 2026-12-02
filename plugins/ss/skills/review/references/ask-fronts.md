@@ -2,8 +2,10 @@
 
 Step 2 of `/ss:review` reads this after `fronts.md`'s probe, to ask the fronts question (manual flow) and say the depth line.
 
-**In the loop this question is not asked**: every available front runs, `threads` and `ci`
-included, at the depth step 1 resolved. Say the fronts and the depth in the line below and
+**In the loop this question is not asked**: at standard depth the fronts the diff touches
+run (`fronts.md`, "Standard runs the fronts the diff touches"), at deep every available
+front, `threads` and `ci` included either way. The manual question below offers every
+available front. Say the fronts and the depth in the line below and
 go to step 3.
 
 Step 0 already ran the probe, so read that payload here instead of probing again, and
