@@ -21,8 +21,7 @@ approval follows it, in every session: a plain session, an orchestrator, and a w
 ## Only `/ss:clarify` creates a Claude Docs doc
 
 A Claude Docs doc is created by `/ss:clarify` alone: a goals doc for big work, and the
-orchestrator's front doc. Every other skill asks with the question tool or a decision
-sheet, shows with an inline visual, a Design canvas or an Artifact page, and calls
+orchestrator's front doc. Every other skill asks with the question tool, shows with an inline visual, a Design canvas or an Artifact page, and calls
 `/ss:clarify` when the work needs a doc. The orchestrator updates its front doc and creates
 none.
 
@@ -53,7 +52,6 @@ already reading, so use it for any review or decision unless one of the other ro
 | anything that fits on one screen (default) | an inline visual in the chat               | `mcp__visualize__show_widget`               |
 | an interface                               | a mockup canvas, or screenshots of the app | `/ss:design`, by its `create.md`            |
 | goals and decisions to keep, for big work  | a private Claude Docs doc, opened for them | `/ss:clarify`, the only skill that makes it |
-| decisions bigger than one quick pick       | a decision sheet                           | `mcp__visualize__show_widget`               |
 | something too big to show inline           | an Artifact page                           | `Artifact` `quickstart`, `intent: "other"`  |
 
 - **Anything that fits on one screen** is a flow, an architecture, a diff summary, a
@@ -66,10 +64,9 @@ already reading, so use it for any review or decision unless one of the other ro
   `<plugin-root>/skills/clarify/references/goals-doc.md`. Clarify writes the doc, and an inline
   visual can sum it up next to the question. A report or a draft from any other skill goes
   to the caller's path or the chat, shown inline or on an Artifact page.
-- **Decisions bigger than one quick pick** are asked in one decision sheet, by
-  `<plugin-root>/references/decision-sheet.md`: each question with one context line
-  under it, all in one inline form. It replaces writing a doc and then asking separately.
-  A doc stays the form for text to keep and edit.
+- **Decisions** are asked through the question tool, by
+  `<plugin-root>/references/handoff-gate.md`, with what each one needs written inside the
+  question. A doc stays the form for text to keep and edit, and the question points to it.
 - **Something too big to show inline** is a board of many screenshots, a dashboard, a
   report with many findings. It goes on a page, and an inline visual can sum it up next
   to the question.
@@ -77,7 +74,7 @@ already reading, so use it for any review or decision unless one of the other ro
 ## A mockup first, or the real screen
 
 UI work starts on a mockup or on the real screen, and the person picks which, the mockup
-first and recommended, asked once in the opening decision sheet when they have not said.
+first and recommended, asked once in the opening questions when they have not said.
 Everything after that pick is `/ss:design`'s creation logic, in
 `<plugin-root>/skills/design/references/create.md`: the surface (a Design canvas when the
 account has the Design type, else an HTML mockup page, under a degraded banner), the

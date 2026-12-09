@@ -61,7 +61,7 @@ most of a run's tokens go to subagents, so ss keeps them lean:
 - **judging agents run on sonnet.** the review finders, verifiers and judge, the design critic and the accessibility auditor are on sonnet; `/ss:review deep` moves finders and verifiers to opus.
 - **one screenshot script per round.** a design round takes every state and width in a single call that prints only the file paths, and only the critic and the auditor open the images.
 - **long sessions compact.** a work session compacts at its next clean step once its context passes about 100k tokens, and the orchestrator reads the plan usage before starting or resuming several sessions, running fewer at a time when the window is tight. rounds keep the cap you set, the default of 2 scoped rounds, or none when you ask for none.
-- **a standard review sends only the fronts the diff touches.** no design or accessibility agent without a UI file in the diff, no edges hunt unless you ask for deep, name it, or the route is intensive.
+- **a standard review sends only the fronts the diff touches.** no design or accessibility agent without a UI file in the diff, no edges hunt unless you ask for deep, name it, the route is intensive, or the change touches secrets, permissions or money.
 - **a medium diff gets two finders.** up to about 10 files or 500 lines, a review sends one correctness agent and one for quality and contract together; larger diffs get three correctness angles, and deep stays opt-in.
 - **every round's cost line** says which agents ran and which were skipped, each with its reason.
 

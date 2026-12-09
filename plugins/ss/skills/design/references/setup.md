@@ -1,7 +1,7 @@
-# Setup: the mode, the target, the codebase and the sheet
+# Setup: the mode, the target, the codebase and the opening questions
 
 Steps 1 to 3 of `/ss:design` read this page: what step 1 resolves, what step 2 reads before
-any design, and what step 3 asks in its one decision sheet.
+any design, and what step 3 asks in its opening questions.
 
 ## The mode
 
@@ -76,13 +76,14 @@ Three to six real screens that solve the same pattern, gathered once before the 
 or round 1 by `<plugin-root>/references/ui-references.md`, with the source said in one line.
 They go on the "References" board in create mode and to the critic in every round.
 
-## The decision sheet
+## The opening questions
 
 Follow `<plugin-root>/references/long-run.md`. Before the first board or screenshot, list
-what the request, the brief and the repo leave open, and ask it all in one decision sheet
-(`<plugin-root>/references/decision-sheet.md`), each block with a default, the header line
-saying the run then goes to the end, asking again only on a real blocker or the direction
-lock. The banner, when degraded, opens the sheet. The blocks, each only when it is open:
+what the request, the brief and the repo leave open, and ask it all through the question
+tool (`<plugin-root>/references/handoff-gate.md`), each question with a default, the first
+one saying the run then goes to the end, asking again only on a real blocker or the
+direction lock. The banner, when degraded, opens the first question. The questions, each
+only when it is open:
 
 - **The goals.** What the screen should let a user do and what done looks like, numbered,
   each with the screenshot of a named state or the check that confirms it, by
@@ -91,7 +92,7 @@ lock. The banner, when degraded, opens the sheet. The blocks, each only when it 
   WCAG AA is always one of them, unasked.
 - **The goals' contradictions**, by `design-loop.md` "Check the goals before round 1", both
   sides quoted, the recommended pick first. Build-only goals are no question: they are
-  marked with their ground in the header line.
+  marked with their ground in the first question.
 - **Mockup first, or straight to the real screen**, in create mode on code: "Start on a
   mockup, or go straight to the real screen?", the mockup first and recommended. A target
   that is already a mockup or a canvas skips it.
@@ -100,11 +101,11 @@ lock. The banner, when degraded, opens the sheet. The blocks, each only when it 
 - **The round cap**, unless the request set one: "2 scoped rounds (default)" first, then
   "No limit", then a number, by `goal-loop.md` section 7.
 
-On a canvas, the header line also says that each round renders and screenshots it: running
+On a canvas, the first question also says that each round renders and screenshots it: running
 this skill is the ask the Design type waits for before verifying.
 
-A request that settles every block needs no sheet. In a work session the sheet travels to
-the orchestrator as one `ss.ask` JSON, by `<plugin-root>/references/front-contract.md`.
+A request that settles every one needs no question. In a work session the questions travel to
+the orchestrator as one message, by `<plugin-root>/references/front-contract.md`.
 
 On code, work on a branch of its own (`design/<slug>`) when the tree is on the default
 branch, never on the one the person has checked out with their own changes.

@@ -1,23 +1,23 @@
 # The goals doc: when, what it holds, and how to write it
 
 Clarify reads this at step 4, to check the doc threshold, and at step 6, to write the doc
-before the sheet. `/ss:orchestrate` calls land in "The front doc, when `/ss:orchestrate`
+before the questions. `/ss:orchestrate` calls land in "The front doc, when `/ss:orchestrate`
 calls". Bare `goal-loop.md`, `front-doc.md` and `front-contract.md` name the files in
 `<plugin-root>/references/`.
 
 ## Contents
 
-- A sheet or a doc
+- Questions or a doc
 - When the goals get a doc
 - What the doc holds
 - The front doc, when `/ss:orchestrate` calls
 - No Docs tools
 
-## A sheet or a doc
+## Questions or a doc
 
-The goals are approved in one decision sheet, by
-`<plugin-root>/references/decision-sheet.md`. For big work, clarify writes them into a
-private Claude Docs doc first, and the sheet follows it. The sections below say when, what
+The goals are approved through the question tool, by
+`<plugin-root>/references/handoff-gate.md`. For big work, clarify writes them into a
+private Claude Docs doc first, and the question points to it. The sections below say when, what
 the doc holds, how the front doc differs, and what to do without the Docs tools.
 
 ## When the goals get a doc
@@ -29,9 +29,9 @@ front doc is that doc, by "The front doc, when `/ss:orchestrate` calls"):
 - **Other people will read it**: a proposal, a spec for the team.
 - **The person will come back to it across several sessions**, to check where the work
   stands.
-- **The goals and their context do not fit one decision sheet.**
+- **The goals and their context do not fit in one question.**
 
-Otherwise the goals go in a decision sheet in chat (or the dialog, for one quick pick).
+Otherwise the goals go in the question itself, in chat.
 Check the threshold once the goals are drafted (step 4), and again when the work re-sizes.
 The test counts PRs, repos, readers, sessions and goals, never hours or days of work.
 
@@ -83,7 +83,7 @@ the same there.
 
 - **Status** starts as `open`. The goal loop updates it each round, with the values in
   "Goals that live in a doc" in `<plugin-root>/references/goal-loop.md`.
-- **Open decisions are asked in chat too.** The decision sheet that follows the doc carries
+- **Open decisions are asked in chat too.** The questions that follow the doc carry
   "Approve these goals" first and every open decision, so the person answers in one place.
   Each answer moves from `## Open decisions` to `## Decisions` in the doc.
 - **`## PRs and commits` starts empty**, and the session that builds adds each PR, branch
@@ -98,14 +98,14 @@ To write it:
    change its sharing. Write no secret, token or credential into it.
 3. **Open it in the chat** with the `Artifact` tool's `open` action in the same turn, with
    one line on what it holds, by "Open every document in the chat" in
-   `<plugin-root>/references/show-for-review.md`. Then ask the sheet.
+   `<plugin-root>/references/show-for-review.md`. Then ask the questions.
 4. **Hand the doc's URL to the caller** with the approved goals. The loop records it in
    `state.json` as `goals_doc`, by `goal-loop.md` section 9, and the brief or the PR
    description the caller writes links it.
 
 In a work session, which has no chat with the person, the URL goes to the orchestrator
 with one line on what the doc holds, by `<plugin-root>/references/front-contract.md`; the
-orchestrator opens it before it relays the sheet.
+orchestrator opens it before it relays the questions.
 
 ## The front doc, when `/ss:orchestrate` calls
 
@@ -130,5 +130,5 @@ When `ToolSearch` finds no Docs tools, write the same structure to `goals.md` in
 folder the brief names, else in the loop folder (`~/.ss/runs/<slug>/`, by `goal-loop.md`
 section 9). Send it with `SendUserFile` and `display: "render"`, and say in one line that
 the Docs connector was missing. A work session sends the path to the orchestrator instead,
-which sends the file. The sheet in chat follows, as with a doc, and the loop reads and
+which sends the file. The questions in chat follow, as with a doc, and the loop reads and
 updates `goals.md` as it would the doc.

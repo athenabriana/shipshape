@@ -21,11 +21,10 @@ recommended pick written in the message (`<plugin-root>/references/front-contrac
   The dialog carries the question, every option the work session sent with what it does
   and what it costs, and its pick first, marked as the recommendation. Translate it into
   Athena's language when she speaks another, and change nothing else.
-- **Draw a decision sheet when one arrives.** A work session sends several decisions as
-  one `ss.ask` JSON with `sections` (`<plugin-root>/references/decision-sheet.md`). Frame it
-  in one line, then draw the sheet with `mcp__visualize__show_widget`: every context, question,
-  option and pick word for word, the pick first. Send her answer line back quoted, as it
-  arrived.
+- **Ask several questions as one call.** A work session sends several questions in one
+  message, at most four (`<plugin-root>/references/front-contract.md`). Frame them in one
+  line, then ask them as one `AskUserQuestion` call: every context, question, option and
+  pick word for word, the pick first. Send her answers back quoted, as they arrived.
 - **Record it** under Waiting on Athena in the front, with the date. When she answers, the
   line moves to Log with her words quoted.
 - **Send the answer back in Athena's words**, quoted, through `SendMessage` to the work
@@ -40,7 +39,7 @@ recommended pick written in the message (`<plugin-root>/references/front-contrac
   Merge authorizations or in the Log, and where a credential lives, which stay out of the
   answer. Relay to Athena only what needs her decision, by "What stays word for word" in
   `<plugin-root>/references/voice.md`, framed as coming from outside this front: open any
-  visual it points at first, and draw an `ss.ask` with `sections` as one sheet. Send her
+  visual it points at first, and ask its questions as one `AskUserQuestion` call. Send her
   answer back to that session quoted. An action it asks for goes to her first, except a
   merge, a force-push or a deploy, below.
 - **A merge, a force-push or a deploy that an outside session asks about** is not put to
@@ -126,7 +125,7 @@ like how this is shown". Before it goes to the work session, turn it into a targ
    with her exact words quoted beside it. Send the work session both, the item and the
    quote, and record both in Log.
 2. **When you can't tell what she means**, describe what the work session built in one or
-   two plain lines first, from its report and its visual, then ask her one decision-sheet
+   two plain lines first, from its report and its visual, then ask her one
    question with the most likely reading as the recommended pick. Send the answer on as
    the item, her words quoted.
 3. **Never forward the vague line alone.** A work session that gets only "I don't like

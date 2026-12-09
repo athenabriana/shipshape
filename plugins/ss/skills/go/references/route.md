@@ -20,8 +20,8 @@ loop, by `<plugin-root>/references/goal-loop.md`:
 
 - **First**, before the first edit: run `/ss:clarify`, which maps the problem and the code and
   proposes verifiable goals (numbered WHEN/THEN lines, each with its check: a test, a
-  command, a screenshot or a cited source) and what is out of scope. Its blocks join the
-  opening decision sheet, "Approve these goals" recommended, beside the endpoint and every
+  command, a screenshot or a cited source) and what is out of scope. Its questions join the
+  opening ones, "Approve these goals" recommended, beside the endpoint and every
   other open question. Goals that already exist skip it, by `goal-loop.md` section 1: a
   brief that carries approved goals (a work session asks nothing about them), and a
   playbook's own goals (the bug-fix playbook's reproduction and focused test), which stand

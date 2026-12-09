@@ -14,7 +14,7 @@ surface". Every step below runs on it unchanged; the not-static rule never fires
 
 The Design type tells a session not to render or screenshot a canvas unless the person
 asked. Running `/ss:design` on a canvas is that ask: every round renders and
-screenshots it, and says so in one line in the opening sheet.
+screenshots it, and says so in one line in the opening questions.
 
 ## Turn the canvas into screenshots
 

@@ -13,8 +13,7 @@ id, the `local_…` id `SendMessage` takes in `to`. Read the brief once, at the 
 keep that id for every message below.
 
 Without such a brief, nothing on this page applies: the skill asks through
-`AskUserQuestion`, or a decision sheet by `references/decision-sheet.md`, as it always
-does.
+`AskUserQuestion`, as it always does.
 
 ## What a work session never does
 
@@ -41,8 +40,8 @@ brief and the orchestrator give them.
 A work session asks every open question once, at the start, and then runs to its endpoint
 without asking, by `<plugin-root>/references/long-run.md`:
 
-- **At the start**, every decision the brief leaves open goes to the orchestrator in one
-  `ss.ask` decision sheet, a default on each. A brief that answers everything needs none.
+- **At the start**, every decision the brief leaves open goes to the orchestrator together,
+  in one message of questions, a default on each. A brief that answers everything needs none.
 - **After the answers**, the session never sends "should I continue?" and never stops
   between steps. A choice that comes up mid-run is decided and listed in the report under
   "decided on my own".
@@ -65,12 +64,11 @@ the dialog would have carried, since Athena reads it through the orchestrator's 
 - **Every option**: its label, what that pick does next, and what it costs.
 - **The recommended pick**, named as such, first in the list.
 
-At most four questions go in one message. A setting that goes with a question, like the
-scope that goes with a handoff gate's pick, travels in the same message.
-
-A decision sheet (`references/decision-sheet.md`) is never drawn here: its decisions go in
-the message as one `ss.ask` JSON with `sections`, each with its `context`, as that page
-defines. The orchestrator draws the sheet and sends back Athena's answer line, quoted.
+At most four questions go in one message, the highest stakes first; more than four go in
+further messages, each sent after the answers to the one before. A setting that goes with a
+question, like the scope that goes with a handoff gate's pick, travels in the same message.
+The orchestrator asks them as one `AskUserQuestion` call and sends back Athena's answers,
+quoted.
 
 After sending, end the turn and wait. The orchestrator asks Athena word for word and sends
 the answer back quoted. Act on those words as the answer to the dialog: a pick names an
@@ -141,7 +139,7 @@ and send the URL again.
 Feedback arrives as a concrete checklist item with Athena's words quoted beside it, by
 "Feedback with a target" in `<plugin-root>/references/voice.md`. Work from the item. When
 a relayed line names no target ("I don't like it"), describe what you built in one or two
-lines and send one decision-sheet question back, the most likely reading as the pick,
+lines and send one question back, the most likely reading as the pick,
 before changing anything.
 
 ## A mockup first, or the real screen
@@ -149,7 +147,7 @@ before changing anything.
 UI work starts on a mockup or on the real screen, by Athena's pick, as "A mockup first, or
 the real screen" in `<plugin-root>/references/show-for-review.md` says, and runs
 `/ss:design` either way. When the brief does
-not say which, the question goes in the opening `ss.ask` sheet: "Start on a mockup, or go
+not say which, the question goes in the opening questions: "Start on a mockup, or go
 straight to the real screen?", the mockup first and recommended.
 
 - **On the mockup path**, run `/ss:design`'s creation logic,

@@ -82,7 +82,7 @@ confirm it, added by the owner and marked as added.
 
 **When no source has goals**, run `/ss:clarify` on the change, with the intent block and the
 diff as its ground: it proposes what the change set out to do, each as a WHEN/THEN line
-with its check. Ask them in one question (a decision sheet when other questions are open), "Approve these goals"
+with its check. Ask them in one question (in the same call as any other open question), "Approve these goals"
 recommended, by `goal-loop.md` section 3. In a work session the question goes to the
 orchestrator. When nobody can answer (a playbook run with its scope authorized, a
 watcher's tick), the owner takes its own proposal and names it under "decided on my own".
@@ -166,8 +166,8 @@ is `no verdict`, as `verify.md` §2 handles it.
 
 The round cap is 2 scoped rounds after round 1 by default, a number the person gave ("at
 most 3 review rounds", "up to 6 rounds", copied word for word), or none when they asked
-for no limit, by `goal-loop.md` sections 3 and 7. When the goals are asked in a sheet here,
-the cap question rides in the same sheet. Say in one line which cap holds.
+for no limit, by `goal-loop.md` sections 3 and 7. When the goals are asked here, the
+cap question rides in the same call. Say in one line which cap holds.
 
 ## Scoped rounds: the delta
 

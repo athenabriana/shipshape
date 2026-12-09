@@ -17,24 +17,25 @@ an open shape goes to `/ss:clarify` first, and the run starts once its goals are
 Before the first edit, list every decision the work needs that the request, the brief, the
 code and the repo's defaults leave open. Then ask them together:
 
-1. **One decision sheet**, by `<plugin-root>/references/decision-sheet.md`, with every open
-   question as one block and a default on each: the recommended pick first, its subtitle
-   saying "Recommended" and why. A single open decision goes through the question tool.
-   For big work, `/ss:clarify` writes a private Claude Docs doc first, by "When the goals
-   get a doc" in `<plugin-root>/skills/clarify/references/goals-doc.md`, and the sheet follows it.
-2. **Say the promise in the sheet's header line or the dialog**: after this, the session
-   runs to the endpoint and asks again only on a real blocker.
-3. **Take the answers as final for this run.** A decision the person skipped keeps its
-   recommended pick only when they said "go with the defaults"; a plain **Skip** leaves it
-   open, by "Read the answer" in the decision-sheet page.
+1. **Ask them through the question tool**, by `<plugin-root>/references/handoff-gate.md`:
+   every open question in one call, up to four, with a default on each (the recommended
+   pick first, its description saying what it does and why). More than four go in further
+   calls in sequence, all before the first edit. For big work, `/ss:clarify` writes a
+   private Claude Docs doc first, by "When the goals get a doc" in
+   `<plugin-root>/skills/clarify/references/goals-doc.md`, and the questions follow it.
+2. **Say the promise in the first question**: after this, the session runs to the endpoint
+   and asks again only on a real blocker.
+3. **Take the answers as final for this run.** A question the person left unanswered keeps
+   its recommended pick only when they said "go with the defaults"; otherwise it stays
+   open, and the session asks it again on its own.
 
-Work that runs the goal loop of `<plugin-root>/references/goal-loop.md` adds the blocks
+Work that runs the goal loop of `<plugin-root>/references/goal-loop.md` adds the questions
 `/ss:clarify` proposes: the goals, numbered, each with its check, "Approve these goals" first,
 what is out of scope, and the round cap ("2 rounds (default)", "No limit", or a number, by
 `goal-loop.md` section 3). Their approval
 is the only time the goals are asked; after it they hold for the run.
 
-UI work adds one block when the person has not already said: "Start on a mockup, or go
+UI work adds one question when the person has not already said: "Start on a mockup, or go
 straight to the real screen?", the mockup first and recommended, by
 `<plugin-root>/references/show-for-review.md`.
 
@@ -42,9 +43,9 @@ A question the session can answer from the code, the repo, the brief or a sensib
 default is not an open question. Decide it, and name the decision in the final report
 under "decided on my own".
 
-In a work session the sheet travels to the orchestrator as one `ss.ask` JSON, by
+In a work session the questions travel to the orchestrator as one message, by
 `<plugin-root>/references/front-contract.md`. A brief that already answers every decision
-needs no sheet: the session starts at once.
+needs none: the session starts at once.
 
 ## Then run without asking
 
@@ -65,7 +66,7 @@ A _real blocker_ is something only the person can settle, or a permission the se
 does not have. Nothing else stops a run. It is one of these:
 
 - **A decision only the person can make**: a product choice, a scope change, a trade-off
-  between two things they asked for, or anything the brief and the first sheet left open
+  between two things they asked for, or anything the brief and the opening questions left open
   and the session cannot pick a safe default for.
 - **A missing permission or access**: a denied tool call, a credential or secret the
   session needs and must not invent, a repo or service it cannot reach.

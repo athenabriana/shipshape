@@ -38,7 +38,7 @@ that lays the boards out as labelled cards, with the board files published besid
 
 ### The banner, every case
 
-One line, at the top of the sheet, of every round's line in the task list and of the
+One line, at the top of the first question, of every round's line in the task list and of the
 report, for as long as the case holds:
 
 | WHEN                                                   | THE BANNER SAYS                                                        |
@@ -87,7 +87,7 @@ person picks a direction before the detail is spent on one.
   shows the main task's key state, and differs from the others in a decision that matters
   (layout, hierarchy, density, flow), not in color alone.
 - **The UI references** (`ui-references.md`) sit on a "References" board beside them.
-- **Ask once** through the question tool or a decision sheet, the surface open first by
+- **Ask once** through the question tool, the surface open first by
   `show-for-review.md` "Open every document in the chat": one line per card on what it does
   and what it gives up, the recommended card first in the options (the recommendation lives
   in the question, not on the cards), plus "None of these: tell me what to change".
@@ -106,7 +106,7 @@ Build the change out on the locked direction: every task the goals name, every s
 passes by, at a desktop width and 390 px. Then run the rounds of `round.md` on it until the
 critic says `ship` and the goals are achieved, before the person sees it.
 
-Ask for approval with the surface open, through the question tool or a decision sheet:
+Ask for approval with the surface open, through the question tool:
 what each board shows, the critic's last verdict and what rides to the build. Each change
 the person asks for, from their comments on the boards, is made on the same surface, the
 rounds run again on what changed, it is republished to the same URL and asked again.

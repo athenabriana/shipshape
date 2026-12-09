@@ -18,7 +18,7 @@ The route never shortens the loop: it runs until the verdicts hold, the round ca
 | standard    | `/ss:review` in its default loop over the commits    |
 | intensive   | `/ss:review` with its `edges` front over the commits |
 
-The goals are the design loop's, by `<plugin-root>/references/design-loop.md`, which runs `<plugin-root>/references/goal-loop.md` on an interface: proposed and approved once in the opening sheet, WCAG AA always among them.
+The goals are the design loop's, by `<plugin-root>/references/design-loop.md`, which runs `<plugin-root>/references/goal-loop.md` on an interface: proposed and approved once in the opening questions, WCAG AA always among them.
 
 ## Endpoint
 

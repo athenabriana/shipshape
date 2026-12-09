@@ -111,8 +111,8 @@ For example:
 
 **When you can't tell what she means**, don't guess. First describe what you built in one
 or two plain lines, the part she is most likely pointing at, so she has something to point
-to. Then ask one decision-sheet question
-(`<plugin-root>/references/decision-sheet.md`): which part, or which change, with the most
+to. Then ask one question
+(`<plugin-root>/references/handoff-gate.md`): which part, or which change, with the most
 likely reading as the recommended pick and **Other** open for her own words. Her answer
 becomes the checklist item.
 
@@ -121,7 +121,7 @@ For example:
 > The status view lists each session as a row: title, then its state as a word, then the
 > PR link. The rows are sorted by last activity.
 
-Then the sheet asks "What should change in how the status view shows sessions?", with
+Then the question reads "What should change in how the status view shows sessions?", with
 "The state: a colored dot instead of a word (Recommended)", "The order: what needs you
 first" and **Other**.
 

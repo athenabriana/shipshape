@@ -36,8 +36,8 @@ A tiny mechanical change, a read only question and a lightweight route skip it.
 
 The goals come from `/ss:clarify`, the goal-definition step of this loop: it maps the problem
 and the code, proposes verifiable goals and what is out of scope, and has them approved
-once. Every skill that needs goals calls it, and its blocks join the caller's opening
-sheet. Goals that already exist skip it: a brief or a front that carries approved goals, a
+once. Every skill that needs goals calls it, and its questions join the caller's opening
+questions. Goals that already exist skip it: a brief or a front that carries approved goals, a
 PR description, a spec or acceptance criteria with WHEN/THEN lines (`/ss:clarify` adds only what
 they leave out), or a playbook's own goals (the bug-fix playbook's reproduction and focused
 test). This page says what a goal is and how it is judged; `/ss:clarify` says how the goals
@@ -99,26 +99,26 @@ answer, the loop works on every other goal.
 ## 3. Check the goals, then approve them once
 
 Read the goals against their sources once, before any build: the request, the brief, the
-decisions file, the code. A contradiction between two sources is raised in the same sheet,
+decisions file, the code. A contradiction between two sources is raised in the same questions,
 each side quoted with its file and line and the recommended pick first.
 
-The person approves the goals once, in the opening decision sheet of `long-run.md`, beside
-every other open question: one block that lists the numbered goals with their checks, the
-deferred ones with their grounds, and the default "Approve these goals" first. The person
-can edit a goal, drop one or add one in the same answer. After that the goals are fixed
+The person approves the goals once, in the opening questions of `long-run.md`, beside
+every other open question: one question that lists the numbered goals with their checks, the
+deferred ones with their grounds, and "Approve these goals (Recommended)" first. The person
+can edit a goal, drop one or add one through the Other answer. After that the goals are fixed
 for the run, and the session asks again only on a real blocker, such as a finding that a
 goal itself is wrong. The one change that needs no ask is an edit the person makes in the
 goals doc themselves, by "Goals that live in a doc" above.
 
-The same sheet asks the round cap, unless the request or the brief already set one: "How
+The same questions ask the round cap, unless the request or the brief already set one: "How
 many scoped rounds after round 1?", with "2 rounds (default)" first, then "No limit", then
 a number the person types. A request that already says "no limit", "sem limite", "until
 it's done" or "no cap" is the no-limit answer, and a number it names is the cap; neither
 asks again. When nobody can answer, the default holds.
 
-- **In a work session**, the block travels in the opening `ss.ask` JSON to the
+- **In a work session**, the question travels in the opening message of questions to the
   orchestrator, by `<plugin-root>/references/front-contract.md`. A brief that already
-  carries approved goals needs no block: they are the goals, copied as written.
+  carries approved goals needs no question: they are the goals, copied as written.
 - **When nobody can answer** (a `/ss:research` run called by an agent, a watcher's tick),
   the session takes its own proposal, writes it in the report, and names it under "decided
   on my own".
@@ -177,7 +177,7 @@ moved, and carries the rest.
   most 3 review rounds") counts round 1 among them, so it is that number less one in
   scoped rounds, and the line records the scoped count.
 - **No limit**, when the person asked for it ("sem limite", "until it's done", "no cap",
-  or "No limit" in the opening sheet): scoped rounds run until every goal is achieved and
+  or "No limit" in the opening questions): scoped rounds run until every goal is achieved and
   the judge is pleased, and only the usage window stops the loop sooner. It still has no
   final full pass.
 
@@ -276,7 +276,7 @@ run again before anything is judged.
 - **The usage window runs low**: stop at a clean step (committed, pushed, the loop folder
   written, reported), by `long-run.md`, and say where the loop stands and the reset time.
 - **The person's cap is reached**: a cap they set in the request, the brief or the opening
-  sheet ("at most 3 rounds", "up to 6 review rounds"), copied word for word. It is the
+  questions ("at most 3 rounds", "up to 6 review rounds"), copied word for word. It is the
   round cap of section 7, higher or lower than the default, and stops the loop the same
   way.
 
@@ -309,11 +309,11 @@ data), none open.` Each goal not achieved is named with what is missing.
 
 | skill or playbook | the goals                                                                                                          | the judge and the end                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `/ss:go`          | standard and intensive routes: `/ss:clarify` first, its blocks in the opening sheet                                | the playbook's own judge; the endpoint waits for every goal achieved                                       |
+| `/ss:go`          | standard and intensive routes: `/ss:clarify` first, its questions in the opening ones                              | the playbook's own judge; the endpoint waits for every goal achieved                                       |
 | `/ss:iterate`     | `/ss:clarify`'s goals, each bar with its check, approved once with the check and the baseline                      | the judge kind picked for the target; `ss-iterate-judge` for a measured bar, then `/ss:review` on the diff |
 | `/ss:review`      | the change's goals, from the PR description, the brief, the linked spec or acceptance criteria; else proposed once | `ss-review-judge`, every goal plus the findings, round 1 and at most 2 scoped rounds                       |
 | design loop       | the brief's goals, WCAG AA always one of them                                                                      | iterate's design judge: `ss-design-critic`, `goals_achieved` and `pleased`, by `design-loop.md`            |
-| `/ss:design`      | asked once in its opening sheet, through `design-loop.md`                                                          | iterate's door for a screen: the critic, then the `ss-a11y-auditor` and the checks script, each round      |
+| `/ss:design`      | asked once in its opening questions, through `design-loop.md`                                                      | iterate's door for a screen: the critic, then the `ss-a11y-auditor` and the checks script, each round      |
 | `/ss:clarify`     | it defines them, approved once; big work gets a goals doc the loop reads and updates each round                    | none of its own: the caller's loop, or on its own the build that follows                                   |
 | `/ss:bug-fix`     | the reproduction fails before the fix and passes after, plus the focused test                                      | the review loop on the fix, every goal checked                                                             |
 | `/ss:research`    | the plan's questions, each answered with verified evidence                                                         | the claim verifier, within its own cap                                                                     |

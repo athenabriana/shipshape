@@ -14,7 +14,7 @@ List everything the old side answers, before writing a single call:
 - **Per route, the cases**: the happy path, each documented error, auth on and off, empty
   and paged results, the edge values of each parameter (by
   `<plugin-root>/skills/clarify/references/edge-categories.md`).
-- **What is out of scope**, named with the person in the decision sheet: a route being
+- **What is out of scope**, named with the person in the opening questions: a route being
   retired, an admin endpoint nobody calls.
 
 Write the inventory to `tools/parity/inventory.json`. The parity goals count against it:
@@ -57,7 +57,7 @@ and a structural diff for each `differs`. Each difference ends one of two ways:
 - **Approved**: the new behavior is the intended one (a bug the old side had, a field
   renamed on purpose). An approved difference is written to `tools/parity/approved.json`
   with the call, the exact diff, the reason and who approved it. The person approves each
-  one, in the opening sheet or as a real blocker mid-loop; the session never approves one
+  one, in the opening questions or as a real blocker mid-loop; the session never approves one
   alone.
 
 The judge gets `approved.json` every round and treats a difference that is not in it, or

@@ -147,7 +147,7 @@ the route names a skill the installed plugin lacks, name the closest one and tel
 Every brief repeats these, whatever the task:
 
 - **Ask once, then run long**, by `<plugin-root>/references/long-run.md`: every open
-  question goes to the orchestrator once, at the start, as one decision sheet with a
+  question goes to the orchestrator once, at the start, as one message of questions with a
   default on each; after that the session runs to its endpoint without asking, never sends
   "should I continue?", and asks again only on a real blocker (a decision only Athena can
   make, a missing permission, or an action reserved for her word). It stops at a clean
@@ -195,7 +195,7 @@ Every brief repeats these, whatever the task:
 - **On an interface task, a mockup first or the real screen, by Athena's pick**, by "A
   mockup first, or the real screen" in `<plugin-root>/references/show-for-review.md`.
   Write her pick in the brief when she gave one. When she did not, the work session asks
-  it in its opening sheet, the mockup recommended. The work session runs `/ss:design`: on
+  it in its opening questions, the mockup recommended. The work session runs `/ss:design`: on
   the mockup path the mockup (a canvas, or an HTML page with no Design type) rebuilds the
   existing screen from screenshots of the running app until the critic confirms the match,
   2 or 3 directions go to her as equal cards and she locks one, code waits for her
@@ -224,8 +224,8 @@ for facts, not for a voice. Write this section into every brief:
 
 - **A question for Athena** goes to the orchestrator through `SendMessage`, with its options,
   the recommended pick and, when it asks for a review, the link to its visual, as the front
-  contract says. Anything bigger than one quick pick goes as one `ss.ask` JSON,
-  by `<plugin-root>/references/decision-sheet.md`, and the orchestrator draws the sheet. Then the work session ends its turn
+  contract says. Several questions go in one message, at most four, and the orchestrator
+  asks them as one `AskUserQuestion` call. Then the work session ends its turn
   and waits.
 - **A proposed project fact** goes to the orchestrator the same way, as the exact line.
 - **A page** (a board, a report) is published as an Artifact, and its URL goes to the

@@ -15,7 +15,7 @@ through the same door as any other run.
 | id            | Label         | What it covers                                                                                     | Available when                                                      | Reference              |
 | ------------- | ------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------- |
 | `correctness` | Correctness   | bugs in the diff, logic, edges, contracts, concurrency, security                                   | the diff is not empty                                               | `front-correctness.md` |
-| `edges`       | Edge cases    | inputs the diff does not handle, walked category by category, each one proven                      | the diff is not empty, and the run is deep or the front was named   | `front-edges.md`       |
+| `edges`       | Edge cases    | inputs the diff does not handle, walked category by category, each one proven                      | the diff is not empty, and the run is deep or something named it    | `front-edges.md`       |
 | `quality`     | Quality       | behavior-preserving cleanup, reuse, simplification, efficiency, dead weight, altitude, consistency | the diff is not empty                                               | `front-quality.md`     |
 | `rules`       | Project rules | deviations from the repo's `CODE_REVIEW_GUIDE.md`                                                  | the root has a guide, or the diff edits a facts file                | `front-rules.md`       |
 | `contract`    | Contract      | the diff built what was agreed, and only that, and contradicts no project fact                     | the brief or the PR body holds acceptance criteria                  | `front-contract.md`    |
@@ -75,8 +75,9 @@ call `/ss:ship` makes. What each field settles:
   design source above.
 - `gh_authenticated`: false makes `threads` and `ci` unavailable together.
 - depth and the ask, resolved by the caller at step 1 (preflight carries no field for
-  them): `edges` is available only when the run is deep or the user named it, so a
-  standard run never offers it at the step 2 question and the loop does not run it. An
+  them): `edges` is available only when the run is deep or something named it (the person,
+  an intensive route or the review gate), so a standard run with none of these never offers
+  it at the step 2 question and the loop does not run it. An
   external PR never offers it: its callers are read with `git grep` on a checkout.
 
 A front whose probe comes back empty is **not offered** and not reported as a
@@ -100,7 +101,9 @@ changed-file list the way the companion's `merge_gate.py` decides a UI change.
   sends none either.
 - A front marked `run` still meets its catalog row: `design` needs a design source or a
   UI the session can render, and without either it is skipped with that reason.
-- `edges` never runs at standard depth; it runs when the run is deep or the front was named.
+- `edges` runs at standard depth only when the front was named: by the person, by an
+  intensive route or by the review gate for secret, permission or money code. It always runs
+  when the run is deep.
 - `rules` runs on a `CODE_REVIEW_GUIDE.md` or an edited facts file, as in the catalog.
 - `contract`, `threads` and `ci` are decided by their own probes, as in the catalog.
 - `standard_fronts` null means the changed-file list could not be read (no merge base, a
@@ -113,15 +116,16 @@ rules unchanged.
 
 ## Depth: three tiers by size, a fourth only when asked
 
-| Diff                                | Correctness angles                                | Edges, when on                  | Quality and contract             | Rules                                  | A11y                    | Design                  | Verify                                   | Sweep   | Report cap |
-| ----------------------------------- | ------------------------------------------------- | ------------------------------- | -------------------------------- | -------------------------------------- | ----------------------- | ----------------------- | ---------------------------------------- | ------- | ---------- |
-| ≲2 files / ≲100 lines               | the first 2 of the angle set, inline (no fan-out) | inline                          | inline                           | inline                                 | inline                  | inline                  | the judge in the loop, else a self-check | none    | 6          |
-| **up to ~10 files / ~500 lines**    | the first angle of the set (1 agent)              | 2 slices (2 agents), when named | 1 agent, the two fronts together | 1 agent, with a `CODE_REVIEW_GUIDE.md` | 1 agent, with a UI file | 1 agent, with a UI file | 1-vote grouped by file                   | none    | 8          |
-| **any larger diff, the large tier** | the first 3 of the angle set (3 agents)           | 3 slices (3 agents), when named | 1 agent each                     | 1 agent, with a `CODE_REVIEW_GUIDE.md` | 1 agent, with a UI file | 1 agent, with a UI file | 1-vote grouped by file                   | none    | 10         |
-| **deep, only on request**           | the whole angle set (up to 5 agents)              | 4 slices (4 agents)             | 1 agent each                     | 1–2 agents                             | 1 agent                 | 1 agent                 | 1-vote grouped by file                   | 1 agent | 15         |
+| Diff                                | Correctness angles                                | Edges, when on                  | Quality and contract             | Rules                                         | A11y                    | Design                  | Verify                                   | Sweep   | Report cap |
+| ----------------------------------- | ------------------------------------------------- | ------------------------------- | -------------------------------- | --------------------------------------------- | ----------------------- | ----------------------- | ---------------------------------------- | ------- | ---------- |
+| ≲2 files / ≲100 lines               | the first 2 of the angle set, inline (no fan-out) | inline                          | inline                           | inline                                        | inline                  | inline                  | the judge in the loop, else a self-check | none    | 6          |
+| **up to ~10 files / ~500 lines**    | the first angle of the set (1 agent)              | 2 slices (2 agents), when named | 1 agent, the two fronts together | 1 agent, with a guide or an edited facts file | 1 agent, with a UI file | 1 agent, with a UI file | 1-vote grouped by file                   | none    | 8          |
+| **any larger diff, the large tier** | the first 3 of the angle set (3 agents)           | 3 slices (3 agents), when named | 1 agent each                     | 1 agent, with a guide or an edited facts file | 1 agent, with a UI file | 1 agent, with a UI file | 1-vote grouped by file                   | none    | 10         |
+| **deep, only on request**           | the whole angle set (up to 5 agents)              | 4 slices (4 agents)             | 1 agent each                     | 1–2 agents                                    | 1 agent                 | 1 agent                 | 1-vote grouped by file                   | 1 agent | 15         |
 
 The middle tier sends two finders at most for the diff itself: one correctness agent and
-one that reads quality and contract together. The a11y and design agents join only when
+one that reads quality and contract together, carrying both fronts' criteria paths and
+caps; with no acceptance criteria it is the quality finder alone. The a11y and design agents join only when
 the diff touches UI files, by "Standard runs the fronts the diff touches", and design
 keeps its own source condition. The sizes are the diff's, counted before the fronts are
 picked; a diff that crosses either limit takes the large tier.

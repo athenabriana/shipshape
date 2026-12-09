@@ -1,6 +1,6 @@
 ---
 name: iterate
-description: Improves something that already exists until a measurable bar is met. Runs when there is a target and a bar (parity with an old API, a benchmark, a flaky test's pass rate, a bot's behavior, a prompt's output, a document against a rubric); solves "keep improving" with no measure of done. Settles the bars through /ss:clarify in one sheet, picks the judge (a parity harness, a benchmark, test reruns, a conversation judge, the design critic, the code reviewer, or your rubric), runs the goal loop until every bar is met and the judge is pleased, then /ss:review on the diff. Outputs the measured trend, the goals line and the verdict. Use when the user says "iterate", "iterate on this", "until parity", "até ter paridade", "until it passes", "until it's faster", "melhore até", "itera nisso", "keep improving until". Don't use it for a new feature (use /ss:clarify), a bug (use /ss:bug-fix), or a diff to judge once (use /ss:review).
+description: Improves something that already exists until a measurable bar is met. Runs when there is a target and a bar (parity with an old API, a benchmark, a flaky test's pass rate, a bot's behavior, a prompt's output, a document against a rubric); solves "keep improving" with no measure of done. Settles the bars through /ss:clarify in one set of questions, picks the judge (a parity harness, a benchmark, test reruns, a conversation judge, the design critic, the code reviewer, or your rubric), runs the goal loop until every bar is met and the judge is pleased, then /ss:review on the diff. Outputs the measured trend, the goals line and the verdict. Use when the user says "iterate", "iterate on this", "until parity", "até ter paridade", "until it passes", "until it's faster", "melhore até", "itera nisso", "keep improving until". Don't use it for a new feature (use /ss:clarify), a bug (use /ss:bug-fix), or a diff to judge once (use /ss:review).
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
@@ -49,14 +49,14 @@ restart. Resume it, and never start round 1 over.
 Run `/ss:clarify` on the target, with the request as its ground. Its goals are the bar: each
 one a WHEN/THEN line whose check is the measurement ("WHEN the 142 recorded calls replay on
 both APIs THEN every response matches after normalization, or its difference is approved").
-Its blocks join the one decision sheet of `<plugin-root>/references/long-run.md`, beside:
+Its questions join the opening ones of `<plugin-root>/references/long-run.md`, beside:
 
 - **The judge kind**, from step 3, the recommended one first.
 - **The cap**, when the person may want one ("at most 5 rounds"); none by default.
 - **The endpoint**: local commits, or handed to `/ss:ship` at the end for a pushed branch
   or a PR.
 
-Goals that already exist skip clarify, by `goal-loop.md` section 1. After the sheet the run
+Goals that already exist skip clarify, by `goal-loop.md` section 1. After the questions the run
 goes to the end and asks again only on a real blocker.
 
 ## 3. Choose the judge

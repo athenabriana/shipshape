@@ -35,8 +35,8 @@ is always one of the goals. Goals that live in a goals doc are read from it each
 
 - **A contradiction** between two sources (a goal of a light theme only and a decisions
   file that keeps a dark one, a settings screen that offers what a goal rules out) is
-  raised once, in the opening decision sheet, each side quoted with its file and line and
-  the recommended pick first. With no sheet left to ask in, take the brief's side and name
+  raised once, in the opening questions, each side quoted with its file and line and
+  the recommended pick first. With nobody left to ask, take the brief's side and name
   it under "decided on my own".
 - **A build-only goal** is the interface's kind of deferred goal: one the target kind cannot carry: on a mockup or a canvas, "built
   from the project's components" or "the live keyboard walk passes". Mark it build only,
@@ -93,10 +93,11 @@ from code alone is never reported as a visual check.
 A round takes all its screenshots with one call. Write the capture script once, at
 `<loop folder>/shots/capture.<ext>`, in whatever the tools at hand drive: a Node or Python
 script over a local Chrome or Chromium's DevTools protocol, Playwright, or the app's own test
-harness. With only an MCP browser (Claude in Chrome, the built-in browser) there is no script
-to run: the round's shots go out as one batched series of MCP calls (`browser_batch` where
-the tool has it), still writing each image to `shots/r<N>/` and still printing only paths. The
-script:
+harness. A headless `chrome --screenshot` call needs no library. An MCP browser (Claude in
+Chrome, the built-in browser) joins only when its screenshot tool saves to a path: the round's
+shots then go out as one batched series of calls (`browser_batch` where the tool has it). A
+tool that returns the image inline would put it in the session's context, so the round uses a
+script instead. The script:
 
 - walks every task, step, state and width the goals name, clicks and types included, and
   writes each image into `shots/r<N>/` under its task-and-step name;

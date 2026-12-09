@@ -4,7 +4,7 @@ Improve something that already exists until a measurable bar is met: parity with
 
 ## Steps
 
-1. Run `iterate`: `/ss:iterate` confirms the target, settles the goals and their bars through `/ss:clarify` in one decision sheet, picks the judge, builds the check and its baseline, and runs the goal loop until every bar is met and the judge is pleased.
+1. Run `iterate`: `/ss:iterate` confirms the target, settles the goals and their bars through `/ss:clarify` in one set of questions, picks the judge, builds the check and its baseline, and runs the goal loop until every bar is met and the judge is pleased.
 2. Run `review` on the diff the loop left: `/ss:review` in its default loop, by the route below.
 3. Report the baseline against the last measurement per goal, the `Goals:` line and the review verdict line, with what it decided on its own.
 
@@ -22,4 +22,4 @@ A screen goes to the `design` playbook instead, which runs the same loop with th
 
 ## Endpoint
 
-Asked once in the opening sheet: local commits, a pushed branch, or an open PR. Shipping is the `ship` playbook, offered at the close.
+Asked once in the opening questions: local commits, a pushed branch, or an open PR. Shipping is the `ship` playbook, offered at the close.
