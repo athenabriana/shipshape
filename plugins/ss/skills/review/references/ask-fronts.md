@@ -19,7 +19,7 @@ options:
   - "Everything that applies (Recommended)": runs the N available fronts in parallel, standard depth.
   - "Correctness plus Rules": bugs in the diff and deviations from CODE_REVIEW_GUIDE.md.
   - "Only <specific front>": <what it covers>.
-  - "Everything, deep review": the same fronts with the whole angle set, the sweep, and agents on Opus; costs a lot more.
+  - "Everything, deep review": the same fronts with the whole angle set and the sweep; costs a lot more.
   - "None, stop here": nothing runs.
 ```
 
