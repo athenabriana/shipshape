@@ -1,6 +1,6 @@
 ---
 name: go
-description: Ship Shape's router, the first door for engineering work. Reach for it before editing code on any non trivial request (a feature, a bug, a refactor). It matches one playbook (investigate, bug-fix, review, design, iterate, ship, babysit, review-setup, learn), sizes the route with scripts/route.py and runs its steps from the todo list. It stays on for later turns. Three rules hold in every session, even one that skips it. Never estimate time or effort, even when asked, and say the scope instead (files, steps, PRs). Ask through the question tool (AskUserQuestion) or a decision sheet with a recommended default on each question, never a list of open questions in prose. Merge only on Athena's word, after the review loop. Use when the user types /ss:go, says "use ss", "do this properly", "add a feature", "fix this bug", "fix it and ship it", "how long will this take", "estimate this", or starts any non trivial engineering task. Not for a one-line change (just do it) or a question about Claude Code.
+description: Ship Shape's router, the first door for engineering work. Reach for it before editing code on any non trivial request (a feature, a bug, a refactor). It matches one playbook (investigate, bug-fix, review, design, iterate, ship, babysit, review-setup, learn), sizes the route with scripts/route.py and runs its steps from the todo list. It stays on for later turns. Three rules hold in every session, even one that skips it. Never estimate time or effort, even when asked, and say the scope instead (files, steps, PRs). Ask through the question tool (AskUserQuestion) with a recommended default on each question, never a list of open questions in prose. Merge only on Athena's word, after the review loop. Use when the user types /ss:go, says "use ss", "do this properly", "add a feature", "fix this bug", "fix it and ship it", "how long will this take", "estimate this", or starts any non trivial engineering task. Not for a one-line change (just do it) or a question about Claude Code.
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
@@ -68,11 +68,11 @@ python3 <plugin-root>/scripts/route.py --blast-radius <low|medium|high> --revers
 
 It prints one line, `<route>: <reason>`. The same facts give the same route on every run.
 
-| Route       | What runs                                                                                                                                                          |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| lightweight | preservation check, mechanical gate, the review loop with only the correctness front, then `/ss:ship`                                                              |
-| standard    | the map and the goals, approved once; mechanical gate, `/ss:review` in its default loop until every goal is achieved, then `/ss:ship`                              |
-| intensive   | the map and the goals, approved once; a blast radius pass over the callers, `/ss:review deep` with its `edges` front until every goal is achieved, then `/ss:ship` |
+| Route       | What runs                                                                                                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| lightweight | preservation check, mechanical gate, the review loop with only the correctness front, then `/ss:ship`                                                                             |
+| standard    | the map and the goals, approved once; mechanical gate, `/ss:review` in its default loop until every goal is achieved, then `/ss:ship`                                             |
+| intensive   | the map and the goals, approved once; a blast radius pass over the callers, `/ss:review` in its default loop with its `edges` front until every goal is achieved, then `/ss:ship` |
 
 Read `references/route.md` once the route is known, before the first edit: it holds the
 review gate, the goals and the goal loop, the overrides and the mechanical gate.
@@ -92,8 +92,8 @@ review gate, the goals and the goal loop, the overrides and the mechanical gate.
 Read `references/run.md` before the first step: it holds each rule below in full.
 
 - **Todo list.** The playbook's steps, word for word, ticked only with their evidence.
-- **Ask once, then run long.** One decision sheet before the first step, endpoint included,
-  then every step to the endpoint without asking, except on a real blocker
+- **Ask once, then run long.** Every open question before the first step, endpoint included,
+  in one `AskUserQuestion` call or a few in sequence, then every step to the endpoint without asking, except on a real blocker
   (`<plugin-root>/references/long-run.md`).
 - **Interface work runs on real visuals**, through the design-review loop of
   `<plugin-root>/references/design-loop.md`.
@@ -103,9 +103,9 @@ Read `references/run.md` before the first step: it holds each rule below in full
 - **In a work session**, the question tool is the orchestrator. A work session never
   starts sessions.
 - **Show it before asking for a review**, by `<plugin-root>/references/show-for-review.md`.
-  Only `/ss:clarify` creates a Claude Docs doc.
-- **Questions** go through the question tool or a decision sheet with a recommended default
-  on each, by `<plugin-root>/references/decision-sheet.md`.
+  A run's memory is a local file; a doc or an Artifact page only when asked or when the decision is visual.
+- **Questions** go through the question tool with a recommended default on each, up to four
+  per call, by `<plugin-root>/references/handoff-gate.md`.
 - **No time or effort estimates**, relative ones included ("small", "quick", "doubles the
   work"). Size is scope (files, steps, PRs), and no deadline is asked for
   (`<plugin-root>/references/voice.md`).

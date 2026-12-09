@@ -70,11 +70,13 @@ The critic pass runs whenever the diff touches UI, by
 `<plugin-root>/references/design-loop.md`:
 
 1. **Render it and take screenshots** of every task the change touches, each step and the
-   states it passes by, at a desktop and a phone width, with the browser or app tools at
-   hand (Claude in Chrome, the built-in browser, the `run` skill, the app's own
-   screenshots). Load each with `ToolSearch` before calling it missing.
-2. **Dispatch one critic**, `subagent_type: "ss:ss-design-critic"`, in the same message as
-   the finders, with the screenshots, the tasks, the resolved design sources, the goals
+   states it passes by, at a desktop and a phone width, with the one capture script of
+   `<plugin-root>/references/design-loop.md` "One capture script per round", over the
+   browser or app tools at hand (Claude in Chrome, the built-in browser, the `run` skill,
+   the app's own screenshots). Load each with `ToolSearch` before calling it missing.
+2. **Dispatch one critic**, `subagent_type: "ss:ss-design-critic"` (Sonnet, by `design-loop.md`
+   "The model: Sonnet"), in the same message as the finders, with the screenshot paths, the
+   tasks, the resolved design sources, the goals
    (the acceptance criteria from the brief or the PR body), the approved mockup as the
    reference when the change came from one, and the cap.
 3. **Read its verdict word first.** `recapture` means the screenshots could not be

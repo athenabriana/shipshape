@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: The second door, for one front of work too big for one session, run across several work sessions. Reach for it when a request spans several PRs, parallel sessions, or a rewrite or migration of a whole service. This Desktop session becomes the orchestrator. It settles the goal with you through /ss:clarify, which creates the front's memory as a private Claude Docs doc, then starts one work session per task with a standalone brief, relays their questions, follows their PRs and CI, and merges only what you authorized in this chat, after each PR's review loop. The orchestrator writes no code and gives no time estimates; work sessions never start sessions. Use when the user says "orchestrate this", "be the orchestrator", "delegate everything", "split this into several PRs", "run these in parallel sessions", "migrate the whole service", "orquestra isso", "seja o orquestrador", "delegue tudo", "várias frentes", or invokes /ss:orchestrate. Don't use it for a single small task (use /ss:go).
+description: The second door, for one front of work too big for one session, run across several work sessions. Reach for it when a request spans several PRs, parallel sessions, or a rewrite or migration of a whole service. This Desktop session becomes the orchestrator. It settles the goal with you through /ss:clarify, which creates the front's memory as a local folder, then starts one work session per task with a standalone brief, relays their questions, follows their PRs and CI, and merges only what you authorized in this chat, after each PR's review loop. The orchestrator writes no code and gives no time estimates; work sessions never start sessions. Use when the user says "orchestrate this", "be the orchestrator", "delegate everything", "split this into several PRs", "run these in parallel sessions", "migrate the whole service", "orquestra isso", "seja o orquestrador", "delegue tudo", "várias frentes", or invokes /ss:orchestrate. Don't use it for a single small task (use /ss:go).
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
@@ -30,8 +30,8 @@ never has to open a work session.
   line, goes to a work session.
 - **Keep product decisions with Athena.** Bring each one through `AskUserQuestion`, at most
   four per call, the recommended pick first, everything the decision needs inside the
-  question. Anything bigger than one quick pick goes in a decision sheet, by
-  `<plugin-root>/references/decision-sheet.md`. A merge ask always uses `AskUserQuestion`.
+  question, by `<plugin-root>/references/handoff-gate.md`; more than four go in calls in
+  sequence. A merge ask goes alone in its own call.
 - **Show it before asking for a review.** A review or an approval comes with a visual,
   built or opened before the question, in the form `<plugin-root>/references/show-for-review.md` picks.
 - **Talk to her in the orchestrator's voice**, by `<plugin-root>/references/voice.md`: warm
@@ -65,9 +65,9 @@ python3 <plugin-root>/scripts/front_pointer.py get
 2. **Clarify the goal and create the front.** Run `/ss:clarify` in this session to open
    the front: it settles the goal in her words and the acceptance criteria as WHEN/THEN
    lines, each with its check, asks her once, then picks the home and the slug, creates the
-   front (a doc front when the Docs tools load, a file front otherwise), records the
-   pointer, opens a doc front for her, and writes the opening sections, by "The front doc,
-   when `/ss:orchestrate` calls" in `<plugin-root>/skills/clarify/references/goals-doc.md`. These are the front's goals, by
+   front (a file front, or a doc front only when she asked for one), records the
+   pointer, and writes the opening sections, by "The front, when `/ss:orchestrate` calls"
+   in `<plugin-root>/skills/clarify/references/goals-doc.md`. These are the front's goals, by
    `<plugin-root>/references/goal-loop.md`, and her sign-off is their approval. The
    orchestrator creates no Claude Docs doc itself: from here it keeps the front's running
    state up to date.
@@ -110,7 +110,7 @@ no front location, and it forbids starting sessions.
 
 ## What the mode needs
 
-The desktop app's session tools and, for a doc front, the Docs tools; load deferred ones
+The desktop app's session tools and, for a doc front she asked for, the Docs tools; load deferred ones
 with `ToolSearch`. Read `references/session-tools.md` before the first session tool call
 for the tool table, how to wait without polling (`wake_when_done`, `notify_when_idle`), and
 the limits to say out loud (a turn begun by another session's message starts none, Remote

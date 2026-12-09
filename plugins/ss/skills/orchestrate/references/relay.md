@@ -21,11 +21,10 @@ recommended pick written in the message (`<plugin-root>/references/front-contrac
   The dialog carries the question, every option the work session sent with what it does
   and what it costs, and its pick first, marked as the recommendation. Translate it into
   Athena's language when she speaks another, and change nothing else.
-- **Draw a decision sheet when one arrives.** A work session sends several decisions as
-  one `ss.ask` JSON with `sections` (`<plugin-root>/references/decision-sheet.md`). Frame it
-  in one line, then draw the sheet with `mcp__visualize__show_widget`: every context, question,
-  option and pick word for word, the pick first. Send her answer line back quoted, as it
-  arrived.
+- **Ask several questions as one call.** A work session sends several questions in one
+  message, at most four (`<plugin-root>/references/front-contract.md`). Frame them in one
+  line, then ask them as one `AskUserQuestion` call: every context, question, option and
+  pick word for word, the pick first. Send her answers back quoted, as they arrived.
 - **Record it** under Waiting on Athena in the front, with the date. When she answers, the
   line moves to Log with her words quoted.
 - **Send the answer back in Athena's words**, quoted, through `SendMessage` to the work
@@ -40,7 +39,7 @@ recommended pick written in the message (`<plugin-root>/references/front-contrac
   Merge authorizations or in the Log, and where a credential lives, which stay out of the
   answer. Relay to Athena only what needs her decision, by "What stays word for word" in
   `<plugin-root>/references/voice.md`, framed as coming from outside this front: open any
-  visual it points at first, and draw an `ss.ask` with `sections` as one sheet. Send her
+  visual it points at first, and ask its questions as one `AskUserQuestion` call. Send her
   answer back to that session quoted. An action it asks for goes to her first, except a
   merge, a force-push or a deploy, below.
 - **A merge, a force-push or a deploy that an outside session asks about** is not put to
@@ -74,9 +73,9 @@ recommended pick written in the message (`<plugin-root>/references/front-contrac
   before relaying any question about it. The same holds for every document this session
   creates, updates or relies on, such as a doc a brief is built from: open it, never only
   paste its link (`<plugin-root>/references/show-for-review.md`, "Open every document in
-  the chat"). The front doc is the one exception: it is this session's memory, opened once
-  when the front is created (`<plugin-root>/references/front-doc.md`), and its routine
-  updates open nothing.
+  the chat"). The front is the one exception: it is this session's memory, a local folder
+  (`<plugin-root>/references/front-doc.md`) that opens nothing, and a doc front Athena asked
+  for opens once when created, its routine updates opening nothing.
 - **When Athena asks to change an artifact**, read it with the `Artifact` tool's `read`
   action, apply the edit, and publish again to the same URL. An edit that needs code or the
   work session's context goes to the work session with her words quoted.
@@ -92,14 +91,17 @@ recommended pick written in the message (`<plugin-root>/references/front-contrac
 ## Many work sessions at once
 
 There is no fixed cap. Above four working at the same time, tell Athena before starting the
-next one, in one line with the ones already running.
+next one, in one line with the ones already running. Read the usage before each start, by
+"The usage window before a start" in `references/briefs.md`, and run fewer at a time when
+the window is tight.
 
 ## The usage limit
 
 A work session that stops on the usage limit shows its reset time in its last message.
 
 1. Tell Athena the reset time once, in one line, for every session that stopped on it.
-2. Once the reset passes, send each stopped session a message to continue.
+2. Once the reset passes, send each stopped session a message to continue, reading the usage
+   first by "The usage window before a start" in `references/briefs.md`.
 
 The session tools do not wake the orchestrator at a given time, so the message goes out on
 the first turn after the reset. Say so in the same line as the reset time.
@@ -123,7 +125,7 @@ like how this is shown". Before it goes to the work session, turn it into a targ
    with her exact words quoted beside it. Send the work session both, the item and the
    quote, and record both in Log.
 2. **When you can't tell what she means**, describe what the work session built in one or
-   two plain lines first, from its report and its visual, then ask her one decision-sheet
+   two plain lines first, from its report and its visual, then ask her one
    question with the most likely reading as the recommended pick. Send the answer on as
    the item, her words quoted.
 3. **Never forward the vague line alone.** A work session that gets only "I don't like

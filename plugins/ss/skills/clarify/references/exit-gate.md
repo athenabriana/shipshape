@@ -4,9 +4,9 @@ Clarify reads this at step 8, when it runs on its own and no caller's loop follo
 Bare `goal-loop.md` names `<plugin-root>/references/goal-loop.md`.
 
 First **show what the person is signing off on**, as a visual built before the question, by
-`<plugin-root>/references/show-for-review.md`: the goals doc opened for them when the work
-is big (or the brief or front doc the goals were written to, opened for them), else the
-block as an inline visual in the chat, and an interface on a Design canvas. Show what it
+`<plugin-root>/references/show-for-review.md`: the goals themselves in the question (or in a
+doc, when the person asked for one, opened for them), else the block as an inline visual in
+the chat, and an interface on a Design canvas. Show what it
 does and why in two or three lines, the load-bearing goals, the work in order, and what is
 still open.
 

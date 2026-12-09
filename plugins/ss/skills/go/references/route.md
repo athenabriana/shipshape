@@ -8,9 +8,10 @@ open PR endpoint, the goals and the goal loop, the overrides, and the mechanical
 
 On the open PR endpoint, every route ends with the `/ss:review` loop on the PR's latest
 head, once CI is green, before the handoff: a PR never goes up for merge without it
-(`<plugin-root>/references/review-gate.md`). Deep depth when the change touches code that
-reads, stores, sends or checks a secret or a permission, or handles money; standard
-otherwise; said in one line.
+(`<plugin-root>/references/review-gate.md`). Standard depth, with the `edges` front named when
+the change touches code that reads, stores, sends or checks a secret or a permission, or
+handles money, and on the intensive route; said in one line. Deep runs only when the person
+asks for it.
 
 ## Goals on the standard and intensive routes
 
@@ -19,8 +20,8 @@ loop, by `<plugin-root>/references/goal-loop.md`:
 
 - **First**, before the first edit: run `/ss:clarify`, which maps the problem and the code and
   proposes verifiable goals (numbered WHEN/THEN lines, each with its check: a test, a
-  command, a screenshot or a cited source) and what is out of scope. Its blocks join the
-  opening decision sheet, "Approve these goals" recommended, beside the endpoint and every
+  command, a screenshot or a cited source) and what is out of scope. Its questions join the
+  opening ones, "Approve these goals" recommended, beside the endpoint and every
   other open question. Goals that already exist skip it, by `goal-loop.md` section 1: a
   brief that carries approved goals (a work session asks nothing about them), and a
   playbook's own goals (the bug-fix playbook's reproduction and focused test), which stand

@@ -8,7 +8,7 @@ shares.
 ## 1. Write the rubric
 
 - **From the person's words**, when they gave criteria, copied as written and numbered.
-  Otherwise propose them in the decision sheet, each with a default the person can edit.
+  Otherwise propose them in the opening questions, each with a default the person can edit.
 - **One criterion per line, each observable**: "every claim cites a file and line", "under
   300 words", "names the next step in its last sentence". A criterion like "clear" or
   "good" is rewritten into what would show it.
@@ -17,7 +17,7 @@ shares.
 - **An example per level** when the scale has more than two, so a fresh judge reads the
   levels the same way every round.
 
-Write it to `tools/rubric.md` and put it in the sheet with the goals.
+Write it to `tools/rubric.md` and put it in the questions with the goals.
 
 ## 2. Fix the samples
 

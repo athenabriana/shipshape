@@ -17,14 +17,15 @@ the review gate on a PR.
 
 ## Ask once
 
-**Ask once.** For big work, write the doc first, by "What the doc holds" in `goals-doc.md` (when
-`/ss:orchestrate` calls, the front doc is the doc). One decision sheet carries the goals
-block ("Approve these goals" first, editable in the same answer), the out of scope
-block, the round cap block when the request set none ("2 rounds (default)", "No limit", or
+**Ask once.** For big work, write the file first, by "What the file holds" in `goals-doc.md` (when
+`/ss:orchestrate` calls, the front folder is the file). One call of questions carries the goals
+("Approve these goals" first, editable through the Other answer), the out of scope
+list, the round cap when the request set none ("2 rounds (default)", "No limit", or
 a number, by `goal-loop.md` section 3), and every gray area of what gets built that genuinely could go more than one
 way, each with concrete options and your pick first, by `goal-loop.md` section 3 and
 `<plugin-root>/references/long-run.md`. On the single call most expensive to get wrong, give the options without marking your
 pick, so the answer is the person's own. A technical detail is the builder's and is not
 asked, unless only the person can make it (a stack settled elsewhere, a contract another
-system depends on). When a caller has an opening sheet of its own, these blocks join it
-instead of opening a second one.
+system depends on). More than four questions go in calls in sequence, by `<plugin-root>/references/handoff-gate.md`.
+When a caller has opening questions of its own, these join them
+instead of opening a second round.

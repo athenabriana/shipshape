@@ -3,7 +3,7 @@
 When the project has no design system (no token source the build reads and no visual
 direction, by `<plugin-root>/skills/review/references/front-design.md` §1), `/ss:design`
 offers to write one small contract before the first direction, so every board, every round
-and the build draw from the same named values. The opening sheet asks it, "Write a design
+and the build draw from the same named values. The opening questions ask it, "Write a design
 contract (DESIGN.md) first?", yes first and recommended, unless the request already
 settled it. In critique mode it is offered at the gate, never written unasked.
 

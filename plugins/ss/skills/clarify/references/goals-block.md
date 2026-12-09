@@ -4,14 +4,13 @@ Clarify reads this at step 8, before it writes the approved goals.
 
 The approved goals land as one block, written where the caller said:
 
-- **A path the caller gave** (a brief file, a front doc, a PR description): write the block
-  there. A block from an earlier round in the same place is replaced whole.
-- **No path, and the work is big**: the goals doc, by "What the doc holds" in `goals-doc.md` (or `goals.md`,
-  by "No Docs tools").
+- **A path the caller gave** (a brief file, a front's `NOW.md`, a PR description): write the
+  block there. A block from an earlier round in the same place is replaced whole.
+- **No path, and the work is big**: the goals file, by "What the file holds" in `goals-doc.md`.
 - **No path otherwise**: write the block into chat, as the last thing before the gate or
   the hand-off.
 
-Clarify creates no other file (beyond `goals.md`, by "No Docs tools" in `goals-doc.md`) and commits nothing.
+Clarify creates no other file (beyond `goals.md`, by "What the file holds" in `goals-doc.md`) and commits nothing.
 
 ```markdown
 ## Goals

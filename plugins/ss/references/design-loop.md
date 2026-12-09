@@ -30,13 +30,13 @@ in every round.
 
 The goals are proposed, checked against their sources and approved once, by `goal-loop.md`
 sections 2 and 3, with the design sources and the target itself among the sources. WCAG AA
-is always one of the goals. Goals that live in a goals doc are read from it each round, by
-"Goals that live in a doc" in `goal-loop.md`. Two cases are the interface's own:
+is always one of the goals. Goals that live in a goals file are read from it each round, by
+"Goals that live in a file" in `goal-loop.md`. Two cases are the interface's own:
 
 - **A contradiction** between two sources (a goal of a light theme only and a decisions
   file that keeps a dark one, a settings screen that offers what a goal rules out) is
-  raised once, in the opening decision sheet, each side quoted with its file and line and
-  the recommended pick first. With no sheet left to ask in, take the brief's side and name
+  raised once, in the opening questions, each side quoted with its file and line and
+  the recommended pick first. With nobody left to ask, take the brief's side and name
   it under "decided on my own".
 - **A build-only goal** is the interface's kind of deferred goal: one the target kind cannot carry: on a mockup or a canvas, "built
   from the project's components" or "the live keyboard walk passes". Mark it build only,
@@ -65,7 +65,8 @@ tells you what was meant; the screenshot tells you what the user gets.
 
 - **Run it.** Start the app, page or component in an isolated instance (a dev server on
   its own port, a debug build, a story), never the instance the person is using.
-- **Capture it** with whatever is at hand, in this order of preference:
+- **Capture it** with whatever is at hand, in this order of preference, driven by the
+  capture script of "One capture script per round" below:
   1. **Claude in Chrome** (`mcp__claude-in-chrome__*`), loaded by the `chrome-browser`
      skill: navigate, resize, act, and screenshot.
   2. **The built-in browser** of the desktop app, by its own skill.
@@ -87,6 +88,40 @@ When no tool can render the interface, say so in one line in the report and run 
 critic on the closest real visual there is (a canvas export, a mockup image). A review
 from code alone is never reported as a visual check.
 
+## One capture script per round
+
+A round takes all its screenshots with one call. Write the capture script once, at
+`<loop folder>/shots/capture.<ext>`, in whatever the tools at hand drive: a Node or Python
+script over a local Chrome or Chromium's DevTools protocol, Playwright, or the app's own test
+harness. A headless `chrome --screenshot` call needs no library. An MCP browser (Claude in
+Chrome, the built-in browser) joins only when its screenshot tool saves to a path: the round's
+shots then go out as one batched series of calls (`browser_batch` where the tool has it). A
+tool that returns the image inline would put it in the session's context, so the round uses a
+script instead. The script:
+
+- walks every task, step, state and width the goals name, clicks and types included, and
+  writes each image into `shots/r<N>/` under its task-and-step name;
+- writes the round's other captures beside the images when the round needs them: the
+  region crops of `create.md` "Build and compare", the focus walk and the accessibility tree
+  of `a11y-pass.md` section 3, and the style snapshot of `round.md` "The checks script";
+- checks that each file exists and is not empty;
+- prints only the paths it wrote, one per line, and one line for each capture that failed,
+  with why.
+
+A scoped round passes the script the screens to take again, so it covers the changed
+screens and every screen an open finding cites in the same single call. When the script
+breaks, fix it once and keep it for the next round. The same single call covers the
+`render_canvas.py shoot` of a canvas, which already takes every board in one run.
+
+## Only the judges read the images
+
+The session that runs the loop works from paths. It hands each round's paths to the
+`ss-design-critic` and the `ss-a11y-auditor`, and those two agents open the PNGs; a run that
+has no `Agent` tool is the one exception, where the session critiques the shots itself
+("self-judged", below). A capture that cannot be judged comes back as the critic's
+`recapture`, with the reason, so the session never needs to look. A contact sheet and a
+board built for the person are made from the files, the same way.
+
 ## Dispatch the critic
 
 One critic per round: one `Agent` call with `subagent_type: "ss:ss-design-critic"`, fresh
@@ -102,7 +137,9 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
 4. The round's work: round 1, everything; a scoped round, the critic's own open
    findings with their numbers (never another checker's), the screens that changed, the fix groups applied, and the
    cost line of `goal-loop.md` section 7 (the screens captured again and carried, the
-   agents dispatched and skipped with each reason).
+   agents dispatched and skipped with each reason). Beside an open finding goes the
+   builder's question when its words were not enough to fix from ("which of the two
+   buttons?"); the critic answers it in that finding's `evidence`.
 5. The goals: the brief's goals and acceptance criteria, numbered, copied as written, each
    build-only goal marked with its ground. The critic judges each one.
 6. The reference, when there is one: the screenshot of the app that a mockup rebuilds, or
@@ -114,18 +151,28 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
    in the brief.
 
 The critic's file caps its answer at 1,200 words, findings only. The builder keeps that
-object and reads the screenshots it cites, never a transcript of the critic's reading.
+object and fixes from what each finding says it saw, its screenshot path and the file, never
+a transcript of the critic's reading. A finding the builder cannot act on from its words goes
+back as the question of item 4, and a screenshot the critic needs goes in `missing`.
 
 Never send the builder's own opinion, a self-score, the time spent, the history of the
 build, or any automated finding (the a11y auditor's, the checks script's, the design system
 pass's): those join the pool after the critic returns, by
 `<plugin-root>/skills/design/references/round.md`. The critic judges what is on the screen.
 
-When `Agent` cannot dispatch `ss:ss-design-critic`, run a `general-purpose` subagent whose
-prompt opens with the body of `<plugin-root>/agents/ss-design-critic.md` below its
-frontmatter, verbatim. Say so in one line. With no `Agent` tool at all, critique the
+When `Agent` cannot dispatch `ss:ss-design-critic`, run a `general-purpose` subagent with
+`model: "sonnet"` whose prompt opens with the body of
+`<plugin-root>/agents/ss-design-critic.md` below its frontmatter, verbatim. Say so in one
+line. With no `Agent` tool at all, critique the
 screenshots yourself against that file, and mark the round "self-judged" in the report,
 under the degraded banner of `<plugin-root>/skills/design/references/create.md`.
+
+### The model: Sonnet
+
+`ss-design-critic` and `ss-a11y-auditor` declare `model: sonnet` in their definitions, so
+every dispatch of either runs on Sonnet with no `model` field on the call, at every depth and
+in every skill that dispatches them. A `general-purpose` fallback does not read that
+frontmatter, so it passes `model: "sonnet"` itself. The session's own model keeps the fixes.
 
 ## Scoped rounds
 
@@ -159,7 +206,7 @@ them by severity; the rest stay open and ride to the next round, by
   fixed by taking it.
 - **End the round at a clean step**: commit the code that changed, or republish a canvas
   to its own URL, and write `state.json`.
-- **Take new screenshots** of every task the fixes touched, then dispatch a fresh critic
+- **Take new screenshots** of every task the fixes touched, with the round's one script call, then dispatch a fresh critic
   with its own open findings, scoped by the section above.
 
 ## Convergence

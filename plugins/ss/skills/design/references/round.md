@@ -13,12 +13,13 @@ the build) and in critique mode:
 
 1. **Screenshots.** Render the target and capture every task the goals name, each step and
    the states it passes by (empty, loading, error, disabled, hover, focus, overflow), at a
-   desktop width and at 390 px, by `design-loop.md` "Real visuals, always", into
-   `shots/r<N>/`. A canvas or a mockup is rendered by `canvas-target.md`. After round 1 the
-   round is scoped, by `design-loop.md` "Scoped rounds". With the browser in hand, run the
-   rendered accessibility checks (`a11y-pass.md` §3) and take the style snapshot the checks
-   script reads ("The checks script" below). On a build against its mockup, capture the
-   regions too, by `create.md` "Build and compare".
+   desktop width and at 390 px, with the one capture script of `design-loop.md` "One capture
+   script per round", into `shots/r<N>/`. A canvas or a mockup is rendered by
+   `canvas-target.md`. After round 1 the round is scoped, by `design-loop.md` "Scoped
+   rounds". The same call runs the rendered accessibility checks (`a11y-pass.md` §3), takes
+   the style snapshot the checks script reads ("The checks script" below) and, on a build
+   against its mockup, the regions of `create.md` "Build and compare". Keep the paths it
+   prints: the session opens no image.
 2. **The critic first, isolated.** One `Agent` call with
    `subagent_type: "ss:ss-design-critic"`, fresh and memoryless, with the prompt
    `design-loop.md` "Dispatch the critic" lists. Its prompt carries **no automated
@@ -126,10 +127,11 @@ judgment, so they never depend on the critic's eye:
   `--tokens` is given.
 
 It reads a style snapshot of the rendered page: a JSON list of the visible text elements
-with their tag, text, computed color, effective background, font size and weight. Take it
-in the browser with the snippet the script prints (`design_checks.py snippet`), run through
-`evaluate_script` (Chrome DevTools MCP) or `javascript_tool` (Claude in Chrome), and save
-the result as `shots/r<N>/<screen>-<width>.styles.json`. Then:
+with their tag, text, computed color, effective background, font size and weight. The
+round's capture script runs the snippet `design_checks.py snippet` prints on each screen and
+writes the result as `shots/r<N>/<screen>-<width>.styles.json`; with an MCP browser, run it
+through `evaluate_script` (Chrome DevTools MCP) or `javascript_tool` (Claude in Chrome)
+inside the round's batched calls and save it the same way. Then:
 
 ```bash
 python3 <plugin-root>/scripts/design_checks.py check shots/r1/home-1440.styles.json --tokens DESIGN.md --surface admin

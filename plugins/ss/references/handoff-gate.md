@@ -7,13 +7,14 @@ what usually comes next") without ever deciding for them.
 
 ## Why the tool (applies to any question, not just gates)
 
-Anything expecting an answer goes through `AskUserQuestion` for one quick pick, or
-through a decision sheet for anything bigger: two or more decisions, a line of context,
-or typed details (`<plugin-root>/references/decision-sheet.md`). When in doubt, the
-sheet. A merge ask always uses `AskUserQuestion`. A question printed as plain text has no response path, so the
-flow stalls. The tool auto-provides
-an "Other" free-text option; a manual "Other"/"Change something" option is
-redundant.
+Anything expecting an answer goes through `AskUserQuestion`, up to 4 questions per call.
+Decisions that belong together go out in one call, the highest stakes first; more than 4
+go in several calls in sequence. In each question the recommended pick comes first, with
+`(Recommended)` in its label. A merge, a force-push or a deploy is asked alone, in its own
+call, by `<plugin-root>/references/review-gate.md`. A question printed as plain text has
+no response path, so the flow stalls. The tool auto-provides an "Other" free-text option,
+which is also where a typed detail goes (a name, a reason, a date); a manual
+"Other"/"Change something" option is redundant.
 
 **The call carries what it takes to decide.** Whoever answers is looking at the
 dialog, not at the transcript above it, so the reasoning has to travel inside the

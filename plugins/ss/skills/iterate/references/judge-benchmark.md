@@ -11,7 +11,7 @@ token cost. This page says how to measure it so the number holds. Read
   for a throughput, the peak for memory, bytes for a size. The bar names the statistic:
   "p95 under 200 ms", never "faster".
 - **The workload**: the exact input, its size and its mix, written to `tools/` and fixed.
-  A workload that is not like real use is named so in the sheet.
+  A workload that is not like real use is named so in the opening questions.
 - **The environment**: the machine, the build mode (release, not debug), the data set, what
   else runs. The same environment every round; say it in the report.
 
@@ -19,7 +19,7 @@ token cost. This page says how to measure it so the number holds. Read
 
 - **Warmup** runs that are thrown away (caches, JIT, connection pools).
 - **Repeats**: enough runs that the spread is small next to the gap to the bar; at least 10
-  for a timing, and the count goes in the sheet with the goals.
+  for a timing, and the count goes in the questions with the goals.
 - **Each run's raw value kept** in `rounds/r<N>/`, not only the summary, so the judge can
   see the spread and the outliers.
 - **One command** that runs warmup, repeats and the summary, and prints the statistic the

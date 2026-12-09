@@ -56,7 +56,7 @@ change to the target:
    (a benchmark the project keeps, a parity test suite). Python stdlib or the project's own
    test runner, whichever the target already uses.
 2. Run it on the baseline. Fix the check, never the target, until it runs end to end.
-3. Put its command, its inputs and the baseline's numbers in the decision sheet with the
+3. Put its command, its inputs and the baseline's numbers in the opening questions with the
    goals, so the person approves the bar and the way it is measured together.
 
 When the check needs something this session cannot reach (production traffic, a paid

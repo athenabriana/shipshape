@@ -107,6 +107,15 @@ clean step when the cap is reached, or earlier when the plan's usage window runs
 no time estimates and asks her for no deadline. With no cap, write "no cap: the endpoint,
 the usage window and each loop's round cap bound the run".
 
+## The usage window before a start
+
+Before starting or resuming several work sessions at once, read the plan's usage with
+`mcp__ccd_session_mgmt__get_usage` (load it with `ToolSearch` when it is deferred). When the
+5-hour window is tight, run fewer sessions at a time: start or resume the ones the front
+needs first, and the rest as the window allows, with one line to Athena naming which ones
+wait. A loop's rounds stay as Athena set them, uncapped where she set them uncapped: the
+number of sessions running at once is the lever, never a cap the orchestrator adds.
+
 ## The endpoint
 
 Name one: a local commit, a pushed branch, or an open PR. A code task defaults to an open
@@ -138,12 +147,13 @@ the route names a skill the installed plugin lacks, name the closest one and tel
 Every brief repeats these, whatever the task:
 
 - **Ask once, then run long**, by `<plugin-root>/references/long-run.md`: every open
-  question goes to the orchestrator once, at the start, as one decision sheet with a
+  question goes to the orchestrator once, at the start, as one message of questions with a
   default on each; after that the session runs to its endpoint without asking, never sends
   "should I continue?", and asks again only on a real blocker (a decision only Athena can
   make, a missing permission, or an action reserved for her word). It stops at a clean
   step before the usage window runs out.
-
+- **Compact at about 100,000 tokens of context**, at the next clean step, by "Compact at a
+  clean step" in `<plugin-root>/references/long-run.md`.
 - **Athena's global rules, copied word for word** from her global `CLAUDE.md` and the
   project's. Whatever rule she has there, such as where checks run or where the session
   may post, is a rule of the brief, not an example to pick from.
@@ -170,9 +180,9 @@ Every brief repeats these, whatever the task:
   and the report says which, with each open goal and finding.
 - **Review your own PR before reporting done**, by
   `<plugin-root>/references/review-gate.md`. Once CI is green, run `/ss:review` (the loop)
-  on the PR's latest head, at deep depth (`/ss:review deep`) when the change touches
-  code that reads, stores, sends or checks a secret or a permission, or handles money, and
-  standard otherwise, said in one line. Fix or refuse what the judge
+  on the PR's latest head, at standard depth with its `edges` front when the change touches
+  code that reads, stores, sends or checks a secret or a permission, or handles money,
+  said in one line. Fix or refuse what the judge
   finds, follow CI to green again, and let the loop write its verdict line into the PR
   description. A commit after the loop makes the verdict stale: run the loop again on the
   delta. On a UI change the design loop runs too, and its `Design:` line goes in the PR
@@ -185,7 +195,7 @@ Every brief repeats these, whatever the task:
 - **On an interface task, a mockup first or the real screen, by Athena's pick**, by "A
   mockup first, or the real screen" in `<plugin-root>/references/show-for-review.md`.
   Write her pick in the brief when she gave one. When she did not, the work session asks
-  it in its opening sheet, the mockup recommended. The work session runs `/ss:design`: on
+  it in its opening questions, the mockup recommended. The work session runs `/ss:design`: on
   the mockup path the mockup (a canvas, or an HTML page with no Design type) rebuilds the
   existing screen from screenshots of the running app until the critic confirms the match,
   2 or 3 directions go to her as equal cards and she locks one, code waits for her
@@ -194,7 +204,10 @@ Every brief repeats these, whatever the task:
 - **On an interface task, check every change on real visuals**: screenshots of the running
   thing, taken through the browser or app tools the session has (Claude in Chrome, the
   built-in browser, the `run` skill, or the app's own screenshots), never only by reading
-  code. Run the design-review loop of `<plugin-root>/references/design-loop.md` (build,
+  code. One capture script takes every state and width of a round in a single call, and
+  only the critic and the auditor open the images, by "One capture script per round" and
+  "Only the judges read the images" in `<plugin-root>/references/design-loop.md`. Run the
+  design-review loop of that page (build,
   screenshot, the `ss-design-critic` agent, fix, repeat) until the critic is pleased and
   the brief's goals are achieved. It runs round 1 and at most 2 scoped rounds, unless Athena
   set another cap in the brief or asked for no limit, and the usage window can stop it
@@ -211,8 +224,8 @@ for facts, not for a voice. Write this section into every brief:
 
 - **A question for Athena** goes to the orchestrator through `SendMessage`, with its options,
   the recommended pick and, when it asks for a review, the link to its visual, as the front
-  contract says. Anything bigger than one quick pick goes as one `ss.ask` JSON,
-  by `<plugin-root>/references/decision-sheet.md`, and the orchestrator draws the sheet. Then the work session ends its turn
+  contract says. Several questions go in one message, at most four, and the orchestrator
+  asks them as one `AskUserQuestion` call. Then the work session ends its turn
   and waits.
 - **A proposed project fact** goes to the orchestrator the same way, as the exact line.
 - **A page** (a board, a report) is published as an Artifact, and its URL goes to the
@@ -243,7 +256,8 @@ reports done:
 1. Run the project in an isolated instance (the next section says how), so it never touches
    the instance Athena is using.
 2. Walk every behavior the change affects.
-3. Take a screenshot of each state, with the browser or app tools the session has.
+3. Take a screenshot of each state with the round's one capture script, over the browser or
+   app tools the session has, and hand the printed paths to the judges.
 4. Run the design-review loop of `<plugin-root>/references/design-loop.md` on those
    screenshots: the `ss-design-critic` agent judges them, the session fixes what it finds,
    and the loop repeats until the critic is pleased and the goals are achieved, or the

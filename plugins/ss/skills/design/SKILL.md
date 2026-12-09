@@ -33,7 +33,7 @@ login is asked for once; credentials are never invented or stored.
 ## The degraded banner
 
 Whenever part of the loop cannot run as written (no Design type, so the mockup is HTML; no
-subagents; a board that does not render; no renderer; the checks script failing), the sheet,
+subagents; a board that does not render; no renderer; the checks script failing), the first question,
 every round's line and the report open with `⚠️ DEGRADED: <what is missing> (<what runs
 instead>)`, by `references/create.md` "The surface".
 
@@ -58,10 +58,10 @@ references once, by `<plugin-root>/references/ui-references.md`.
 
 ## 3. Ask once, then run
 
-Follow `<plugin-root>/references/long-run.md`: one decision sheet
-(`<plugin-root>/references/decision-sheet.md`), then run to the end, asking again only on a
-real blocker or the direction lock of step 4. Read `references/setup.md` "The decision
-sheet" for its blocks: the goals with WCAG AA always one of them, their contradictions,
+Follow `<plugin-root>/references/long-run.md`: the opening
+questions (`<plugin-root>/references/handoff-gate.md`), then run to the end, asking again only on a
+real blocker or the direction lock of step 4. Read `references/setup.md` "The opening
+questions" for them: the goals with WCAG AA always one of them, their contradictions,
 mockup first or straight to the real screen (mockup first, recommended), the design
 contract, a cap. On code, work on `design/<slug>` when the tree is on the default branch.
 
@@ -141,7 +141,7 @@ read `references/report-and-edges.md` "Edge cases".
 
 ## Bundled resources
 
-- `references/setup.md`: steps 1 to 3, the mode, the target, the codebase read and the sheet.
+- `references/setup.md`: steps 1 to 3, the mode, the target, the codebase read and the opening questions.
 - `references/create.md`: the surface and the banner, the faithful rebuild, the directions, the lock, build and compare.
 - `references/design-contract.md`: the root `DESIGN.md` and its surface sections, for a project with no design system.
 - `references/round.md`: steps 5 and 6, a round, the verdict words, the fixes and the refusals.

@@ -1,6 +1,6 @@
 ---
 name: clarify
-description: Clarifies the goals and settles open decisions before work starts, the first step of the goal loop. Maps the problem and the code, asks what it needs in one decision sheet with a recommended default on each question, and proposes numbered WHEN/THEN goals, each with its check, plus what is out of scope, approved once. For big work (several PRs, repos or fronts, other readers, revisited across sessions) it writes a private Claude Docs doc first; it is the only ss skill that creates a planning doc, the front doc included. Hands the goals to the caller's loop, or offers to build or stop. Use when the user says "clarify", "esclarece", "scope this", "define os objetivos", "let's plan", "write a planning doc", "write a spec", "escreve um doc de planejamento", "help me decide", "ask me what you need", "ask me what matters", "me ajuda a decidir", "what should we build", or starts a non trivial feature. Don't use it for small mechanical changes (just do those) or to find bugs (use /ss:review).
+description: Clarifies the goals and settles open decisions before work starts, the first step of the goal loop. Maps the problem and the code, asks what it needs through the question tool with a recommended default on each question, and proposes numbered WHEN/THEN goals, each with its check, plus what is out of scope, approved once. For big work (several PRs, repos or fronts, other readers, revisited across sessions) it writes a local goals file first, and a Claude Docs doc only when you ask for one. Hands the goals to the caller's loop, or offers to build or stop. Use when the user says "clarify", "esclarece", "scope this", "define os objetivos", "let's plan", "write a planning doc", "write a spec", "escreve um doc de planejamento", "help me decide", "ask me what you need", "ask me what matters", "me ajuda a decidir", "what should we build", or starts a non trivial feature. Don't use it for small mechanical changes (just do those) or to find bugs (use /ss:review).
 license: MIT
 metadata:
   author: Athena Briana - github.com/athenabriana
@@ -19,9 +19,10 @@ proposes the goals and what is out of scope, has them approved once, and hands t
 loop that builds and judges against them. `goal-loop.md` says what a goal is and how it is
 judged; this skill says how the goals are found.
 
-**Clarify is the only skill that creates a Claude Docs doc**, the orchestrator's front doc
-included. Every other skill asks questions, with the question tool or a decision sheet,
-and calls clarify when the work needs a doc.
+**The run's working memory is a local file** (`~/.ss/runs/<slug>/goals.md`, or the
+orchestrator's front folder). No skill creates a Claude Docs doc or an Artifact page on its
+own: one is made when the person asks for it or the decision is visual, and clarify makes a
+requested doc.
 
 > The point is building context and discussing before building. The goals keep that: the
 > converged conversation, written so the build and every judge after it check against the
@@ -38,7 +39,7 @@ settled while building with the code open. A technical risk you see is named in
   `/ss:review` loop when no source holds the change's goals, `/ss:orchestrate` when it
   settles a front's goal, `/ss:design` when none are given, `/ss:iterate` for the bars
   it measures. The caller names where
-  the goals go and whether the approval rides its own opening sheet. Clarify returns the
+  the goals go and whether the approval rides its own opening questions. Clarify returns the
   approved goals to the caller and has no exit gate: the caller's loop is what follows.
 - **On its own**, for a new feature: the same steps, then the exit gate.
 
@@ -47,29 +48,28 @@ settled while building with the code open. A technical risk you see is named in
 - **Tiny** (≤3 files, one obvious change): one or two goals stated in a line, approved with
   whatever else the caller asks. No draft.
 - **Medium** (a clear feature): the map, the draft with the behavior map, the goals and
-  one sheet.
+  one call of questions.
 - **Large or fuzzy** (new domain, real ambiguity): the same, with the pieces and how they
   fit described in the draft before the work is ordered.
 
 Size is judged as the work goes, not locked at the start. When a Tiny or Medium task keeps
-surfacing gray areas, re-size up. At every size, "When the goals get a doc" (in
-`references/goals-doc.md`, read at step 4) decides between a sheet and a doc: a small change that spans two repos still gets a doc.
+surfacing gray areas, re-size up. At every size, "When the goals get a file" (in
+`references/goals-doc.md`, read at step 4) decides between questions alone and a file: a small change that spans two repos still gets a file.
 
-## A sheet or a doc
+## Questions or a file
 
-The goals are approved in one decision sheet, by
-`<plugin-root>/references/decision-sheet.md`. For big work (several PRs, repos or fronts,
-other readers, revisited across sessions, or too much for one sheet), clarify writes them
-into a private Claude Docs doc first, and the sheet follows it. Read
-`references/goals-doc.md` at step 4 and step 6: it holds "When the goals get a doc", "What
-the doc holds" (the template and how to write it), "The front doc, when `/ss:orchestrate`
-calls" and "No Docs tools". The doc is private: never share it and never change its
-sharing, and write no secret, token or credential into it.
+The goals are approved through the question tool, by
+`<plugin-root>/references/handoff-gate.md`. For big work (several PRs, repos or fronts,
+other readers, revisited across sessions, or too much for one question), clarify writes them
+into a local file first, and the question carries them. Read
+`references/goals-doc.md` at step 4 and step 6: it holds "When the goals get a file", "What
+the file holds" (the template and how to write it), "The front, when `/ss:orchestrate`
+calls" and "When the person asks for a doc". Write no secret, token or credential into it.
 
 ## The steps
 
-Every question goes through the question tool or one decision sheet, by
-`<plugin-root>/references/decision-sheet.md`, after the goals doc when the work is big.
+Every question goes through the question tool, by
+`<plugin-root>/references/handoff-gate.md`, after the goals file when the work is big.
 Each question offers two to four options, the recommended pick first, so the person can
 answer by picking. The question that matters most carries a pick too: say how sure you are
 rather than leave it open to avoid steering. In
@@ -92,11 +92,11 @@ already states what follows answers the gate.
    Map the outcome, not only that the case exists.
 4. **Propose the goals**: numbered `G1`, `G2`, …, one `WHEN <case> THEN <observable
 outcome>` line each with its check, few and load-bearing first. Read
-   `references/goals-and-ask.md` before this step, and check the doc threshold in
+   `references/goals-and-ask.md` before this step, and check the file threshold in
    `references/goals-doc.md`.
 5. **Name what is out of scope**: the hard lines, and the ideas parked for later.
-6. **Ask once.** For big work, write the doc first, by "What the doc holds" in
-   `references/goals-doc.md`. One decision sheet carries the goals, the out of scope block
+6. **Ask once.** For big work, write the file first, by "What the file holds" in
+   `references/goals-doc.md`. One call of questions carries the goals, the out of scope block
    and every real gray area of what gets built, by "Ask once" in
    `references/goals-and-ask.md`.
 7. **Fold the answers in.** An answer that opens a new load-bearing gray area is a real
@@ -133,6 +133,6 @@ chose.
 | `references/draft-first.md`     | at step 2: what a draft must cover, and how to surface the gray areas of what gets built as questions with a recommended pick instead of a wall of open prompts |
 | `references/edge-categories.md` | at step 3: the edge categories and the walk                                                                                                                     |
 | `references/goals-and-ask.md`   | at steps 4 and 6: the goal form and the one ask                                                                                                                 |
-| `references/goals-doc.md`       | at steps 4 and 6: when the goals get a doc, its template, the front doc, no Docs tools                                                                          |
+| `references/goals-doc.md`       | at steps 4 and 6: when the goals get a file, its template, the front, a requested doc                                                                           |
 | `references/goals-block.md`     | at step 8: where the approved block lands, and its template                                                                                                     |
 | `references/exit-gate.md`       | at step 8, on its own: the visual and the gate options                                                                                                          |

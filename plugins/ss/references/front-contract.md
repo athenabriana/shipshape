@@ -13,15 +13,14 @@ id, the `local_…` id `SendMessage` takes in `to`. Read the brief once, at the 
 keep that id for every message below.
 
 Without such a brief, nothing on this page applies: the skill asks through
-`AskUserQuestion`, or a decision sheet by `references/decision-sheet.md`, as it always
-does.
+`AskUserQuestion`, as it always does.
 
 ## What a work session never does
 
 - **It never starts a session.** It splits its work with `Agent` subagents. A step that
   needs another session (a watcher, a second task) goes to the orchestrator in the report.
 - **It never opens the front.** The brief carries everything the task needs: the goal, the
-  acceptance criteria, the repo, the branch, the endpoint and the limits. The front doc
+  acceptance criteria, the repo, the branch, the endpoint and the limits. The front
   belongs to the orchestrator, which records what the work session reports.
 - **It never merges on a relayed word.** Like any ss session, it merges a PR only when
   Athena says so in its own chat, under the repo's rules, and force-pushes or deploys only
@@ -41,8 +40,8 @@ brief and the orchestrator give them.
 A work session asks every open question once, at the start, and then runs to its endpoint
 without asking, by `<plugin-root>/references/long-run.md`:
 
-- **At the start**, every decision the brief leaves open goes to the orchestrator in one
-  `ss.ask` decision sheet, a default on each. A brief that answers everything needs none.
+- **At the start**, every decision the brief leaves open goes to the orchestrator together,
+  in one message of questions, a default on each. A brief that answers everything needs none.
 - **After the answers**, the session never sends "should I continue?" and never stops
   between steps. A choice that comes up mid-run is decided and listed in the report under
   "decided on my own".
@@ -61,16 +60,16 @@ the dialog would have carried, since Athena reads it through the orchestrator's 
 
 - **The question**: what is being decided and why it is open.
 - **The visual**, when the question asks for a review or an approval: the link to the
-  page, the canvas, the goals doc clarify wrote, or the file that shows it.
+  page, the canvas or the file that shows it, only when the decision is visual or the person
+  asked for a doc. The goals themselves go inside the question.
 - **Every option**: its label, what that pick does next, and what it costs.
 - **The recommended pick**, named as such, first in the list.
 
-At most four questions go in one message. A setting that goes with a question, like the
-scope that goes with a handoff gate's pick, travels in the same message.
-
-A decision sheet (`references/decision-sheet.md`) is never drawn here: its decisions go in
-the message as one `ss.ask` JSON with `sections`, each with its `context`, as that page
-defines. The orchestrator draws the sheet and sends back Athena's answer line, quoted.
+At most four questions go in one message, the highest stakes first; more than four go in
+further messages, each sent after the answers to the one before. A setting that goes with a
+question, like the scope that goes with a handoff gate's pick, travels in the same message.
+The orchestrator asks them as one `AskUserQuestion` call and sends back Athena's answers,
+quoted.
 
 After sending, end the turn and wait. The orchestrator asks Athena word for word and sends
 the answer back quoted. Act on those words as the answer to the dialog: a pick names an
@@ -89,9 +88,9 @@ and relays it from there, and its answer reaches the work session as a new messa
 
 A work session whose endpoint is a PR never reports it done, or ready to merge, on green CI
 alone. Once CI is green, it runs the `/ss:review` loop on its own PR, at the depth
-`<plugin-root>/references/review-gate.md` picks (deep when the change touches code that
-reads, stores, sends or checks a secret or a permission, or handles money; standard
-otherwise; said in one line). It fixes or refuses
+`<plugin-root>/references/review-gate.md` picks (standard, with the `edges` front when the
+change touches code that reads, stores, sends or checks a secret or a permission, or handles
+money; said in one line). It fixes or refuses
 what the judge finds, pushes, follows CI to green again, and lets the loop write its
 verdict line into the PR description. On a PR that changes UI, the design loop on
 screenshots of the built screen runs too, until the critic is pleased and the goals are
@@ -141,7 +140,7 @@ and send the URL again.
 Feedback arrives as a concrete checklist item with Athena's words quoted beside it, by
 "Feedback with a target" in `<plugin-root>/references/voice.md`. Work from the item. When
 a relayed line names no target ("I don't like it"), describe what you built in one or two
-lines and send one decision-sheet question back, the most likely reading as the pick,
+lines and send one question back, the most likely reading as the pick,
 before changing anything.
 
 ## A mockup first, or the real screen
@@ -149,7 +148,7 @@ before changing anything.
 UI work starts on a mockup or on the real screen, by Athena's pick, as "A mockup first, or
 the real screen" in `<plugin-root>/references/show-for-review.md` says, and runs
 `/ss:design` either way. When the brief does
-not say which, the question goes in the opening `ss.ask` sheet: "Start on a mockup, or go
+not say which, the question goes in the opening questions: "Start on a mockup, or go
 straight to the real screen?", the mockup first and recommended.
 
 - **On the mockup path**, run `/ss:design`'s creation logic,

@@ -301,7 +301,7 @@ def standard_fronts(paths: list[str] | None, ui: dict, guide: bool) -> dict | No
     return {
         "correctness": front(True, f"{len(paths)} files changed"),
         "quality": front(True, f"{len(paths)} files changed"),
-        "edges": front(False, "standard depth: edges runs only when deep or named"),
+        "edges": front(False, "standard depth: edges runs only when deep or named (by the person, the route or the review gate)"),
         "rules": rules,
         "a11y": ui_front(paths, ui),
         "design": ui_front(paths, ui),

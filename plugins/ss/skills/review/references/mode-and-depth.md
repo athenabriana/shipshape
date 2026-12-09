@@ -32,11 +32,13 @@ the size of the diff:
 
 - **standard**: the default, whatever the branch looks like. On the current branch's
   loop, only the fronts the diff touches (`fronts.md`, "Standard runs the fronts the diff
-  touches"); an external PR and the manual flow keep every available front. Three correctness
-  angles, one agent per other front, no sweep, and the whole fan-out on Sonnet.
-- **deep**: only when it was asked for, whether by the argument (`/ss:review deep`),
+  touches"); an external PR and the manual flow keep every available front. The tier follows
+  the diff's size (`fronts.md`, "Depth"): a medium diff sends one correctness agent and one
+  for quality and contract together, a large one three correctness angles and one agent per
+  other front; no sweep, and the whole fan-out on Sonnet.
+- **deep**: only when the person asked for it, whether by the argument (`/ss:review deep`),
   the phrase ("review deeply", "deep review"), or the deep option picked at step 2's
-  question. It runs the full angle set, the sweep pass, the larger report cap, and
+  question. A route, a risk or a kind of code never asks for it. It runs the full angle set, the sweep pass, the larger report cap, and
   dispatches **every** finder and verifier with `model: "opus"`. The loop's judge stays on
   Sonnet at every depth (`references/loop.md`, "The judge").
 

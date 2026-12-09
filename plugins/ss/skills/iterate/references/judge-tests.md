@@ -12,11 +12,11 @@ rate the judge can trust. Read `references/judges.md` first for what every check
 - **Under the conditions that make it fail**: the CI's parallelism, a random order
   (`pytest -p random_order`, `jest --randomize`, `go test -shuffle=on`), the CI's resource
   limits. A test that never fails locally is run in the conditions of the place it fails,
-  said in the sheet.
+  said in the opening questions.
 - **Each run's result and its output kept** in `rounds/r0/`, the failing ones whole: the
   failures are the evidence for the cause.
 
-The baseline rate goes in the sheet with the goal: "baseline 46 of 50; bar 200 of 200".
+The baseline rate goes in the questions with the goal: "baseline 46 of 50; bar 200 of 200".
 
 ## 2. Find the cause, then fix it
 
@@ -29,7 +29,7 @@ proven when the rate goes from the baseline to the bar, under the same condition
 
 - **A retry** around the test, a longer timeout with no cause found, a `skip` or a
   quarantine. Each one hides the rate and is a finding at level `bloqueante`, unless the
-  person approved it in the sheet.
+  person approved it in the opening questions.
 - **A smaller N** than the approved one.
 - **A rate measured in easier conditions** than the baseline's.
 

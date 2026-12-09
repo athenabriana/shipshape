@@ -11,14 +11,15 @@ narrower question per category: which input that reaches this code gets a wrong 
   borda", "o que pode quebrar", or `/ss:review edges`. That is a direct front ask (step 1
   of `SKILL.md`): this front alone, over the branch or the PR named.
 - **Deep:** every deep run picks it with the other fronts.
-- **The bug-fix intensive route:** the bug-fix skill's review step names it beside deep.
+- **The intensive routes:** `/ss:go`'s intensive route and the bug-fix skill's review step
+  name it at standard depth, beside the other fronts the diff touches.
 
 It runs on the current branch only. An external PR does not offer it, since reading the
 callers needs a checkout. An ask with no diff (a plan, a feature not built yet, a function
 on a clean tree) is not this front's: it goes to `/ss:clarify`, whose behavior map walks the
 same categories.
 
-A standard run without either leaves it unoffered, since `correctness` already covers
+A standard run with none of these leaves it unoffered, since `correctness` already covers
 edges at that depth.
 
 ## Resolve the reach

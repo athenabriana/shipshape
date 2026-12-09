@@ -8,16 +8,16 @@ The mode runs on the Claude Code desktop app's session tools and, for a doc fron
 Claude Docs tools. When they are listed as deferred tools, load them with `ToolSearch`
 before the first call.
 
-| tool                                    | what the orchestrator uses it for                                       |
-| --------------------------------------- | ----------------------------------------------------------------------- |
-| `start_session`                         | start a work session; with `context: "fresh"`, `background` is required |
-| `SendMessage`                           | reach a work session; `to` takes its `local_…` id                       |
-| `list_sessions`                         | the state of every work session, with `linked: true`                    |
-| `list_events`                           | read the end of a work session's conversation                           |
-| `SendUserFile`                          | put a screenshot, a board or a report in front of Athena                |
-| `archive_session`                       | archive a work session as soon as it ends (`references/cleanup.md`)     |
-| `set_session_title`                     | title this session, and rename a work session when its task changes     |
-| Docs `read`, `batch`, `update`, `guide` | read and write the front doc (`<plugin-root>/references/front-doc.md`)  |
+| tool                                    | what the orchestrator uses it for                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| `start_session`                         | start a work session; with `context: "fresh"`, `background` is required               |
+| `SendMessage`                           | reach a work session; `to` takes its `local_…` id                                     |
+| `list_sessions`                         | the state of every work session, with `linked: true`                                  |
+| `list_events`                           | read the end of a work session's conversation                                         |
+| `SendUserFile`                          | put a screenshot, a board or a report in front of Athena                              |
+| `archive_session`                       | archive a work session as soon as it ends (`references/cleanup.md`)                   |
+| `set_session_title`                     | title this session, and rename a work session when its task changes                   |
+| Docs `read`, `batch`, `update`, `guide` | read and write a doc front Athena asked for (`<plugin-root>/references/front-doc.md`) |
 
 **Wait without polling.** Pass `wake_when_done: true` to `start_session`, or
 `notify_when_idle: true` to `SendMessage`, and the app wakes the orchestrator when the work

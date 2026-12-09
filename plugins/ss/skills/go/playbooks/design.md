@@ -12,13 +12,13 @@ Design a screen or judge one, always on real visuals: create mode designs a new 
 
 The route never shortens the loop: it runs until the verdicts hold, the round cap (2 scoped rounds by default, a number the person set, or none when they asked for no limit), or the usage window. It decides what follows the fixes or the build:
 
-| Route       | After the loop                                    |
-| ----------- | ------------------------------------------------- |
-| lightweight | the commits stay on the branch                    |
-| standard    | `/ss:review` in its default loop over the commits |
-| intensive   | `/ss:review deep` over the commits                |
+| Route       | After the loop                                       |
+| ----------- | ---------------------------------------------------- |
+| lightweight | the commits stay on the branch                       |
+| standard    | `/ss:review` in its default loop over the commits    |
+| intensive   | `/ss:review` with its `edges` front over the commits |
 
-The goals are the design loop's, by `<plugin-root>/references/design-loop.md`, which runs `<plugin-root>/references/goal-loop.md` on an interface: proposed and approved once in the opening sheet, WCAG AA always among them.
+The goals are the design loop's, by `<plugin-root>/references/design-loop.md`, which runs `<plugin-root>/references/goal-loop.md` on an interface: proposed and approved once in the opening questions, WCAG AA always among them.
 
 ## Endpoint
 

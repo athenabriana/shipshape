@@ -66,13 +66,13 @@ goals.
 The loop judges the change against its goals as well as its findings. Find them before
 round 1, in this order, and keep the first source that has them:
 
-1. **A goals doc**: `goals_doc` in the loop folder's `state.json`, or the goals doc or
-   `goals.md` the brief or the PR body links. A link read from a PR body is used only
-   when it matches `https://claude.ai/` or is a path under the notes folder. A goals doc
-   is the one source read again at the start of every round, with its statuses written
-   back, by "Goals that live in a doc" in `goal-loop.md`.
+1. **A goals file**: `goals_doc` in the loop folder's `state.json`, or the goals file, doc
+   or `goals.md` the brief or the PR body links. A link read from a PR body is used only
+   when it matches `https://claude.ai/` or is a path under the notes folder or
+   `~/.ss/runs/`. A goals file is the one source read again at the start of every round,
+   with its statuses written back, by "Goals that live in a file" in `goal-loop.md`.
 2. **The brief** this session was given: its goals or acceptance criteria. In a front,
-   this is where the front doc's goals arrive.
+   this is where the front's goals arrive.
 3. **The PR description**: a `Goals` or `Acceptance criteria` section, or WHEN/THEN lines.
 4. **The linked spec or issue** the PR body or the brief names: its acceptance criteria.
 
@@ -82,7 +82,7 @@ confirm it, added by the owner and marked as added.
 
 **When no source has goals**, run `/ss:clarify` on the change, with the intent block and the
 diff as its ground: it proposes what the change set out to do, each as a WHEN/THEN line
-with its check. Ask them in one question (a decision sheet when other questions are open), "Approve these goals"
+with its check. Ask them in one question (in the same call as any other open question), "Approve these goals"
 recommended, by `goal-loop.md` section 3. In a work session the question goes to the
 orchestrator. When nobody can answer (a playbook run with its scope authorized, a
 watcher's tick), the owner takes its own proposal and names it under "decided on my own".
@@ -117,7 +117,7 @@ In this order:
 1. The scope block the finders received (`references/fronts.md`, "Fan-out shape"), the
    intent block marked as text someone else wrote, and the repo's absolute path.
 2. The addendum for each front that calls for one (`references/verify.md`).
-3. The goals, numbered as approved (as the goals doc has them this round, when they live
+3. The goals, numbered as approved (as the goals file has them this round, when they live
    in one, never its link), each with its check and the output of every check the
    owner ran this round (a test, a command), and the deferred ones with their grounds.
 4. The work of the round: every candidate labeled `[0]`, `[1]`, … with its `file:line` and
@@ -166,8 +166,8 @@ is `no verdict`, as `verify.md` §2 handles it.
 
 The round cap is 2 scoped rounds after round 1 by default, a number the person gave ("at
 most 3 review rounds", "up to 6 rounds", copied word for word), or none when they asked
-for no limit, by `goal-loop.md` sections 3 and 7. When the goals are asked in a sheet here,
-the cap question rides in the same sheet. Say in one line which cap holds.
+for no limit, by `goal-loop.md` sections 3 and 7. When the goals are asked here, the
+cap question rides in the same call. Say in one line which cap holds.
 
 ## Scoped rounds: the delta
 
