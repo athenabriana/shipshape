@@ -48,7 +48,7 @@ a feature with no playbook goes through three stages: **clarify** (`/ss:clarify`
 
 ### `/ss:orchestrate`
 
-in the claude code desktop app, type `/ss:orchestrate` and describe the goal. this session becomes the orchestrator of one front: it settles the goal with you, keeps the front's memory in a private Claude Docs doc, starts one work session per task with a brief that stands alone, and brings you every question those sessions have. you only ever talk to the orchestrator. when a PR is green, it asks, and merges when you say so.
+in the claude code desktop app, type `/ss:orchestrate` and describe the goal. this session becomes the orchestrator of one front: it settles the goal with you, keeps the front's memory in a local folder, starts one work session per task with a brief that stands alone, and brings you every question those sessions have. you only ever talk to the orchestrator. when a PR is green, it asks, and merges when you say so.
 
 the orchestrator talks in warm first person, by `plugins/ss/references/voice.md`.
 
