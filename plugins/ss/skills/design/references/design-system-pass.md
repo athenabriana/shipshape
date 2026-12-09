@@ -22,9 +22,9 @@ A folder or file set: enumerate the UI files under it (`Glob`) and read them. A 
 page: read the code that renders it, found from the page's routes and components. Both:
 both, and the rendered page is the authority where they disagree.
 
-## 3. Walk the four criteria
+## 3. Walk the five criteria
 
-Tokens, components, states and consistency, across the whole scope, not only what a fix
+Tokens, components, states, consistency, and sizing and placement, across the whole scope, not only what a fix
 touched. When the scope is more than a handful of files, fan out one read only subagent
 per criterion, all in one message, each with `model: "opus"` and a cap of 400 words
 on what it returns: findings with their cited source, never file contents. No cap on how
