@@ -161,18 +161,18 @@ pass's): those join the pool after the critic returns, by
 `<plugin-root>/skills/design/references/round.md`. The critic judges what is on the screen.
 
 When `Agent` cannot dispatch `ss:ss-design-critic`, run a `general-purpose` subagent with
-`model: "sonnet"` whose prompt opens with the body of
+`model: "opus"` whose prompt opens with the body of
 `<plugin-root>/agents/ss-design-critic.md` below its frontmatter, verbatim. Say so in one
 line. With no `Agent` tool at all, critique the
 screenshots yourself against that file, and mark the round "self-judged" in the report,
 under the degraded banner of `<plugin-root>/skills/design/references/create.md`.
 
-### The model: Sonnet
+### The model: Opus
 
-`ss-design-critic` and `ss-a11y-auditor` declare `model: sonnet` in their definitions, so
-every dispatch of either runs on Sonnet with no `model` field on the call, at every depth and
+`ss-design-critic` and `ss-a11y-auditor` declare `model: opus` in their definitions, so
+every dispatch of either runs on Opus with no `model` field on the call, at every depth and
 in every skill that dispatches them. A `general-purpose` fallback does not read that
-frontmatter, so it passes `model: "sonnet"` itself. The session's own model keeps the fixes.
+frontmatter, so it passes `model: "opus"` itself. The session's own model keeps the fixes.
 
 ## Scoped rounds
 

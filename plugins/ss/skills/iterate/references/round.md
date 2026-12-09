@@ -56,7 +56,7 @@ goal not achieved and each open finding with what is missing (`goal-loop.md` sec
 and 10).
 
 When `Agent` cannot dispatch `ss:ss-iterate-judge`, run a `general-purpose` subagent with
-`model: "sonnet"` whose prompt opens with the body of
+`model: "opus"` whose prompt opens with the body of
 `<plugin-root>/agents/ss-iterate-judge.md` below its frontmatter, verbatim, and say so in
 one line and in the report.
 

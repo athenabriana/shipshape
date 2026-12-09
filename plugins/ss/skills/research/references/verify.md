@@ -5,7 +5,7 @@ Step 5 of `/ss:research` reads this: the verifier prompt and what to do with eac
 Findings can be confidently wrong. For each **load-bearing claim** (one that drives the
 recommendation or a comparison cell), run an independent verifier that tries to refute it
 against its own evidence. One verifier per claim, in parallel, or inline one at a time
-with no Agent tool. Each verifier is a `general-purpose` agent with `model: "sonnet"`.
+with no Agent tool. Each verifier is a `general-purpose` agent with `model: "opus"`.
 
 **Verifier prompt**:
 

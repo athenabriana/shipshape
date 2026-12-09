@@ -99,7 +99,7 @@ Use `TEMP/ss-research/SLUG/` as the work folder, with clones under
 ### 4. Fan out per front
 
 Run one agent per unit of work, all in parallel, with `general-purpose` agents and
-`model: "sonnet"`: they read and cite, and the main context does the synthesis. Each prompt
+`model: "opus"`: they read and cite, and the main context does the synthesis. Each prompt
 keeps its word cap, and the report keeps their findings, never their transcripts. When
 the session has no Agent tool, run the same prompts inline, one at a time, in the same
 order. Each finding carries its evidence, so the verify step has something concrete to

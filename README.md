@@ -58,7 +58,7 @@ most of a run's tokens go to subagents, so ss keeps them lean:
 
 - **replies are short.** every session answers directly, never recaps what you already saw, and reports only what changed; a final report leads with the outcome.
 - **agents return findings, not transcripts.** each agent file caps its answer (400 words for a review finder, 600 for a judge), and the main session keeps the conclusion.
-- **judging agents run on sonnet.** the review finders, verifiers and judge, the design critic and the accessibility auditor are on sonnet; `/ss:review deep` moves finders and verifiers to opus.
+- **judging agents run on opus.** the review finders, verifiers and judge, the design critic and the accessibility auditor are on opus.
 - **one screenshot script per round.** a design round takes every state and width in a single call that prints only the file paths, and only the critic and the auditor open the images.
 - **long sessions compact.** a work session compacts at its next clean step once its context passes about 100k tokens, and the orchestrator reads the plan usage before starting or resuming several sessions, running fewer at a time when the window is tight. rounds keep the cap you set, the default of 2 scoped rounds, or none when you ask for none.
 - **a standard review sends only the fronts the diff touches.** no design or accessibility agent without a UI file in the diff, no edges hunt unless you ask for deep, name it, the route is intensive, or the change touches secrets, permissions or money.

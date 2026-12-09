@@ -149,27 +149,22 @@ priority order, which is what "the first 2" resolves against: a tier that funds
 fewer angles than the set has takes them from the left and names the ones it
 dropped.
 
-## Model: Sonnet by default, Opus only when deep
+## Model: Opus at every depth
 
-Finders and verifiers declare `model: sonnet` in their own definitions
-(`agents/ss-review-finder.md`, `agents/ss-review-verifier.md`), so every dispatch is Sonnet unless
-the call says otherwise. **Deep mode passes `model: "opus"` on every Agent call it
-sends**, finders and verifiers alike. That's the whole difference in cost between
-the tiers, alongside the angle count.
+Finders and verifiers declare `model: opus` in their own definitions
+(`agents/ss-review-finder.md`, `agents/ss-review-verifier.md`), so every dispatch is Opus with
+no `model` field on the call, at every depth. What separates the tiers in cost is the angle
+count.
 
-The loop's judge is one exception: `ss-review-judge` declares `model: sonnet` and goes
-out with no `model` override at every depth, deep included, so it stays a different model
-from the owner's (`loop.md`, "The judge"). The verifiers that take its seat in the
-execution lane follow it (`verify.md`). The design critic and the accessibility auditor the
-design and a11y fronts dispatch are the other: both declare `model: sonnet` and go out the
-same way at every depth (`<plugin-root>/references/design-loop.md`, "The model: Sonnet").
+The loop's judge goes out the same way: `ss-review-judge` declares `model: opus` and goes
+out with no `model` override at every depth (`loop.md`, "The judge"). The verifiers that take
+its seat in the execution lane follow it (`verify.md`). So do the design critic and the
+accessibility auditor the design and a11y fronts dispatch: both declare `model: opus`
+(`<plugin-root>/references/design-loop.md`, "The model: Opus").
 
 Nothing about the main context changes: it stays on the session's model, it stays
 the single writer, and it is what applies fixes. What the fan-out is for is reading
-in parallel, and a finder that names a consequence with a line number does that well
-below the session's tier. The reason this is written down: with no `model:` at all,
-ten finders on a routine review inherit Opus, and the review costs more than the
-change it reviewed.
+in parallel.
 
 Every agent file caps what it returns, findings only and never file contents; the number
 lives in the agent file. The main
@@ -180,9 +175,8 @@ context pools the conclusions; it never carries an agent's reading forward.
 1. **One message, all finder agents.** Every picked front's finders go out
    concurrently via the Agent tool as `subagent_type: "ss:ss-review-finder"`, whose prompt
    carries the finder contract and whose `tools:` has no editing tool
-   (`plugins/ss/agents/ss-review-finder.md`). Pass `model: "opus"` on every call when the
-   run is deep, and nothing when it isn't. The agent's own `model: sonnet` is the
-   default. `Bash` is on that list for reading, so the
+   (`plugins/ss/agents/ss-review-finder.md`). Pass no `model`: the agent's own
+   `model: opus` holds at every depth. `Bash` is on that list for reading, so the
    read-only rule still rests on the prompt at the margin. Single writer: the main
    context. Hold that line when you dispatch.
 2. **Each finder gets the same scope block**: the resolved diff range

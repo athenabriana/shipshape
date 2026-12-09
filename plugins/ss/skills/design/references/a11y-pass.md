@@ -17,8 +17,8 @@ The `ss-a11y-auditor` agent (`<plugin-root>/agents/ss-a11y-auditor.md`), dispatc
 memoryless. It reads and computes; it holds no browser. So the rendered checks of §3 run
 first, in the main context that holds the browser, as part of the round's one capture script
 (`design-loop.md` "One capture script per round"), and the paths of their screenshots and
-tree readings go into the auditor's prompt. The auditor runs on Sonnet (`design-loop.md`
-"The model: Sonnet"). When the target is more than a handful of files, the auditor
+tree readings go into the auditor's prompt. The auditor runs on Opus (`design-loop.md`
+"The model: Opus"). When the target is more than a handful of files, the auditor
 is one per criterion group of §2, all in one message.
 
 ## 1. Establish the scope

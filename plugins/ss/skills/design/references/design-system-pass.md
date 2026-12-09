@@ -26,7 +26,7 @@ both, and the rendered page is the authority where they disagree.
 
 Tokens, components, states and consistency, across the whole scope, not only what a fix
 touched. When the scope is more than a handful of files, fan out one read only subagent
-per criterion, all in one message, each with `model: "sonnet"` and a cap of 400 words
+per criterion, all in one message, each with `model: "opus"` and a cap of 400 words
 on what it returns: findings with their cited source, never file contents. No cap on how
 many findings.
 

@@ -11,7 +11,7 @@ its independent reader. In the manual flow the "verify" step is a self-check in 
 context: re-read each candidate against the file before keeping it, and run the execution
 lane below for a `correctness` or `edges` candidate it covers, under the same rules a verifier
 follows. The report then says the review had no independent verification.
-Verifiers dispatch on Sonnet like the finders, and go to Opus on the same condition they do, a deep run (`fronts.md`, "Model").
+Verifiers dispatch on Opus like the finders, at every depth (`fronts.md`, "Model").
 
 ## 1. Pool and group
 
@@ -155,9 +155,9 @@ a finding nobody ran from one whose trigger stayed uncertain.
 carries no `runnable` line. In the loop, when `runnable` is true, send the files holding a
 `correctness` candidate to `ss:ss-review-verifier` and the rest to the judge, all in one
 message, under the cap of §1, so one barrier closes the round. Those verifiers take the
-judge's seat for their files, so they go out on Sonnet with no `model` override, even on
-a deep run. A `correctness` or `edges` finding the judge returns marked `not executed` goes to an
-`ss-review-verifier` on Sonnet for its run before its verdict stands.
+judge's seat for their files, so they go out on Opus with no `model` override. A
+`correctness` or `edges` finding the judge returns marked `not executed` goes to an
+`ss-review-verifier` on Opus for its run before its verdict stands.
 
 ## 3. Sweep (deep runs only)
 

@@ -25,7 +25,7 @@ Step 1 of `/ss:review` reads this to pick the mode and the depth.
   `/ss:review manual`, "manual review", "let me pick", or uncommitted changes in the tree).
   Read the change's goals here (`references/loop.md`, "The goals of the change"), proposing
   them once when no source has any, seat the judge once (`references/loop.md`, "The
-  judge") and say in one line that it runs on Sonnet.
+  judge") and say in one line that it runs on Opus.
 
 Then resolve the **depth**: a separate axis from the fronts and decided here, not by
 the size of the diff:
@@ -35,12 +35,11 @@ the size of the diff:
   touches"); an external PR and the manual flow keep every available front. The tier follows
   the diff's size (`fronts.md`, "Depth"): a medium diff sends one correctness agent and one
   for quality and contract together, a large one three correctness angles and one agent per
-  other front; no sweep, and the whole fan-out on Sonnet.
+  other front; no sweep, and the whole fan-out on Opus.
 - **deep**: only when the person asked for it, whether by the argument (`/ss:review deep`),
   the phrase ("review deeply", "deep review"), or the deep option picked at step 2's
-  question. A route, a risk or a kind of code never asks for it. It runs the full angle set, the sweep pass, the larger report cap, and
-  dispatches **every** finder and verifier with `model: "opus"`. The loop's judge stays on
-  Sonnet at every depth (`references/loop.md`, "The judge").
+  question. A route, a risk or a kind of code never asks for it. It runs the full angle set, the sweep pass, and the larger report cap. Finders,
+  verifiers and the loop's judge run on Opus at every depth (`references/loop.md`, "The judge").
 
 Carry the resolved depth into the scope block; `fronts.md` reads it as a flag and
 sizes the fan-out from it, and the report has to name which one ran.
