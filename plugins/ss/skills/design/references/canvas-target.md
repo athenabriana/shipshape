@@ -40,10 +40,9 @@ Each round renders the artboards locally instead:
    `<loop folder>/shots/r<N>/` with `--prefix r<N> --widths 390`: each board at its own width, each
    fill board also at 390 px, at the measured heights. `shots.json` lists the files.
 
-   The Chrome DevTools MCP (`mcp__chrome-devtools__*`), when its tools load, does the same
-   by hand: `new_page` on the local file, `resize_page`, `evaluate_script` for the page
-   height, `take_screenshot` with `fullPage`. The script is the default because it renders
-   every board in one call.
+   When Chrome is not at hand for the script, write the loop's capture script over the
+   local files instead, by `design-loop.md` "One capture script per round". Either way, every
+   board is taken in one call.
 
 5. **States the boards do not draw** (hover, focus, an open select) are asked of the
    canvas, as a new artboard in the fix pass, when a finding or a goal needs them.

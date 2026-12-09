@@ -13,12 +13,13 @@ the build) and in critique mode:
 
 1. **Screenshots.** Render the target and capture every task the goals name, each step and
    the states it passes by (empty, loading, error, disabled, hover, focus, overflow), at a
-   desktop width and at 390 px, by `design-loop.md` "Real visuals, always", into
-   `shots/r<N>/`. A canvas or a mockup is rendered by `canvas-target.md`. After round 1 the
-   round is scoped, by `design-loop.md` "Scoped rounds". With the browser in hand, run the
-   rendered accessibility checks (`a11y-pass.md` §3) and take the style snapshot the checks
-   script reads ("The checks script" below). On a build against its mockup, capture the
-   regions too, by `create.md` "Build and compare".
+   desktop width and at 390 px, with the one capture script of `design-loop.md` "One capture
+   script per round", into `shots/r<N>/`. A canvas or a mockup is rendered by
+   `canvas-target.md`. After round 1 the round is scoped, by `design-loop.md` "Scoped
+   rounds". The same call runs the rendered accessibility checks (`a11y-pass.md` §3), takes
+   the style snapshot the checks script reads ("The checks script" below) and, on a build
+   against its mockup, the regions of `create.md` "Build and compare". Keep the paths it
+   prints: the session opens no image.
 2. **The critic first, isolated.** One `Agent` call with
    `subagent_type: "ss:ss-design-critic"`, fresh and memoryless, with the prompt
    `design-loop.md` "Dispatch the critic" lists. Its prompt carries **no automated

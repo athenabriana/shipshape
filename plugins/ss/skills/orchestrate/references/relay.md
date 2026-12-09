@@ -99,7 +99,8 @@ next one, in one line with the ones already running.
 A work session that stops on the usage limit shows its reset time in its last message.
 
 1. Tell Athena the reset time once, in one line, for every session that stopped on it.
-2. Once the reset passes, send each stopped session a message to continue.
+2. Once the reset passes, send each stopped session a message to continue, reading the usage
+   first by "The usage window before a start" in `references/briefs.md`.
 
 The session tools do not wake the orchestrator at a given time, so the message goes out on
 the first turn after the reset. Say so in the same line as the reset time.

@@ -92,7 +92,8 @@ Any UI change is checked on screenshots of the running thing, never only by read
 Run it in an isolated instance and capture it through the browser or app tools available:
 Claude in Chrome, the built-in browser, the `run` skill, or the app's own screenshots.
 Capture each task a user does, step by step, with the states it passes by, at a desktop
-and a phone width. Then run the design-review loop of
+and a phone width, all with the one capture script that `design-loop.md` "One capture script
+per round" describes. Then run the design-review loop of
 `<plugin-root>/references/design-loop.md`: the `ss-design-critic` agent judges the
 screenshots, the session fixes what it finds, and the loop repeats until the critic is
 pleased and the goals are achieved, within the round cap of

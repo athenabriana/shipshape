@@ -120,6 +120,15 @@ finishes: a commit, a push, a review round, a design round.
 A clean step is one that leaves nothing half done: the work is committed, pushed when the
 endpoint allows it, and reported.
 
+## Compact at a clean step
+
+A work session compacts its context at its next clean step once the context passes about
+100,000 tokens. The step is the one that leaves nothing half done (see "The usage window"):
+commit, write the state the next step needs (the todo list, the loop folder's `state.json`,
+the notes folder), then compact with a focus line that names the goals, the open findings
+and the next step. The run then continues from the compacted context, with no question to
+anyone. A run that has not reached a clean step keeps working to the next one first.
+
 ## The final report
 
 The report at the end of a long run carries:

@@ -15,8 +15,10 @@ at.
 The `ss-a11y-auditor` agent (`<plugin-root>/agents/ss-a11y-auditor.md`), dispatched as
 `subagent_type: "ss:ss-a11y-auditor"` beside the critic in every round, fresh and
 memoryless. It reads and computes; it holds no browser. So the rendered checks of §3 run
-first, in the main context that holds the browser, and their screenshots and tree readings
-go into the auditor's prompt. When the target is more than a handful of files, the auditor
+first, in the main context that holds the browser, as part of the round's one capture script
+(`design-loop.md` "One capture script per round"), and the paths of their screenshots and
+tree readings go into the auditor's prompt. The auditor runs on Sonnet (`design-loop.md`
+"The model: Sonnet"). When the target is more than a handful of files, the auditor
 is one per criterion group of §2, all in one message.
 
 ## 1. Establish the scope
@@ -51,7 +53,7 @@ still open, plus what a changed token or shared component reaches, by `design-lo
   target is a canvas, with the ratio named (4.5:1 for text, 3:1 for large text and UI
   elements).
 - **Tab order and focus visibility**, by pressing `Tab` through the page and taking a
-  screenshot of each stop that matters.
+  screenshot of each stop that matters, both from the round's capture script.
 - **What a screen reader announces**, from the accessibility tree (`read_page` in Claude
   in Chrome, or the platform's own).
 - **Live regions** firing on a state change: trigger the change, read the tree again.

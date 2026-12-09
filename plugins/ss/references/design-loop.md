@@ -65,7 +65,8 @@ tells you what was meant; the screenshot tells you what the user gets.
 
 - **Run it.** Start the app, page or component in an isolated instance (a dev server on
   its own port, a debug build, a story), never the instance the person is using.
-- **Capture it** with whatever is at hand, in this order of preference:
+- **Capture it** with whatever is at hand, in this order of preference, driven by the
+  capture script of "One capture script per round" below:
   1. **Claude in Chrome** (`mcp__claude-in-chrome__*`), loaded by the `chrome-browser`
      skill: navigate, resize, act, and screenshot.
   2. **The built-in browser** of the desktop app, by its own skill.
@@ -86,6 +87,35 @@ tells you what was meant; the screenshot tells you what the user gets.
 When no tool can render the interface, say so in one line in the report and run the
 critic on the closest real visual there is (a canvas export, a mockup image). A review
 from code alone is never reported as a visual check.
+
+## One capture script per round
+
+A round takes all its screenshots with one call. Write the capture script once, at
+`<loop folder>/shots/capture.<ext>`, in whatever the tools at hand drive: a Node or Python
+script over the browser's DevTools protocol or its automation library, or the app's own test
+harness. The script:
+
+- walks every task, step, state and width the goals name, clicks and types included, and
+  writes each image into `shots/r<N>/` under its task-and-step name;
+- writes the round's other captures beside the images when the round needs them: the
+  region crops of `create.md` "Build and compare", the focus walk and the accessibility tree
+  of `a11y-pass.md` section 3, and the style snapshot of `round.md` "The checks script";
+- checks that each file exists and is not empty;
+- prints only the paths it wrote, one per line, and one line for each capture that failed,
+  with why.
+
+A scoped round passes the script the screens to take again, so it covers the changed
+screens and every screen an open finding cites in the same single call. When the script
+breaks, fix it once and keep it for the next round. The same single call covers the
+`render_canvas.py shoot` of a canvas, which already takes every board in one run.
+
+## Only the judges read the images
+
+The session that runs the loop works from paths. It hands each round's paths to the
+`ss-design-critic` and the `ss-a11y-auditor`, and only those two agents open the PNGs. A
+capture that cannot be judged comes back as the critic's `recapture`, with the reason, so the
+session never needs to look. A contact sheet and a board built for the person are made from
+the files, the same way.
 
 ## Dispatch the critic
 
@@ -114,16 +144,26 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
    in the brief.
 
 The critic's file caps its answer at 1,200 words, findings only. The builder keeps that
-object and reads the screenshots it cites, never a transcript of the critic's reading.
+object and fixes from what each finding says it saw, its screenshot path and the file, never
+a transcript of the critic's reading. A finding that needs a closer look at an image goes
+back to the critic in the next round, in `missing`.
+
+## The model: Sonnet
+
+`ss-design-critic` and `ss-a11y-auditor` declare `model: sonnet` in their definitions, so
+every dispatch of either runs on Sonnet with no `model` field on the call, in every skill
+that dispatches them. A `general-purpose` fallback does not read that frontmatter, so it
+passes `model: "sonnet"` itself. The session's own model keeps the fixes.
 
 Never send the builder's own opinion, a self-score, the time spent, the history of the
 build, or any automated finding (the a11y auditor's, the checks script's, the design system
 pass's): those join the pool after the critic returns, by
 `<plugin-root>/skills/design/references/round.md`. The critic judges what is on the screen.
 
-When `Agent` cannot dispatch `ss:ss-design-critic`, run a `general-purpose` subagent whose
-prompt opens with the body of `<plugin-root>/agents/ss-design-critic.md` below its
-frontmatter, verbatim. Say so in one line. With no `Agent` tool at all, critique the
+When `Agent` cannot dispatch `ss:ss-design-critic`, run a `general-purpose` subagent with
+`model: "sonnet"` whose prompt opens with the body of
+`<plugin-root>/agents/ss-design-critic.md` below its frontmatter, verbatim. Say so in one
+line. With no `Agent` tool at all, critique the
 screenshots yourself against that file, and mark the round "self-judged" in the report,
 under the degraded banner of `<plugin-root>/skills/design/references/create.md`.
 
@@ -159,7 +199,7 @@ them by severity; the rest stay open and ride to the next round, by
   fixed by taking it.
 - **End the round at a clean step**: commit the code that changed, or republish a canvas
   to its own URL, and write `state.json`.
-- **Take new screenshots** of every task the fixes touched, then dispatch a fresh critic
+- **Take new screenshots** of every task the fixes touched, with the round's one script call, then dispatch a fresh critic
   with its own open findings, scoped by the section above.
 
 ## Convergence

@@ -136,10 +136,10 @@ The comparison is **region by region**, never from one full-page thumbnail:
    the main content, each card or row type, the footer, each dialog. Keep the list in
    `<loop folder>/regions.json`, each region with its name and the selector or bounding box
    that finds it on each side.
-2. **Capture each region on both sides** at the same width: an element screenshot of the
-   built page (Claude in Chrome, or `take_screenshot` with the element's `uid` in the Chrome
-   DevTools MCP) and the same region of the mockup board, into `shots/r<N>/regions/`, named
-   `<region>-build.png` and `<region>-mockup.png`.
+2. **Capture each region on both sides** at the same width, in the round's one capture
+   script (`<plugin-root>/references/design-loop.md` "One capture script per round"): an
+   element screenshot of the built page and the same region of the mockup board, into
+   `shots/r<N>/regions/`, named `<region>-build.png` and `<region>-mockup.png`.
 3. **The critic scores each region**: `match`, `missing` (the mockup has it, the build does
    not) or `contradicted` (both have it and they differ in what the user sees or does). Each
    `missing` or `contradicted` region is a finding with criterion `match`, `High` when it

@@ -107,6 +107,15 @@ clean step when the cap is reached, or earlier when the plan's usage window runs
 no time estimates and asks her for no deadline. With no cap, write "no cap: the endpoint,
 the usage window and each loop's round cap bound the run".
 
+## The usage window before a start
+
+Before starting or resuming several work sessions at once, read the plan's usage with
+`mcp__ccd_session_mgmt__get_usage` (load it with `ToolSearch` when it is deferred). When the
+5-hour window is tight, run fewer sessions at a time: start or resume the ones the front
+needs first, and the rest as the window allows, with one line to Athena naming which ones
+wait. A loop's rounds stay as Athena set them, uncapped where she set them uncapped: the
+number of sessions running at once is the lever, never a cap the orchestrator adds.
+
 ## The endpoint
 
 Name one: a local commit, a pushed branch, or an open PR. A code task defaults to an open
@@ -143,7 +152,8 @@ Every brief repeats these, whatever the task:
   "should I continue?", and asks again only on a real blocker (a decision only Athena can
   make, a missing permission, or an action reserved for her word). It stops at a clean
   step before the usage window runs out.
-
+- **Compact at about 100,000 tokens of context**, at the next clean step, by "Compact at a
+  clean step" in `<plugin-root>/references/long-run.md`.
 - **Athena's global rules, copied word for word** from her global `CLAUDE.md` and the
   project's. Whatever rule she has there, such as where checks run or where the session
   may post, is a rule of the brief, not an example to pick from.
@@ -194,7 +204,10 @@ Every brief repeats these, whatever the task:
 - **On an interface task, check every change on real visuals**: screenshots of the running
   thing, taken through the browser or app tools the session has (Claude in Chrome, the
   built-in browser, the `run` skill, or the app's own screenshots), never only by reading
-  code. Run the design-review loop of `<plugin-root>/references/design-loop.md` (build,
+  code. One capture script takes every state and width of a round in a single call, and
+  only the critic and the auditor open the images, by "One capture script per round" and
+  "Only the judges read the images" in `<plugin-root>/references/design-loop.md`. Run the
+  design-review loop of that page (build,
   screenshot, the `ss-design-critic` agent, fix, repeat) until the critic is pleased and
   the brief's goals are achieved. It runs round 1 and at most 2 scoped rounds, unless Athena
   set another cap in the brief or asked for no limit, and the usage window can stop it
@@ -243,7 +256,8 @@ reports done:
 1. Run the project in an isolated instance (the next section says how), so it never touches
    the instance Athena is using.
 2. Walk every behavior the change affects.
-3. Take a screenshot of each state, with the browser or app tools the session has.
+3. Take a screenshot of each state with the round's one capture script, over the browser or
+   app tools the session has, and hand the printed paths to the judges.
 4. Run the design-review loop of `<plugin-root>/references/design-loop.md` on those
    screenshots: the `ss-design-critic` agent judges them, the session fixes what it finds,
    and the loop repeats until the critic is pleased and the goals are achieved, or the
