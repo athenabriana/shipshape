@@ -4,7 +4,7 @@ A review of the current branch runs as a loop by default. It is the code special
 the goal loop, `<plugin-root>/references/goal-loop.md`. The main context is the **owner**:
 it wrote or now holds the code, and it decides every verified finding alone, fixing it or
 refusing it with a ground. A **judge** that did not write the code, the `ss-review-judge`
-agent on Sonnet, checks every goal of the change and judges the findings, in round 1 and in
+agent on Opus, checks every goal of the change and judges the findings, in round 1 and in
 every round after. The loop ends on the first round that leaves every goal achieved and
 the judge pleased, or when the round cap (2 scoped rounds after round 1), the usage window
 or the person's own cap stops it. The round structure (round 1 on the whole change, at most
@@ -94,7 +94,7 @@ round and the open findings, so a restart resumes the loop where it was.
 ## The judge
 
 The judge is the `ss-review-judge` agent (`<plugin-root>/agents/ss-review-judge.md`), which
-declares `model: sonnet`: a different model from the owner's, read only, and memoryless. A
+declares `model: opus`: it did not write the code, it is read only, and memoryless. A
 fresh one goes out every round, and it keeps nothing between rounds: the prompt carries
 everything it needs. Its own file holds the rubric, the round 1 and later-round work, and
 the JSON it returns, so the prompt does not repeat them.
@@ -102,11 +102,10 @@ the JSON it returns, so the prompt does not repeat them.
 ### Seat it once, before round 1
 
 Dispatch the judge through `Agent` with `subagent_type: "ss:ss-review-judge"`, and say in one
-line that the judge runs on Sonnet. A deep run sends it with no `model` override: the judge
-stays on Sonnet, so it stays a different model from the owner.
+line that the judge runs on Opus. Every depth sends it with no `model` override.
 
 When `Agent` cannot dispatch `ss:ss-review-judge` (the agent is not registered in this
-host), the loop runs the judge as a `general-purpose` subagent with `model: "sonnet"`, whose
+host), the loop runs the judge as a `general-purpose` subagent with `model: "opus"`, whose
 prompt opens with the body of `<plugin-root>/agents/ss-review-judge.md` below its
 frontmatter, verbatim, as its brief. Say so in one line, and again in the report.
 
@@ -158,8 +157,8 @@ is `no verdict`, as `verify.md` §2 handles it.
    `references/verify.md` §2, with the same three verdicts and the same evidence rule, and
    §4 ranks and caps what comes back. Files holding a runnable `correctness` or `edges` candidate go to
    `ss-review-verifier` agents instead (`references/verify.md`, the execution lane). They
-   take the judge's seat for those files, so they go out on Sonnet with no `model`
-   override, even on a deep run, and every round 1 verdict comes from the judge's model.
+   take the judge's seat for those files, so they go out on Opus with no `model`
+   override, and every round 1 verdict comes from the judge's model.
 4. **The owner decides each verified item** (below).
 5. **Close every goal not achieved**, from what the judge says is missing: the work it
    lacks is built in this round like a fix.
@@ -270,7 +269,7 @@ The record has two audiences, and only one of them sees the judge's name.
 **In the session report**, a `Loop` block before the items:
 
 ```
-Loop: 3 rounds, cap 2, judge: ss-review-judge (Sonnet), verdict: clean, goals 4 of 4 achieved, patch-id: <patch-id>
+Loop: 3 rounds, cap 2, judge: ss-review-judge (Opus), verdict: clean, goals 4 of 4 achieved, patch-id: <patch-id>
 | round | kind   | judge           | goals achieved | in | fixed | refused | new Bloqueantes |
 | ----- | ------ | --------------- | -------------- | -- | ----- | ------- | --------------- |
 | 1     | whole  | ss-review-judge | 2 of 4         | 9  | 6     | 2       | 4               |

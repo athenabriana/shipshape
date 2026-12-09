@@ -39,7 +39,7 @@ for most engineering work, type `/ss:go` and then your request. for example:
 `/ss:go` does three things:
 
 1. **picks a playbook.** a playbook is a short recipe for one kind of work: `investigate`, `bug-fix`, `review`, `design`, `iterate`, `ship`, `babysit`, `review-setup` or `learn`.
-2. **sizes the process to the risk.** it picks a lightweight, standard or intensive route. a small, safe change gets a light check. a change that touches data or auth, or that is hard to undo, gets the edge-case hunt beside the standard review. the opus-powered deep review runs only when you ask for it.
+2. **sizes the process to the risk.** it picks a lightweight, standard or intensive route. a small, safe change gets a light check. a change that touches data or auth, or that is hard to undo, gets the edge-case hunt beside the standard review. the deep review runs only when you ask for it.
 3. **runs the steps.** it copies the playbook's steps into the todo list and calls the skill for each step.
 
 it stays on for the rest of the session until you turn it off. for a tiny mechanical change, skip it and just ask.
@@ -58,12 +58,13 @@ most of a run's tokens go to subagents, so ss keeps them lean:
 
 - **replies are short.** every session answers directly, never recaps what you already saw, and reports only what changed; a final report leads with the outcome.
 - **agents return findings, not transcripts.** each agent file caps its answer (400 words for a review finder, 600 for a judge), and the main session keeps the conclusion.
-- **judging agents run on sonnet.** the review finders, verifiers and judge, the design critic and the accessibility auditor are on sonnet; `/ss:review deep` moves finders and verifiers to opus.
 - **one screenshot script per round.** a design round takes every state and width in a single call that prints only the file paths, and only the critic and the auditor open the images.
 - **long sessions compact.** a work session compacts at its next clean step once its context passes about 100k tokens, and the orchestrator reads the plan usage before starting or resuming several sessions, running fewer at a time when the window is tight. rounds keep the cap you set, the default of 2 scoped rounds, or none when you ask for none.
 - **a standard review sends only the fronts the diff touches.** no design or accessibility agent without a UI file in the diff, no edges hunt unless you ask for deep, name it, the route is intensive, or the change touches secrets, permissions or money.
 - **a medium diff gets two finders.** up to about 10 files or 500 lines, a review sends one correctness agent and one for quality and contract together; larger diffs get three correctness angles, and deep stays opt-in.
 - **every round's cost line** says which agents ran and which were skipped, each with its reason.
+
+the judging agents (the review finders, verifiers and judge, the design critic and the accessibility auditor) run on opus.
 
 ## other commands
 

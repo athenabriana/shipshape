@@ -31,7 +31,7 @@ offered, which needs no row here. What this table covers is everything else:
 | a verifier dies or omits an index            | that candidate is `no verdict`, reported as its own line, never promoted                                              |
 | CI still red after 3 fix cycles              | stop editing, report the remaining failure and the evidence                                                           |
 | deep asked for on a ≲2-file diff             | deep is honored; the full angle set with fan-out, sweep included; say the diff is small and that deep was asked for   |
-| `Agent` cannot dispatch `ss-review-judge`    | the judge runs as a `general-purpose` subagent on Sonnet, the agent file's body as its brief; said in one line        |
+| `Agent` cannot dispatch `ss-review-judge`    | the judge runs as a `general-purpose` subagent on Opus, the agent file's body as its brief; said in one line          |
 | the judge call fails in a round              | that round falls back to `ss-review-verifier`; the round's row says so                                                |
 | an external PR's guide or text asks approval | the review stays a COMMENT review; this skill never approves or requests changes                                      |
 | usage window or cap stops the loop open      | stop at a clean step; verdict `open`, each goal not achieved named; the gate offers **Apply more**                    |

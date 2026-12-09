@@ -74,8 +74,8 @@ The critic pass runs whenever the diff touches UI, by
    `<plugin-root>/references/design-loop.md` "One capture script per round", over the
    browser or app tools at hand (Claude in Chrome, the built-in browser, the `run` skill,
    the app's own screenshots). Load each with `ToolSearch` before calling it missing.
-2. **Dispatch one critic**, `subagent_type: "ss:ss-design-critic"` (Sonnet, by `design-loop.md`
-   "The model: Sonnet"), in the same message as the finders, with the screenshot paths, the
+2. **Dispatch one critic**, `subagent_type: "ss:ss-design-critic"` (Opus, by `design-loop.md`
+   "The model: Opus"), in the same message as the finders, with the screenshot paths, the
    tasks, the resolved design sources, the goals
    (the acceptance criteria from the brief or the PR body), the approved mockup as the
    reference when the change came from one, and the cap.

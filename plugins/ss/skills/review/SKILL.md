@@ -1,6 +1,6 @@
 ---
 name: review
-description: Judges a change against its goals until the judge is pleased. Runs before a merge ask, or on an external PR by number; solves a diff nobody checked against its promise. On the current branch it loops by default, the fronts the diff touches in parallel, findings verified, then fixed and re-reviewed by a Sonnet judge until every goal is met, at most 2 scoped rounds. Outputs the findings, fixes and verdict line with the head sha. `/ss:review manual` lets you pick; `/ss:review deep`, on request only, turns on every angle; `/ss:review edges` hunts unhandled inputs. Use when the user says "review my changes", "review the PR", "are there bugs here", "what could break", "edge cases", "o que pode quebrar", "answer the PR comments", "check it followed the project rules", "review PR 42 in repo X", or "design review" of a diff, a branch or a PR (its design front). A design review of a screen, mockup or folder is /ss:design. Don't use it to reach a measured bar (use /ss:iterate) or to land a branch (use /ss:ship).
+description: Judges a change against its goals until the judge is pleased. Runs before a merge ask, or on an external PR by number; solves a diff nobody checked against its promise. On the current branch it loops by default, the fronts the diff touches in parallel, findings verified, then fixed and re-reviewed by an Opus judge until every goal is met, at most 2 scoped rounds. Outputs the findings, fixes and verdict line with the head sha. `/ss:review manual` lets you pick; `/ss:review deep`, on request only, turns on every angle; `/ss:review edges` hunts unhandled inputs. Use when the user says "review my changes", "review the PR", "are there bugs here", "what could break", "edge cases", "o que pode quebrar", "answer the PR comments", "check it followed the project rules", "review PR 42 in repo X", or "design review" of a diff, a branch or a PR (its design front). A design review of a screen, mockup or folder is /ss:design. Don't use it to reach a measured bar (use /ss:iterate) or to land a branch (use /ss:ship).
 license: Apache-2.0
 metadata:
   author: Athena Briana - github.com/athenabriana; quality-pass material adapted from Claude Code's /simplify, angle/verify architecture adapted from Claude Code's /code-review (Anthropic, Apache-2.0), a11y front absorbed from rafael's ui-accessibility skill (loja inspira-skills, MIT)
@@ -18,7 +18,7 @@ fan-out of read-only agents, and puts every candidate through an independent
 verifier before it reaches the report. On the current branch the default is the **review
 loop** (`references/loop.md`), the code specialization of
 `<plugin-root>/references/goal-loop.md`: the main context fixes or refuses each verified
-finding and closes each goal not achieved, and a judge subagent on Sonnet checks every goal
+finding and closes each goal not achieved, and a judge subagent on Opus checks every goal
 of the change and re-reads what changed, round after round, until every goal is achieved
 and the judge is pleased, within 2 scoped rounds after round 1, or the usage window or a
 cap stops it. The manual flow
@@ -63,9 +63,8 @@ confirmation, and the review it posts is never an approval.
 
 Depth is **standard** unless the person asked for deep (`/ss:review deep`, "review deeply", or
 the deep option at step 2); a route or a kind of code never sets it. Standard sizes its
-fan-out by the diff (`references/fronts.md`, "Depth"). Deep dispatches every finder and
-verifier with `model: "opus"`; the loop's judge stays on Sonnet. Carry the depth into the
-scope block.
+fan-out by the diff (`references/fronts.md`, "Depth"). Finders, verifiers and the loop's
+judge run on Opus at every depth. Carry the depth into the scope block.
 
 ## Step 2: Probe the fronts, then ask which ones
 
