@@ -92,8 +92,11 @@ from code alone is never reported as a visual check.
 
 A round takes all its screenshots with one call. Write the capture script once, at
 `<loop folder>/shots/capture.<ext>`, in whatever the tools at hand drive: a Node or Python
-script over the browser's DevTools protocol or its automation library, or the app's own test
-harness. The script:
+script over a local Chrome or Chromium's DevTools protocol, Playwright, or the app's own test
+harness. With only an MCP browser (Claude in Chrome, the built-in browser) there is no script
+to run: the round's shots go out as one batched series of MCP calls (`browser_batch` where
+the tool has it), still writing each image to `shots/r<N>/` and still printing only paths. The
+script:
 
 - walks every task, step, state and width the goals name, clicks and types included, and
   writes each image into `shots/r<N>/` under its task-and-step name;
@@ -112,10 +115,11 @@ breaks, fix it once and keep it for the next round. The same single call covers 
 ## Only the judges read the images
 
 The session that runs the loop works from paths. It hands each round's paths to the
-`ss-design-critic` and the `ss-a11y-auditor`, and only those two agents open the PNGs. A
-capture that cannot be judged comes back as the critic's `recapture`, with the reason, so the
-session never needs to look. A contact sheet and a board built for the person are made from
-the files, the same way.
+`ss-design-critic` and the `ss-a11y-auditor`, and those two agents open the PNGs; a run that
+has no `Agent` tool is the one exception, where the session critiques the shots itself
+("self-judged", below). A capture that cannot be judged comes back as the critic's
+`recapture`, with the reason, so the session never needs to look. A contact sheet and a
+board built for the person are made from the files, the same way.
 
 ## Dispatch the critic
 
@@ -132,7 +136,9 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
 4. The round's work: round 1, everything; a scoped round, the critic's own open
    findings with their numbers (never another checker's), the screens that changed, the fix groups applied, and the
    cost line of `goal-loop.md` section 7 (the screens captured again and carried, the
-   agents dispatched and skipped with each reason).
+   agents dispatched and skipped with each reason). Beside an open finding goes the
+   builder's question when its words were not enough to fix from ("which of the two
+   buttons?"); the critic answers it in that finding's `evidence`.
 5. The goals: the brief's goals and acceptance criteria, numbered, copied as written, each
    build-only goal marked with its ground. The critic judges each one.
 6. The reference, when there is one: the screenshot of the app that a mockup rebuilds, or
@@ -145,15 +151,8 @@ and memoryless, as hard to please in the last round as in the first. The prompt 
 
 The critic's file caps its answer at 1,200 words, findings only. The builder keeps that
 object and fixes from what each finding says it saw, its screenshot path and the file, never
-a transcript of the critic's reading. A finding that needs a closer look at an image goes
-back to the critic in the next round, in `missing`.
-
-## The model: Sonnet
-
-`ss-design-critic` and `ss-a11y-auditor` declare `model: sonnet` in their definitions, so
-every dispatch of either runs on Sonnet with no `model` field on the call, in every skill
-that dispatches them. A `general-purpose` fallback does not read that frontmatter, so it
-passes `model: "sonnet"` itself. The session's own model keeps the fixes.
+a transcript of the critic's reading. A finding the builder cannot act on from its words goes
+back as the question of item 4, and a screenshot the critic needs goes in `missing`.
 
 Never send the builder's own opinion, a self-score, the time spent, the history of the
 build, or any automated finding (the a11y auditor's, the checks script's, the design system
@@ -166,6 +165,13 @@ When `Agent` cannot dispatch `ss:ss-design-critic`, run a `general-purpose` suba
 line. With no `Agent` tool at all, critique the
 screenshots yourself against that file, and mark the round "self-judged" in the report,
 under the degraded banner of `<plugin-root>/skills/design/references/create.md`.
+
+### The model: Sonnet
+
+`ss-design-critic` and `ss-a11y-auditor` declare `model: sonnet` in their definitions, so
+every dispatch of either runs on Sonnet with no `model` field on the call, at every depth and
+in every skill that dispatches them. A `general-purpose` fallback does not read that
+frontmatter, so it passes `model: "sonnet"` itself. The session's own model keeps the fixes.
 
 ## Scoped rounds
 

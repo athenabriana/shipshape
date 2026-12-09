@@ -30,6 +30,6 @@ user paying for it should know that's what they picked.
 Say the depth in one line: which of the two ran and why (`standard` unless it was
 asked for), with the numbers the resolution actually produced: how many angles are in the diff's set, how many the tier funds,
 which ones were dropped and why, and whether the sweep runs (`markdown: 4 angles in
-the set, 3 run, wrapper-boundary dropped, no sweep`). Every number in that line comes
+the set, 1 runs on a medium diff, 3 dropped, no sweep`). Every number in that line comes
 from the resolution that just ran, which is what makes it match the stats line at the
 end; on a small diff it's also why no agent shows up.

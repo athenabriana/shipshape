@@ -87,9 +87,9 @@ since a measured loop fires its rows. The loop stops only by `goal-loop.md` sect
 
 ## 5. Review the diff, then report
 
-When the run left a diff, run `/ss:review` on it in its default loop (deep when the
-change touches code that reads, stores, sends or checks a secret or a permission, or
-handles money): a bar met is not a
+When the run left a diff, run `/ss:review` on it in its default loop (with its `edges` front
+when the change touches code that reads, stores, sends or checks a secret or a permission,
+or handles money): a bar met is not a
 review. Its verdict line goes into the report and, on the PR path, the PR description.
 
 Then report by `goal-loop.md` section 11, with what `references/round.md` "The report"

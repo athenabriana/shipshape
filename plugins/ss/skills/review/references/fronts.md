@@ -111,19 +111,28 @@ Every front left out goes in the round's cost line with the reason the field giv
 front: a direct front ask runs it. `deep` and `manual` keep the catalog's availability
 rules unchanged.
 
-## Depth: two tiers by default, a third only when asked
+## Depth: three tiers by size, a fourth only when asked
 
-| Diff                             | Correctness angles                                | Edges, when on                  | Quality | Rules      | Contract | A11y    | Design  | Verify                                   | Sweep   | Report cap |
-| -------------------------------- | ------------------------------------------------- | ------------------------------- | ------- | ---------- | -------- | ------- | ------- | ---------------------------------------- | ------- | ---------- |
-| ≲2 files / ≲100 lines            | the first 2 of the angle set, inline (no fan-out) | inline                          | inline  | inline     | inline   | inline  | inline  | the judge in the loop, else a self-check | none    | 6          |
-| **any larger diff, the default** | the first 3 of the angle set (3 agents)           | 3 slices (3 agents), when named | 1 agent | 1 agent    | 1 agent  | 1 agent | 1 agent | 1-vote grouped by file                   | none    | 10         |
-| **deep, only on request**        | the whole angle set (up to 5 agents)              | 4 slices (4 agents)             | 1 agent | 1–2 agents | 1 agent  | 1 agent | 1 agent | 1-vote grouped by file                   | 1 agent | 15         |
+| Diff                                | Correctness angles                                | Edges, when on                  | Quality and contract             | Rules                                  | A11y                    | Design                  | Verify                                   | Sweep   | Report cap |
+| ----------------------------------- | ------------------------------------------------- | ------------------------------- | -------------------------------- | -------------------------------------- | ----------------------- | ----------------------- | ---------------------------------------- | ------- | ---------- |
+| ≲2 files / ≲100 lines               | the first 2 of the angle set, inline (no fan-out) | inline                          | inline                           | inline                                 | inline                  | inline                  | the judge in the loop, else a self-check | none    | 6          |
+| **up to ~10 files / ~500 lines**    | the first angle of the set (1 agent)              | 2 slices (2 agents), when named | 1 agent, the two fronts together | 1 agent, with a `CODE_REVIEW_GUIDE.md` | 1 agent, with a UI file | 1 agent, with a UI file | 1-vote grouped by file                   | none    | 8          |
+| **any larger diff, the large tier** | the first 3 of the angle set (3 agents)           | 3 slices (3 agents), when named | 1 agent each                     | 1 agent, with a `CODE_REVIEW_GUIDE.md` | 1 agent, with a UI file | 1 agent, with a UI file | 1-vote grouped by file                   | none    | 10         |
+| **deep, only on request**           | the whole angle set (up to 5 agents)              | 4 slices (4 agents)             | 1 agent each                     | 1–2 agents                             | 1 agent                 | 1 agent                 | 1-vote grouped by file                   | 1 agent | 15         |
 
-**Size alone never reaches the third row.** A big diff runs the middle tier: the
-same three angles a medium one gets, no sweep, because a review that silently
+The middle tier sends two finders at most for the diff itself: one correctness agent and
+one that reads quality and contract together. The a11y and design agents join only when
+the diff touches UI files, by "Standard runs the fronts the diff touches", and design
+keeps its own source condition. The sizes are the diff's, counted before the fronts are
+picked; a diff that crosses either limit takes the large tier.
+
+**Size alone never reaches the deep row.** A big diff runs the large tier: the
+three angles, no sweep, because a review that silently
 triples its own cost on a big branch is the review nobody can afford to run twice.
 The deep tier is opt-in and the router is what sets it (`SKILL.md`, step 1, and `mode-and-depth.md`: the
-`deep` argument, "review deeply", or the deep option at the fronts question).
+`deep` argument, "review deeply", or the deep option at the fronts question). A route, a
+risk or a kind of code never sets it: `/ss:go`'s intensive route runs the standard depth
+with the `edges` front named.
 This engine only reads the flag it was handed. The verify pass has a ceiling of its
 own (4 verifier agents, 6 deep) and dispatches by file, so a pool that lands on many
 files bundles them instead of spending an agent apiece (`verify.md`, §1).
@@ -144,10 +153,12 @@ the call says otherwise. **Deep mode passes `model: "opus"` on every Agent call 
 sends**, finders and verifiers alike. That's the whole difference in cost between
 the tiers, alongside the angle count.
 
-The loop's judge is the one exception: `ss-review-judge` declares `model: sonnet` and goes
+The loop's judge is one exception: `ss-review-judge` declares `model: sonnet` and goes
 out with no `model` override at every depth, deep included, so it stays a different model
 from the owner's (`loop.md`, "The judge"). The verifiers that take its seat in the
-execution lane follow it (`verify.md`).
+execution lane follow it (`verify.md`). The design critic and the accessibility auditor the
+design and a11y fronts dispatch are the other: both declare `model: sonnet` and go out the
+same way at every depth (`<plugin-root>/references/design-loop.md`, "The model: Sonnet").
 
 Nothing about the main context changes: it stays on the session's model, it stays
 the single writer, and it is what applies fixes. What the fan-out is for is reading

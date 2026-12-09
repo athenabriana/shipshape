@@ -54,8 +54,9 @@ still open, plus what a changed token or shared component reaches, by `design-lo
   elements).
 - **Tab order and focus visibility**, by pressing `Tab` through the page and taking a
   screenshot of each stop that matters, both from the round's capture script.
-- **What a screen reader announces**, from the accessibility tree (`read_page` in Claude
-  in Chrome, or the platform's own).
+- **What a screen reader announces**, from the accessibility tree, written beside the shots
+  by the capture script (Playwright's accessibility snapshot, or the DevTools protocol's), or
+  by `read_page` in Claude in Chrome when an MCP browser drives the round.
 - **Live regions** firing on a state change: trigger the change, read the tree again.
 - **Reflow** at 320 px and at 200% zoom.
 

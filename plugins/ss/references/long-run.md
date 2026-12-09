@@ -123,11 +123,15 @@ endpoint allows it, and reported.
 ## Compact at a clean step
 
 A work session compacts its context at its next clean step once the context passes about
-100,000 tokens. The step is the one that leaves nothing half done (see "The usage window"):
-commit, write the state the next step needs (the todo list, the loop folder's `state.json`,
-the notes folder), then compact with a focus line that names the goals, the open findings
-and the next step. The run then continues from the compacted context, with no question to
-anyone. A run that has not reached a clean step keeps working to the next one first.
+100,000 tokens (the app's context meter shows it; a session with no meter goes by the
+rounds and long reads it has behind it). The step is the one that leaves nothing half done
+(see "The usage window"): commit, write the state the next step needs (the todo list, the
+loop folder's `state.json`, the notes folder), then compact with a focus line that names the
+goals, the open findings and the next step. The run then continues from the compacted
+context, with no question to anyone. A run that has not reached a clean step keeps working
+to the next one first. A session that cannot start a compaction itself says so in one line
+at that clean step and keeps going; the orchestrator, which sees the session's size, sends it
+`/compact` with that focus line.
 
 ## The final report
 

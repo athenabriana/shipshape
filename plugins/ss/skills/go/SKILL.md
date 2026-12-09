@@ -68,11 +68,11 @@ python3 <plugin-root>/scripts/route.py --blast-radius <low|medium|high> --revers
 
 It prints one line, `<route>: <reason>`. The same facts give the same route on every run.
 
-| Route       | What runs                                                                                                                                                          |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| lightweight | preservation check, mechanical gate, the review loop with only the correctness front, then `/ss:ship`                                                              |
-| standard    | the map and the goals, approved once; mechanical gate, `/ss:review` in its default loop until every goal is achieved, then `/ss:ship`                              |
-| intensive   | the map and the goals, approved once; a blast radius pass over the callers, `/ss:review deep` with its `edges` front until every goal is achieved, then `/ss:ship` |
+| Route       | What runs                                                                                                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| lightweight | preservation check, mechanical gate, the review loop with only the correctness front, then `/ss:ship`                                                                             |
+| standard    | the map and the goals, approved once; mechanical gate, `/ss:review` in its default loop until every goal is achieved, then `/ss:ship`                                             |
+| intensive   | the map and the goals, approved once; a blast radius pass over the callers, `/ss:review` in its default loop with its `edges` front until every goal is achieved, then `/ss:ship` |
 
 Read `references/route.md` once the route is known, before the first edit: it holds the
 review gate, the goals and the goal loop, the overrides and the mechanical gate.

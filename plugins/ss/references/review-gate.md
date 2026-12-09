@@ -89,19 +89,22 @@ it before a merge Athena asks for. Each session's part:
 
 ## Pick the depth
 
-Run the loop deep, with the explicit argument `/ss:review deep`, when the diff changes code
-that reads, stores, sends or checks a secret or a permission (a token, a key, a password,
-an auth check, a permission rule), or code that handles money. Living in a repository or
-service that has tokens, or being a server, is not enough on its own. Run it at standard
-depth otherwise; the user can ask for deep at any time. Say the depth and the reason in one
-line before the loop starts, as in "Depth: deep, the change reads the auth token from
-`.env`.", "Depth: standard, the change adds a log line to a server that has tokens." or
-"Depth: standard, docs only."
+The loop runs at standard depth. Deep (`/ss:review deep`) runs only when the person asks
+for it, by the argument, "review deeply" or the deep option at the fronts question; no
+route and no kind of code sets it.
+
+When the diff changes code that reads, stores, sends or checks a secret or a permission (a
+token, a key, a password, an auth check, a permission rule), or code that handles money, the
+loop names the `edges` front beside the fronts the diff touches. Living in a repository or
+service that has tokens, or being a server, is not enough on its own. Say the depth and the
+reason in one line before the loop starts, as in "Depth: standard with edges, the change
+reads the auth token from `.env`.", "Depth: standard, the change adds a log line to a server
+that has tokens." or "Depth: standard, docs only."
 
 A playbook route that narrows the loop, such as the lightweight route's correctness front
-alone, meets the gate only on a change that needs standard depth. A change of one of the
-deep kinds above runs `/ss:review deep` on the head before any merge ask, whatever route
-built it.
+alone, meets the gate only on a change of standard depth. A change of the secret, permission
+or money kinds above runs the loop with the `edges` front on the head before any merge ask,
+whatever route built it.
 
 ## What the verdict carries
 
@@ -126,7 +129,7 @@ Review: 2 rounds, cap 2, verdict clean, goals 4 of 4 achieved, depth standard, 6
   line.
 - **Goals**: how many of the change's goals are achieved, and each one open or deferred by
   its number, as in `goals 3 of 4 achieved, G2 open (no test pins the empty case)`.
-- **Depth**: `standard` or `deep`.
+- **Depth**: `standard` (with `edges` when the gate named it) or `deep`, when the person asked for it.
 - **Fixed and refused**: the counts, and the ground for each refusal.
 - **Head**: the short sha the last round read, after its fixes were pushed.
 - **Patch-id**: from `patch_id.py`, the value the merge check compares.

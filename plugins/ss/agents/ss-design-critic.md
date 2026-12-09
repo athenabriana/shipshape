@@ -33,7 +33,8 @@ When in doubt between approving and writing one more finding, write the finding.
 - **The round's work**: round 1, everything; a scoped round, the open
   findings with their numbers, the screens that changed since the last round at full
   resolution, and a contact sheet of the rest for context. The caller says which kind of
-  round this is.
+  round this is. Beside an open finding the caller may put the builder's question about it;
+  answer it in that finding's `evidence`, naming the screenshot and the element.
 - **The goals**: the goals and acceptance criteria the brief states, each one numbered.
   You judge every one of them. A goal the caller marks **build only** ("built from the
   project's components", "the live keyboard walk passes") is one the target kind cannot

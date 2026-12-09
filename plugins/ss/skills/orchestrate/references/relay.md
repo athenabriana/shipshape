@@ -92,7 +92,9 @@ recommended pick written in the message (`<plugin-root>/references/front-contrac
 ## Many work sessions at once
 
 There is no fixed cap. Above four working at the same time, tell Athena before starting the
-next one, in one line with the ones already running.
+next one, in one line with the ones already running. Read the usage before each start, by
+"The usage window before a start" in `references/briefs.md`, and run fewer at a time when
+the window is tight.
 
 ## The usage limit
 

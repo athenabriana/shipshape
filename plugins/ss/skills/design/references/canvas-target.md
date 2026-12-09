@@ -41,8 +41,10 @@ Each round renders the artboards locally instead:
    fill board also at 390 px, at the measured heights. `shots.json` lists the files.
 
    When Chrome is not at hand for the script, write the loop's capture script over the
-   local files instead, by `design-loop.md` "One capture script per round". Either way, every
-   board is taken in one call.
+   local files instead, by `design-loop.md` "One capture script per round", with whatever
+   headless browser or automation library the machine has. A machine with only an MCP browser
+   opens the local files through it in one batched series of calls. Either way, every board is
+   taken in one round trip.
 
 5. **States the boards do not draw** (hover, focus, an open select) are asked of the
    canvas, as a new artboard in the fix pass, when a finding or a goal needs them.

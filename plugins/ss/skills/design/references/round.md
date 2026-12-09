@@ -127,10 +127,11 @@ judgment, so they never depend on the critic's eye:
   `--tokens` is given.
 
 It reads a style snapshot of the rendered page: a JSON list of the visible text elements
-with their tag, text, computed color, effective background, font size and weight. Take it
-in the browser with the snippet the script prints (`design_checks.py snippet`), run through
-`evaluate_script` (Chrome DevTools MCP) or `javascript_tool` (Claude in Chrome), and save
-the result as `shots/r<N>/<screen>-<width>.styles.json`. Then:
+with their tag, text, computed color, effective background, font size and weight. The
+round's capture script runs the snippet `design_checks.py snippet` prints on each screen and
+writes the result as `shots/r<N>/<screen>-<width>.styles.json`; with an MCP browser, run it
+through `evaluate_script` (Chrome DevTools MCP) or `javascript_tool` (Claude in Chrome)
+inside the round's batched calls and save it the same way. Then:
 
 ```bash
 python3 <plugin-root>/scripts/design_checks.py check shots/r1/home-1440.styles.json --tokens DESIGN.md --surface admin
