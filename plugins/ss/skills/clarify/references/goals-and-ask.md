@@ -17,8 +17,8 @@ the review gate on a PR.
 
 ## Ask once
 
-**Ask once.** For big work, write the doc first, by "What the doc holds" in `goals-doc.md` (when
-`/ss:orchestrate` calls, the front doc is the doc). One call of questions carries the goals
+**Ask once.** For big work, write the file first, by "What the file holds" in `goals-doc.md` (when
+`/ss:orchestrate` calls, the front folder is the file). One call of questions carries the goals
 ("Approve these goals" first, editable through the Other answer), the out of scope
 list, the round cap when the request set none ("2 rounds (default)", "No limit", or
 a number, by `goal-loop.md` section 3), and every gray area of what gets built that genuinely could go more than one

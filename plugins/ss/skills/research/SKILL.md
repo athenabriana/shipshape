@@ -140,8 +140,8 @@ reply, and these lines close it. Commit nothing, and stop.
 When a person, not a calling agent, will read the report, show it to them by
 `<plugin-root>/references/show-for-review.md`: the report at the caller's path or in the
 chat, summed up in an inline visual, and a visual front's images as a board on an Artifact
-page. The file at the path stays the source. Research creates no Claude Docs doc: only
-`/ss:clarify` does.
+page. The file at the path stays the source. Research creates no Claude Docs doc on its
+own.
 
 ## Guidelines
 

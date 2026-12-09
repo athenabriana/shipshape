@@ -18,12 +18,14 @@ approval follows it, in every session: a plain session, an orchestrator, and a w
 - **Keep it small enough to take in at once.** Show what the decision rests on, and link
   the rest.
 
-## Only `/ss:clarify` creates a Claude Docs doc
+## Working memory is a local file
 
-A Claude Docs doc is created by `/ss:clarify` alone: a goals doc for big work, and the
-orchestrator's front doc. Every other skill asks with the question tool, shows with an inline visual, a Design canvas or an Artifact page, and calls
-`/ss:clarify` when the work needs a doc. The orchestrator updates its front doc and creates
-none.
+The goals, decisions and state of a run live in a local file under `~/.ss/runs/<slug>/`
+(an orchestrator's front in `~/.ss/fronts/<slug>/`), never in a Claude Docs doc or an
+Artifact page. A doc or a page is made only when the person asks for one, or when the
+decision is visual, like a canvas or a side-by-side comparison of screens. Then the
+question points to it. `/ss:clarify` makes a requested doc; every other skill asks with the
+question tool and shows with an inline visual, a Design canvas or an Artifact page.
 
 ## Open every document in the chat
 
@@ -32,10 +34,10 @@ updated or relied on, the session in chat with the person opens it with the `Art
 tool's `open` action in the same turn, and says in one line what it holds. That covers a
 doc a plan or a set of PRs is built from, not only one put up for review. A pasted link
 alone is not enough: the person sees only what is opened in front of them. The one
-exception is a doc the session updates as routine: an orchestrator's front doc, its own
-memory, which opens once when the front is created
-(`<plugin-root>/references/front-doc.md`), and a goals doc, which opens when clarify
-creates it and again with the loop's report, not on each round's status update.
+exception is a doc the session updates as routine, a doc front the person asked for
+(`<plugin-root>/references/front-doc.md`) or a requested goals doc, which opens when
+created and again with the loop's report, not on each round's status update. A local file
+is not opened: the question carries what the person needs.
 
 When a work session reports a doc or canvas URL, the orchestrator opens it before it
 relays any question about it. A work session has no chat, so it sends the URL with its
@@ -47,12 +49,12 @@ The default is an inline visual in the chat: a flat diagram, a card grid, a befo
 after drawn with `mcp__visualize__show_widget`. It shows the thing where the person is
 already reading, so use it for any review or decision unless one of the other rows fits.
 
-| what is reviewed                           | form                                       | how to make it                              |
-| ------------------------------------------ | ------------------------------------------ | ------------------------------------------- |
-| anything that fits on one screen (default) | an inline visual in the chat               | `mcp__visualize__show_widget`               |
-| an interface                               | a mockup canvas, or screenshots of the app | `/ss:design`, by its `create.md`            |
-| goals and decisions to keep, for big work  | a private Claude Docs doc, opened for them | `/ss:clarify`, the only skill that makes it |
-| something too big to show inline           | an Artifact page                           | `Artifact` `quickstart`, `intent: "other"`  |
+| what is reviewed                           | form                                       | how to make it                             |
+| ------------------------------------------ | ------------------------------------------ | ------------------------------------------ |
+| anything that fits on one screen (default) | an inline visual in the chat               | `mcp__visualize__show_widget`              |
+| an interface                               | a mockup canvas, or screenshots of the app | `/ss:design`, by its `create.md`           |
+| goals and decisions to keep, for big work  | a local file; a doc only when asked        | `/ss:clarify`, by its `goals-doc.md`       |
+| something too big to show inline           | an Artifact page                           | `Artifact` `quickstart`, `intent: "other"` |
 
 - **Anything that fits on one screen** is a flow, an architecture, a diff summary, a
   choice between options, a line to write, a setting. Draw it inline, then ask.
@@ -60,9 +62,9 @@ already reading, so use it for any review or decision unless one of the other ro
   on a mockup (a canvas, or an HTML page when there is none) or straight to the real
   screen, by the person's pick, as the next section says.
 - **Goals and decisions to keep** are a plan, a spec or acceptance criteria for big work,
-  by "When the goals get a doc" in
-  `<plugin-root>/skills/clarify/references/goals-doc.md`. Clarify writes the doc, and an inline
-  visual can sum it up next to the question. A report or a draft from any other skill goes
+  by "When the goals get a file" in
+  `<plugin-root>/skills/clarify/references/goals-doc.md`. Clarify writes the file, and the
+  question carries the goals. A report or a draft from any other skill goes
   to the caller's path or the chat, shown inline or on an Artifact page.
 - **Decisions** are asked through the question tool, by
   `<plugin-root>/references/handoff-gate.md`, with what each one needs written inside the
@@ -110,7 +112,7 @@ call, and search before saying a tool is missing:
 - **`Artifact`**: query `select:Artifact`. Its `quickstart` action, with the `intent` from
   the table, names the type to start from and the design guidance to load. A page or a
   canvas it publishes is private.
-- **The Docs tools**, for `/ss:clarify` and the orchestrator's updates: search by bare
+- **The Docs tools**, only when the person asked for a doc: search by bare
   name (`create`, `batch`, `update`, `read`, `guide`), because their full names carry a
   server prefix. Call `guide` with `topic.instructions` before the first write. Open the
   doc for the person with the `Artifact` tool's `open` action.
@@ -131,8 +133,7 @@ a flow, the before and after as two fenced blocks. Send it with `SendUserFile`,
 
 A work session has no chat with Athena: the visual reaches her through the orchestrator,
 so it travels as a file or a link. Write it as an SVG or HTML file in the notes folder, or
-publish it as an Artifact page or a canvas by the table (a doc only through
-`/ss:clarify`). The message to the
+publish it as an Artifact page or a canvas by the table, when the decision is visual. The message to the
 orchestrator carries the path or the link next to the question, by
 `<plugin-root>/references/front-contract.md`. The orchestrator shows it to Athena inline
 with `mcp__visualize__show_widget`, or opens the page, the doc or the canvas for her,

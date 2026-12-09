@@ -43,31 +43,32 @@ they leave out), or a playbook's own goals (the bug-fix playbook's reproduction 
 test). This page says what a goal is and how it is judged; `/ss:clarify` says how the goals
 are found.
 
-### Goals that live in a doc
+### Goals that live in a file
 
-For big work, `/ss:clarify` writes the goals into a private Claude Docs doc (or `goals.md`
-when the Docs tools are missing), by "What the doc holds" in
-`<plugin-root>/skills/clarify/references/goals-doc.md`, and hands its
-URL or path over with the goals. The loop records it in `state.json` as `goals_doc`, and
-the doc is where the goals live for the whole loop:
+For big work, `/ss:clarify` writes the goals into a local file, `goals.md` in the loop
+folder (`~/.ss/runs/<slug>/`), by "What the file holds" in
+`<plugin-root>/skills/clarify/references/goals-doc.md`, and hands its path over with the
+goals. The loop records it in `state.json` as `goals_doc`, and the file is where the goals
+live for the whole loop. When the person asked for a Claude Docs doc, `goals_doc` is its
+URL instead and the same rules hold:
 
-- **The session reads the goals from the doc at the start of each round**, with the Docs
-  `read` tool (loaded with `ToolSearch` by its bare name), or `Read` for `goals.md`. The
-  judge's prompt carries the goals as the doc has them, never the link: the judge agents
+- **The session reads the goals from the file at the start of each round**, with `Read`
+  (the Docs `read` tool for a doc, loaded with `ToolSearch` by its bare name). The
+  judge's prompt carries the goals as the file has them, never the link: the judge agents
   only read files. When the Docs tools fail mid-loop, the round uses the goals in
   `state.json` and says so in its line.
-- **An edit the person made in the doc is their word.** The session compares the doc's
+- **An edit the person made in the file is their word.** The session compares the file's
   goals with the ones in `state.json`; a goal that differs is judged as edited from this
   round on, copied into `state.json`, and named in the round's line and the report.
 - **The session writes each goal's status back** after the judge returns, in its `status:`
   field in `## Goals`: `open` until judged, then `achieved`,
   `not achieved: <what is missing>` or `deferred: <ground>`. Each PR, branch or commit goes
-  under `## PRs and commits` as it lands. These are routine updates: the doc is opened for
-  the person when clarify creates it and again with the report, not after every round.
-- **A front keeps its goals in the front doc**, by `<plugin-root>/references/front-doc.md`,
-  and no goals doc is made. A work session never opens the front: its goals come in the
+  under `## PRs and commits` as it lands. These are routine updates, never a message to
+  the person after every round.
+- **A front keeps its goals in the front folder**, by `<plugin-root>/references/front-doc.md`,
+  and no goals file is made. A work session never opens the front: its goals come in the
   brief, it reports their status in its `Goals:` line, and the orchestrator writes that
-  into the front doc.
+  into the front.
 
 ## 2. What a goal is
 
@@ -108,7 +109,7 @@ deferred ones with their grounds, and "Approve these goals (Recommended)" first.
 can edit a goal, drop one or add one through the Other answer. After that the goals are fixed
 for the run, and the session asks again only on a real blocker, such as a finding that a
 goal itself is wrong. The one change that needs no ask is an edit the person makes in the
-goals doc themselves, by "Goals that live in a doc" above.
+goals file themselves, by "Goals that live in a file" above.
 
 The same questions ask the round cap, unless the request or the brief already set one: "How
 many scoped rounds after round 1?", with "2 rounds (default)" first, then "No limit", then
@@ -291,8 +292,9 @@ they are, and never calls the work done.
 
 ## 11. Report
 
-- **The goals doc**, when the goals live in one: its statuses current, and the doc opened
-  for the person by `<plugin-root>/references/show-for-review.md`.
+- **The goals file**, when the goals live in one: its statuses current, and its path in the
+  report. A Claude Docs doc, made only when the person asked, is opened for them by
+  `<plugin-root>/references/show-for-review.md`.
 - **The goals line**, one per run: `Goals: 5 of 6 achieved, G4 deferred (needs production
 data), none open.` Each goal not achieved is named with what is missing.
 - **The judge's last verdict** and how many rounds ran, and the round cap or the usage
@@ -314,7 +316,7 @@ data), none open.` Each goal not achieved is named with what is missing.
 | `/ss:review`      | the change's goals, from the PR description, the brief, the linked spec or acceptance criteria; else proposed once | `ss-review-judge`, every goal plus the findings, round 1 and at most 2 scoped rounds                       |
 | design loop       | the brief's goals, WCAG AA always one of them                                                                      | iterate's design judge: `ss-design-critic`, `goals_achieved` and `pleased`, by `design-loop.md`            |
 | `/ss:design`      | asked once in its opening questions, through `design-loop.md`                                                      | iterate's door for a screen: the critic, then the `ss-a11y-auditor` and the checks script, each round      |
-| `/ss:clarify`     | it defines them, approved once; big work gets a goals doc the loop reads and updates each round                    | none of its own: the caller's loop, or on its own the build that follows                                   |
+| `/ss:clarify`     | it defines them, approved once; big work gets a goals file the loop reads and updates each round                   | none of its own: the caller's loop, or on its own the build that follows                                   |
 | `/ss:bug-fix`     | the reproduction fails before the fix and passes after, plus the focused test                                      | the review loop on the fix, every goal checked                                                             |
 | `/ss:research`    | the plan's questions, each answered with verified evidence                                                         | the claim verifier, within its own cap                                                                     |
 | `/ss:ship`        | the final goal is the review gate                                                                                  | the `/ss:review` loop on the PR's head                                                                     |

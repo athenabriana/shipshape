@@ -103,7 +103,7 @@ Read `references/run.md` before the first step: it holds each rule below in full
 - **In a work session**, the question tool is the orchestrator. A work session never
   starts sessions.
 - **Show it before asking for a review**, by `<plugin-root>/references/show-for-review.md`.
-  Only `/ss:clarify` creates a Claude Docs doc.
+  A run's memory is a local file; a doc or an Artifact page only when asked or when the decision is visual.
 - **Questions** go through the question tool with a recommended default on each, up to four
   per call, by `<plugin-root>/references/handoff-gate.md`.
 - **No time or effort estimates**, relative ones included ("small", "quick", "doubles the

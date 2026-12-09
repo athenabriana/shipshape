@@ -20,7 +20,7 @@ Without such a brief, nothing on this page applies: the skill asks through
 - **It never starts a session.** It splits its work with `Agent` subagents. A step that
   needs another session (a watcher, a second task) goes to the orchestrator in the report.
 - **It never opens the front.** The brief carries everything the task needs: the goal, the
-  acceptance criteria, the repo, the branch, the endpoint and the limits. The front doc
+  acceptance criteria, the repo, the branch, the endpoint and the limits. The front
   belongs to the orchestrator, which records what the work session reports.
 - **It never merges on a relayed word.** Like any ss session, it merges a PR only when
   Athena says so in its own chat, under the repo's rules, and force-pushes or deploys only
@@ -60,7 +60,8 @@ the dialog would have carried, since Athena reads it through the orchestrator's 
 
 - **The question**: what is being decided and why it is open.
 - **The visual**, when the question asks for a review or an approval: the link to the
-  page, the canvas, the goals doc clarify wrote, or the file that shows it.
+  page, the canvas or the file that shows it, only when the decision is visual or the person
+  asked for a doc. The goals themselves go inside the question.
 - **Every option**: its label, what that pick does next, and what it costs.
 - **The recommended pick**, named as such, first in the list.
 

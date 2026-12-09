@@ -21,13 +21,13 @@ code and the repo's defaults leave open. Then ask them together:
    every open question in one call, up to four, with a default on each (the recommended
    pick first, its description saying what it does and why). More than four go in further
    calls in sequence, all before the first edit. For big work, `/ss:clarify` writes a
-   private Claude Docs doc first, by "When the goals get a doc" in
+   local goals file first, by "When the goals get a file" in
    `<plugin-root>/skills/clarify/references/goals-doc.md`, and the questions follow it.
 2. **Say the promise in the first question**: after this, the session runs to the endpoint
    and asks again only on a real blocker.
 3. **Take the answers as final for this run.** A question the person left unanswered keeps
    its recommended pick only when they said "go with the defaults"; otherwise it stays
-   open, and the session asks it again on its own.
+   open and counts as a real blocker, asked again by the rule above.
 
 Work that runs the goal loop of `<plugin-root>/references/goal-loop.md` adds the questions
 `/ss:clarify` proposes: the goals, numbered, each with its check, "Approve these goals" first,

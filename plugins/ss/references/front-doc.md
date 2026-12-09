@@ -2,8 +2,9 @@
 
 A _front_ is the work one orchestrator runs for Athena, from the first request to the last
 landed PR. Its memory has exactly one home, picked when it opens and kept until it lands:
-a private Claude Docs doc (a _doc front_), or a local folder of the same shape when the
-Docs connector is missing (a _file front_). Nothing about a front lives in any repo.
+a local folder (a _file front_), the default and the only home made on its own, or a
+private Claude Docs doc (a _doc front_), made only when Athena asks for one. Nothing about
+a front lives in any repo.
 
 This page covers the name, the tabs and their template, who reads and writes the front, how
 the orchestrator keeps it cheap, the pointer that finds it again after a compaction, the
@@ -11,10 +12,9 @@ file front, the Docs outage and its merge, and the rules every front keeps.
 
 ## Who reads and writes it
 
-- **`/ss:clarify` creates it**, doc or file front, when `/ss:orchestrate` opens the front,
-  and writes its opening sections: the goal, the acceptance criteria, what is out of
-  scope, and the opening decisions in the Log. It is the only skill that creates a Claude
-  Docs doc.
+- **`/ss:clarify` creates it**, a file front unless Athena asked for a doc, when
+  `/ss:orchestrate` opens the front, and writes its opening sections: the goal, the
+  acceptance criteria, what is out of scope, and the opening decisions in the Log.
 - **The orchestrator keeps it up to date** and creates no doc: the running state (repos,
   work sessions, waiting on Athena, merge authorizations, next), the Log and the Notes,
   through the Docs tools for a doc front and with `Write` and `Edit` for a file front.
@@ -37,9 +37,10 @@ A file front's folder is `~/.ss/fronts/<slug>/`, and its landed mark is the `Sta
 Before opening a front, read the slugs both homes already hold, and pass them to the
 script:
 
-1. With the Docs tools present, list the artifacts with the `Artifact` tool's `list`
-   action (`limit: 200`), and keep every title that starts with `ss front · `. Strip the
-   prefix and any ` (landed)` to get the slug.
+1. When Athena asked for a doc front and the Docs tools are present, list the artifacts
+   with the `Artifact` tool's `list` action (`limit: 200`), and keep every title that
+   starts with `ss front · `. Strip the prefix and any ` (landed)` to get the slug.
+   Otherwise skip to the script.
 2. Run the script with those slugs:
 
    ```bash
@@ -65,7 +66,7 @@ Three tabs, so a reread costs one short tab and not the whole history:
 ### The Now template
 
 The Now tab and `NOW.md` share this shape. `front_store.py create` writes it for a file
-front; `/ss:clarify` writes the same text into a new doc's Now tab, by "Open a doc front".
+front; `/ss:clarify` writes the same text into a requested doc's Now tab, by "Open a doc front".
 
 ```markdown
 # ss front · <slug>
@@ -117,8 +118,9 @@ State: open · orchestrator <session id> · opened <date>
 
 ## Open a doc front
 
-`/ss:clarify` runs this and the next section, by "The front doc, when `/ss:orchestrate`
-calls" in `<plugin-root>/skills/clarify/references/goals-doc.md`. Load the Docs tools first: call `ToolSearch` with `select:` and
+Only when Athena asks for a doc front. `/ss:clarify` runs this, by "When the person asks
+for a doc" in `<plugin-root>/skills/clarify/references/goals-doc.md`. Load the Docs tools
+first: call `ToolSearch` with `select:` and
 the bare tool names `read`, `batch`, `update` and `guide` as the server lists them, or
 load the `anthropic-skills:docs` skill. The server's name differs per account, so name the
 bare tool, never a full name from another machine. Before the first write, call `guide`
@@ -139,7 +141,10 @@ with `topic.instructions` and `topic.tabs`, and follow them for the payload shap
 
 ## Open a file front
 
-When `ToolSearch` finds no Docs tools, say so in one line and open a file front:
+The default, run by `/ss:clarify` by "The front, when `/ss:orchestrate` calls" in
+`<plugin-root>/skills/clarify/references/goals-doc.md`, with no Docs tools needed. When
+Athena asked for a doc and `ToolSearch` finds none, say so in one line and open a file
+front:
 
 1. Create the folder:
 
@@ -326,4 +331,4 @@ Deleting a doc or a folder is Athena's call.
 - A front has one home: the pointer's `home=` line, set once at open. No session writes the
   other kind for that slug, except the outage folder of a doc front, which lives only until
   its merge.
-- A front doc stays private. No session shares one or changes its sharing.
+- A doc front stays private. No session shares one or changes its sharing.
