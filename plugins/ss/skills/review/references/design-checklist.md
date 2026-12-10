@@ -14,7 +14,7 @@ an opinion, and it is dropped, not reported. The sources and their resolution or
 **Scope rule:** only what this branch added or changed. Drift in lines the branch never
 touched is one closing line of existing debt, never an item to fix here.
 
-## The four criteria
+## The five criteria
 
 - **Tokens**: a raw value where a token exists. A hex or `rgb()` where the palette has
   the color, a pixel count where the spacing scale has the step, a font size or weight
@@ -31,12 +31,24 @@ touched is one closing line of existing debt, never an item to fix here.
   component or the visual direction names hover, focus, active, disabled, loading,
   empty, or error for this kind of element, and the diff ships the element without
   them. Cite where the states are documented; the focus ring's visibility and keyboard
-  reach stay with the a11y front.
+  reach stay with the a11y front. A destructive action the diff adds with no confirm or
+  undo, where the DS or the direction documents one, is a missing state too.
 - **Consistency**: the same thing done two ways inside the diff, two spacings for the
-  same gap, two greys for the same role, a heading level chosen for its size; and,
+  same gap, two greys for the same role, a heading level chosen for its size, a color
+  token used outside the role its name gives it (the accent on an element that is neither
+  the primary action nor the current item, a danger color on a neutral state); and,
   when the branch has a visual direction (the root `DESIGN.md`, `design/<surface>.md` or a path the brief
   names), the built surface drifting from the hierarchy and components that direction
   states.
+- **Sizing and placement**: what the diff itself sets against what a source names. A
+  primary action given a smaller size variant than the secondary ones beside it, a hit
+  area below the minimum size the tokens or the direction set, or an action the diff
+  moves away from the object it acts on when the direction places it there (inline on
+  the row, in the pane header). Cite the variant, the token or the direction's section.
+  Whether empty space has a purpose, whether another pattern fits the content better,
+  whether the screen has one focal point and how many steps a task costs show only on the
+  rendered screen: the critic pass judges them, along with sizing and placement where no
+  source names them.
 
 ## Priorities
 
@@ -59,4 +71,6 @@ Exactly one per finding:
   component it rebuilds.
 - Copy, voice, and tone: out of the static finder's reach. The critic pass
   (`front-design.md`, `ss-design-critic`) judges copy on the rendered screens, along with
-  the tasks a user walks and the craft of each screen.
+  the tasks a user walks and the craft of each screen: color, use of space, component
+  sizing, action placement, pattern fit, hierarchy, interaction cost, feedback, imagery
+  and clutter among it.

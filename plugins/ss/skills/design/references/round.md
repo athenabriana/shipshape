@@ -11,8 +11,9 @@ critic, the auditor and the checks script as the round's judges.
 Every round is the same, from round 1 to the last, in create mode (the rebuild, the design,
 the build) and in critique mode:
 
-1. **Screenshots.** Render the target and capture every task the goals name, each step and
-   the states it passes by (empty, loading, error, disabled, hover, focus, overflow), at a
+1. **Screenshots.** Render the target and capture every task the goals name, each step, the
+   state right after each key action, and the states it passes by (empty, loading, error,
+   disabled, hover, focus, overflow), at a
    desktop width and at 390 px, with the one capture script of `design-loop.md` "One capture
    script per round", into `shots/r<N>/`. A canvas or a mockup is rendered by
    `canvas-target.md`. After round 1 the round is scoped, by `design-loop.md` "Scoped

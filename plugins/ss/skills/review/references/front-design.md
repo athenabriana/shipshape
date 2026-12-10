@@ -46,18 +46,19 @@ the direction.
 
 ## 2. What's checkable
 
-The four criteria of `design-checklist.md`, in short: **tokens** (a raw value where a
+The five criteria of `design-checklist.md`, in short: **tokens** (a raw value where a
 token exists), **components** (a rebuild of something the DS ships, or a component bent
-past its API), **states** (interaction missing the states its component documents), and
+past its API), **states** (interaction missing the states its component documents),
 **consistency** (the same thing done two ways inside the diff, or drift from the
-branch's visual direction). The checklist carries the full definitions, the priorities,
+branch's visual direction), and **sizing and placement** (a size or a position the diff
+sets against the variant, token or direction that names it). The checklist carries the full definitions, the priorities,
 and the boundaries with the fronts that border this one (`a11y` and `quality`, under `## What this checklist is not`); read it before finding
 anything.
 
 ## Finding shape
 
 ```
-# | file:line | criterion (token, component, state, consistency) | what deviates | source cited | priority | fix
+# | file:line | criterion (token, component, state, consistency, sizing, placement) | what deviates | source cited | priority | fix
 ```
 
 `source cited` is the citation the discipline demands: the token file and line, the

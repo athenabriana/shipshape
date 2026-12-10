@@ -77,7 +77,9 @@ tells you what was meant; the screenshot tells you what the user gets.
   Load each tool with `ToolSearch` before saying it is missing.
 
 - **Cover the tasks.** For each task a user comes to do, capture every step and the state
-  after it. Add the states the tasks pass by: empty, loading, error, disabled, hover,
+  after it, the state right after each key action included (the progress, the
+  confirmation or the changed state, and the confirm or undo of a destructive action), so
+  the critic can judge feedback. Add the states the tasks pass by: empty, loading, error, disabled, hover,
   focus, overflow. Capture a web UI at a desktop width and at a phone width (390 px).
 - **A Design canvas or an HTML mockup** is read into the loop folder and rendered locally,
   by `<plugin-root>/skills/design/references/canvas-target.md`.
