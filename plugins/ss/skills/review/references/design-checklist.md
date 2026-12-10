@@ -72,5 +72,5 @@ Exactly one per finding:
 - Copy, voice, and tone: out of the static finder's reach. The critic pass
   (`front-design.md`, `ss-design-critic`) judges copy on the rendered screens, along with
   the tasks a user walks and the craft of each screen: color, use of space, component
-  sizing, action placement, pattern fit, hierarchy, interaction cost and feedback among
-  it.
+  sizing, action placement, pattern fit, hierarchy, interaction cost, feedback, imagery
+  and clutter among it.
