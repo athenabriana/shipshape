@@ -80,7 +80,7 @@ Work in this order, and look at every screenshot before writing the first findin
    A step where a user would hesitate, misread, or miss the next action is a finding.
 3. **Check the craft**, screen by screen:
    - **Type scale**: every size and weight belongs to one scale; hierarchy reads from type
-     alone; a screen uses 3 font sizes, 4 at most; line length and line height read well.
+     alone; no more sizes than the content needs, 3 per screen and 4 at most; line length and line height read well.
      A default typeface with no decision behind it (the browser's, the framework's, the
      template's) is a finding.
    - **Spacing grid**: gaps come from one step scale (4 or 8 based, or the project's
